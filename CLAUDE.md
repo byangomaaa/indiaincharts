@@ -18,11 +18,15 @@
 | First cluster (state economy, ~80 pages + inflation calculator) | ⏳ **Waiting for owner approval** | `docs/decisions.md` |
 | Page template / design system | ⏳ Prototype under owner review; `docs/design-system.md` not yet written | `site/prototype/` |
 
-**Waiting on the owner:** approve first cluster · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
+**SEO opportunity check (2026-12-14):** page-one check of 78 sample queries in 34 families → `docs/seo-opportunity.md` (proposes changes to the first cluster, a second cluster on population and literacy from the Census, and a decision on daily food prices). Round-2 keywords done (`keywords/2026-12/volumes.csv`): biggest new families are "how many districts in {state}" (~370K/mo), national population and "census 2027", and "{state} economy" hubs; adding years or units to a query gets almost no searches; district probe weak.
+
+**Round 3 (data.gov.in) done:** crop/mandi price searches are the largest family found (~1M+/mo; named markets and crop × state pages are winnable). LGD lists and change trackers are second. MSME/FDI/FCI/tourism have almost no search demand. See `docs/seo-opportunity.md`.
+
+**Waiting on the owner:** decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve first cluster (incl. proposed changes in `docs/seo-opportunity.md`) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
 
 **Next up:** finalise page template → write `docs/design-system.md` → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
 
-**Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API down (manual downloads meanwhile); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
+**Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API back up since 2026-12-14 (catalogue snapshot + live series in `docs/data-inventory.md` B7); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
 
 **Data location today:** raw snapshots only on the owner's Mac in `data/raw/` (git-ignored, **no backup yet**) — see storage decision.
 

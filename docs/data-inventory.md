@@ -220,3 +220,30 @@ Most data.gov.in tables are copies of what ministries publish on their own porta
 - **Topics now covered for the first cluster** (beyond MoSPI): **fuel** (state consumption, VAT, petrol pumps, LPG/Ujjwala, metro prices) and **trade** (country and commodity, with validation).
 - **Topics added from data.gov.in:** agriculture (district crop production), food prices (daily retail by city, mandi), population (Census 2011), road safety, vehicles, rainfall.
 - **District pages:** feasible from data.gov.in (crop production, Census 2011 PCA, NFHS-5 district, HMIS) via manual download while the API is down. NDAP stays a later addition.
+
+## B7. data.gov.in catalogue snapshot (2026-12-14)
+
+**The API is back.** `api.data.gov.in` answers again (HTTP 200, about 1 s per small request, 10–60 s per 1,000-record page, with occasional connection resets that a retry fixes). The catalogue lists **162,244 active resources**. Snapshot: `data/raw/data-gov-in/catalogue/2026-12-14/`, made with `pipeline/discovery/datagovin_catalogue.py`; families summarised with `datagovin_summarise.py`.
+
+**Most recent uploads are Parliament answers.** About 32,000 resources are Rajya Sabha answer tables ("in reply to Unstarred Question…"). They make up about 93% of recent uploads. They are one-off snapshots, useful only as dated facts and as a signal of what MPs ask about (sample: `parliament-sample.jsonl`). The fetcher excludes them by default (`notfilters[org]=Rajya Sabha`).
+
+**Without them, about 2,100 resources were updated since June 2025.** Most came in big ministry batches:
+
+| Batch | Resources | What it is | Use |
+|---|---:|---|---|
+| Ministry of Education | 554 | UDISE+ enrolment by district, school facilities by state | District school pages (low search demand) |
+| Ministry of Home Affairs | 432 | **NCRB Crime in India** tables: state, city and crime head | Crime pages (sensitive topic, §12) |
+| Ministry of Road Transport | 202 | **Road accidents**: state, million-plus city, cause, vehicle | Road-safety pages (sensitive) |
+| Ministry of Tourism | 156 | **India Tourism Statistics**: foreign arrivals, source countries, state visits, top monuments | Tourism pages |
+| MoSPI | 52 | NAS, IIP, CPI, ports, rainfall tables | Copies of what we get from MoSPI |
+| NITI Aayog, state governments | ~200 | Mixed one-off tables | Case by case |
+
+**Live series (updated daily, weekly or monthly):** ⭐ marks the ones with search value.
+- ⭐ **Agmarknet mandi prices** (`9ef84268…`): state, district, market, commodity, variety, min/max/modal price. About **16,700 rows a day**, current to today. Answers "{crop} price today" and "mandi bhav".
+- ⭐ **LGD** (Local Government Directory) states, districts, sub-districts, villages (with PIN codes) and local bodies (`37231365…`, `f17a1608…`), updated daily. This is **the official district list under GODL**, so the "LGD licence check" in `docs/seo-opportunity.md` is answered.
+- ⭐ **CPCB real-time air quality** (`3b01bcb8…`): station-level pollutants, live. History exists only if we archive it ourselves.
+- **CWC reservoir levels** (`1fc2148c…`): 2.17 million daily rows since 2012, about 150 reservoirs. ⚠ **Lags about 8 months** (latest rows April 2026), so it suits history pages, not "today" pages.
+- **MGNREGA district "at a glance"** (`ee03643a…`): monthly, with wage rate, person-days and budget.
+- **Udyam MSME registrations by district** (`f8cd85a1…`); **DPIIT FDI equity inflows** (quarterly, `e1c37ff8…`); **FCI daily stock** (`60eed46c…`); **PPAC monthly** crude production, refinery output and consumption; **eight core industries** and **WPI** (2011-12 base copies); **Aadhaar monthly enrolment**; **e-Shram**; **steel** production and trade; **passport services** weekly.
+
+**Licence:** GODL for all of the above (`licences/data-gov-in.md`). Credit the contributing ministry plus data.gov.in on every surface.
