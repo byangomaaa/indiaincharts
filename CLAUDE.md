@@ -6,7 +6,7 @@
 
 ---
 
-## Current status (updated 2026-10-10)
+## Current status (updated 2026-12-15)
 
 **Phase 0 — Discovery: nearly done.** Work is on branch `feature/phase0-data-inventory` → PR #1 into `staging` (not yet merged).
 
@@ -22,7 +22,11 @@
 
 **Round 3 (data.gov.in) done:** crop/mandi price searches are the largest family found (~1M+/mo; named markets and crop × state pages are winnable). LGD lists and change trackers are second. MSME/FDI/FCI/tourism have almost no search demand. See `docs/seo-opportunity.md`.
 
-**Waiting on the owner:** decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve first cluster (incl. proposed changes in `docs/seo-opportunity.md`) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
+**Competition teardown done (2026-12-15):** `docs/competition-teardown.md` (+ `docs/competition/A–C.md`). Page one is weak on quality; Wikipedia + Google's AI Overview are the real competitors for state GDP. Freshness gap: Google shows 2026-27 state budget projections, MoSPI tops out at 2025-26. Build order inside Cluster 1 now starts with ranking pages. Mandi feed covers Neemuch and Maharashtra cotton same-day; head terms remain out of reach.
+
+**Decided 2026-12-15:** budget projections as a labelled, unranked card · RBI Handbook as second source for Assam/Haryana · CPI-IW licence check · not saving the mandi feed yet (see `docs/decisions.md`). **To do:** licence checks for state budget documents, RBI Handbook, CPI-IW.
+
+**Waiting on the owner:** Google India check for the remaining 14 queries (in progress) · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve first cluster (incl. proposed changes in `docs/seo-opportunity.md`) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
 
 **Next up:** finalise page template → write `docs/design-system.md` → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
 

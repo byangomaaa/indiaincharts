@@ -126,6 +126,38 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Status:** accepted (owner, 2026-10-07).
 
+## 2026-12-15 — State budget projections shown as a labelled, unranked card
+
+**Decision:** State GDP / per capita pages may show the state's own latest budget projection (e.g. 2026-27 budget estimate), taken from the state's budget or economic survey documents, as a separate card clearly labelled "budget estimate, not a statistical estimate". It never enters rankings, trend tables or the CSV series; the headline figure stays the latest MoSPI estimate. **Before use:** a licence check of state budget documents per state (`docs/licences/`). PRS is not used as the source.
+
+**Reason:** Competition teardown (`docs/competition-teardown.md`): Google's AI Overview and Wikipedia lead with 2026-27 budget projections, so MoSPI-only pages look 1–2 years older. Budget projections are made by each state on different dates and methods, so they are not comparable across states.
+
+**Status:** accepted (owner, 2026-12-15), pending licence checks.
+
+## 2026-12-15 — RBI Handbook of Statistics on Indian States as the second source for state accounts
+
+**Decision:** Use the RBI Handbook of Statistics on Indian States for states missing from MoSPI's state series (Assam, Haryana) and, where needed, for gaps in other states, labelled with its own source and vintage. **Before use:** RBI licence check (extends the pending RBI state finances check).
+
+**Reason:** Assam and Haryana are absent from MoSPI's NAS state series; "gdp of assam" has a weak page one (winnability 4) but was blocked on data. The Handbook covers all states in one consistent table.
+
+**Status:** accepted (owner, 2026-12-15), pending licence check.
+
+## 2026-12-15 — CPI-IW licence check for the inflation calculator
+
+**Decision:** Check the Labour Bureau's terms for CPI-IW, to give the inflation calculator long history (CPI-IW for early years, CPI Combined from 2013). Also verify whether CPI moved to a 2024=100 base in 2026 and use the official linking factor if so.
+
+**Reason:** No calculator on page one names an Indian price index or links a government source; a named, linked series is our main differentiator.
+
+**Status:** accepted (owner, 2026-12-15), licence check to do.
+
+## 2026-12-15 — Do not start saving the daily mandi feed yet
+
+**Decision:** No scheduled snapshot of the Agmarknet daily feed for now. The one-off full fetch of 15 Dec 2026 (`data/raw/data-gov-in/mandi/2026-12-15/`) was a coverage check only. The mandi page family remains undecided.
+
+**Reason:** Owner decision. Note for later: the data.gov.in feed holds only the current day, so history starts on the day saving begins (unless a licensed backfill source is found).
+
+**Status:** accepted (owner, 2026-12-15).
+
 ---
 
 ## Open items to decide later (not yet decisions)

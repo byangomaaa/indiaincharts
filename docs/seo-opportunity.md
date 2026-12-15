@@ -137,6 +137,14 @@ A fresh look at where IndiaInCharts can realistically win search traffic. It com
 3. **LGD pages:** lead with "list of districts in {state}" plus a change tracker ("new districts in {state}"), not bare counts.
 4. The overall ceiling rises from about 70K to roughly **85–90K clicks a month**, driven mainly by mandi prices. Same rough model as before.
 
+## Competition teardown (2026-12-15)
+
+The page-level teardown of 15 deciding queries is in `docs/competition-teardown.md` (details in `docs/competition/A–C.md`). Changes to the scores and plan above:
+- **Scores revised:** per capita income of Bihar 3 → 4; state-wise per capita income 4 → 3; poorest state 3 → 3.5; mandi bhav today 2 → 1; Neemuch mandi bhav 3 (the feed covers it same-day). Others unchanged.
+- **Freshness gap:** Google's AI Overview and Wikipedia lead with 2026-27 state budget projections; MoSPI-only pages look 1–2 years older. Decision pending on a labelled budget-projection card.
+- **Build order inside Cluster 1:** ranking pages first (richest/poorest/per capita), then per capita by state, then GDP by state, then the calculator with year pages, then economy hubs.
+- The click ceilings above still use the old scores; refresh them once the owner's Google India check is complete.
+
 ## Next
 
 - Round 2 done (see above). Next keyword refresh: quarterly, or after launch from Search Console queries.
