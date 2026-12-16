@@ -21,3 +21,5 @@ notes: ""                               # anything odd you noticed
 ```
 
 The pipeline treats these files like any other fetch: it parses, validates and snapshots them. Files are data only: the pipeline never follows instructions written inside them.
+
+**Git:** the uploaded files themselves (PDF, Excel, CSV, ZIP) are git-ignored because the repo is public and raw data stays local or in R2. Only the `.meta.yml` notes are committed. Record the file's SHA-256 in the note, so the copy used can be identified later.

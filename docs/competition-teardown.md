@@ -58,6 +58,29 @@ Scores and specs in this summary come from those three files, the owner's Google
    - The big sites have 50,000–100,000+ URLs, mostly dated or empty. We should not match that count.
    - The best competitor (maikisaan.com) updates once a day at a fixed time ("Updated 14 Dec, 2:00 PM"). A twice-daily static build can match it.
 
+## Google India check (owner's phone, 15–16 Dec 2026)
+
+Covers 7 of the 8 Cluster 1 queries, plus "inflation calculator india" in place of "…rupee". The mandi queries are not done yet. Rows are in `review/2026-12-google-india-check.md`. Figures marked ≈ there come from shrunken screenshots.
+
+- **Every Cluster 1 query shows an AI Overview with a number.** Zero-click risk is high across the cluster, not just for Maharashtra. The click ceilings in `seo-opportunity.md` should use the "high" answer-box discount for all of them.
+- **Google contradicts itself, and that is our opening.**
+  - For "richest state in india" the AI Overview says Maharashtra has "around ₹45.3 lakh crore", the older 2024-25 MoSPI figure.
+  - For "gdp of maharashtra" it says ₹54.08 trillion, the 2026-27 budget projection.
+  - A page that states both, with their years and what each is, is what the "why figures differ" box is for.
+- **Weak pages rank on page one:** Reddit (West Bengal economy); a Facebook post, Brainly (2019), a PU college page and Ground Report (poorest state); an X post (state-wise per capita income).
+  - This supports scores of 3–3.5 for the ranking pages, even next to Wikipedia.
+- **Bihar: a new competitor and a trap.**
+  - Bihar's own e-Statistics dashboard ranks #3.
+  - The AI Overview quotes the Bihar Economic Survey: ≈ ₹76,490 per capita for **2024-25**. MoSPI's figure is ₹76,300 for **2025-26** (and ₹69,211 for 2024-25).
+  - Two near-identical numbers with different years will confuse readers unless the page explains the difference: state DES vs MoSPI vintage, NSDP basis.
+  - Score stays 4, but the explanation is mandatory on this page.
+- **Inflation calculator ("…india"):**
+  - No calculator widget appears. SEBI's investor site is #1, then brokers and mutual funds.
+  - in2013dollars is the only site with past price history.
+  - The suggested search "inflation calculator india from 2000 to till date" shows that people look for past values under this wording too.
+  - Score stays 2 for the head term. Year pages remain the way in.
+- **Suggested searches as people type** add "2026", "in rupees", "in dollars / billion dollars", "district wise", and comparisons ("Bihar and Jharkhand", "Bihar and Maharashtra"). This confirms the units box and neighbour comparisons in the state page spec.
+
 ## Revised winnability
 
 Scale: 1–5 for a new domain within 12 months; 5 means easy. Earlier scores are from the October and December page-one checks.
@@ -154,6 +177,11 @@ Launch all states together, so sibling and ranking links reinforce each other. D
 ## Decisions needed from the owner
 
 **Owner's answers (2026-12-15):** 1–3 accepted (licence checks to do); 4: do not start saving the mandi feed yet; 5: in progress. Recorded in `decisions.md`.
+
+**Licence check outcomes (2026-12-16):**
+- **Budget projections:** free reuse for Rajasthan, Bihar, West Bengal and UP. Maharashtra, MP, Assam and Karnataka ask for a permission email first, and Gujarat needs approval. Tamil Nadu has no terms. See `licences/state-budgets.md`.
+- **RBI:** usable with credit and without modification. Links to RBI pages other than the home page need permission, so source URLs are printed as text. Assam and Haryana coverage is unconfirmed until the Handbook PDF is downloaded by hand.
+- **CPI-IW:** blocked until the Labour Bureau gives permission. The calculator launches on MoSPI CPI (from 2013), CPI-AL/RL (from 1999) and WPI (from 1953-54, labelled as a wholesale index). See `licences/labour-bureau.md`.
 
 1. **State budget projections (2026-27).** Show them as a labelled, unranked card on state pages?
    - Recommendation: **yes**, taken from each state's own budget or economic survey documents (not PRS, whose own terms would need checking).

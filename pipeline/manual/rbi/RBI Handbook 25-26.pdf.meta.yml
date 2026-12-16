@@ -1,0 +1,27 @@
+source: rbi
+title: Handbook of Statistics on Indian States 2025-26 (11th edition), full volume
+publisher: Reserve Bank of India (Department of Statistics and Information Management)
+dataset_url: https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Handbook%20of%20Statistics%20on%20Indian%20States   # print as text on the site, no deep link (docs/licences/rbi.md)
+resource_url: ""                        # PDF is behind a CAPTCHA; the owner downloaded it by hand
+published_or_updated: 2026-11-30        # foreword dated November 30, 2026; PDF created 2026-12-04
+downloaded: 2026-12-16
+licence: RBI (reproduce accurately and without modification, with acknowledgement); see docs/licences/rbi.md
+sha256: 6daea6c9894081b5523e7db5e295441bd319772b83e5e526f5c7636e4eece6b2
+pages: 456
+notes: |
+  Checked 2026-12-16 with pypdf text extraction.
+  - Tables 19-22 (per-capita NSDP current/constant, GSDP current/constant) are on PDF pages 77-84,
+    base 2011-12, years 2011-12 to 2025-26. GSDP is in Rs lakh; per-capita in Rs.
+    Source line on every table: National Statistics Office, MoSPI.
+  - Assam and Haryana: full series 2011-12 to 2024-25; 2025-26 shown as "-" (not available).
+    GSDP current prices 2024-25: Assam 6,43,66,669 lakh; Haryana 12,13,95,104 lakh.
+  - Cross-check: Table 21 vs our MoSPI snapshot (data/raw/prototype/nas-state-2011-12.csv):
+    435 of 435 shared state-year values match exactly (after lakh -> crore rounding).
+    Table 19 Bihar per capita 2024-25 = 69,211 and 2025-26 = 76,300, same as MoSPI.
+  - Vintage NOT stated in HSIS. RBI's HBSIE note says Assam/Haryana/Nagaland figures were
+    "taken as on August 01, 2025" because MoSPI's April 2026 release lacked them. Treat the
+    Assam/Haryana series as an older MoSPI vintage until verified; say so on the page.
+  - Explanatory notes (p. 431): Kerala renamed "Keralam" w.e.f. 25 Aug 2026; the Handbook still
+    labels it "Kerala". Ladakh from 2022-23, current prices only.
+  - Nagaland and Ladakh are also absent from the MoSPI snapshot; HSIS has Nagaland to 2023-24.
+  - Table extraction must be checked against the PDF before publishing (pipeline/manual/README.md).

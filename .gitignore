@@ -23,3 +23,13 @@ site/.astro/
 # Local data scratch (raw snapshots live in R2, not git)
 data/raw/
 data/tmp/
+
+# Owner screenshots of Google results (may show the owner's account; repo is public)
+docs/review/google-india-*/
+
+# Owner-uploaded source files: keep only the .meta.yml notes in git (raw data stays local / in R2)
+pipeline/manual/**/*.pdf
+pipeline/manual/**/*.xls
+pipeline/manual/**/*.xlsx
+pipeline/manual/**/*.csv
+pipeline/manual/**/*.zip

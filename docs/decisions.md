@@ -132,7 +132,10 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Reason:** Competition teardown (`docs/competition-teardown.md`): Google's AI Overview and Wikipedia lead with 2026-27 budget projections, so MoSPI-only pages look 1–2 years older. Budget projections are made by each state on different dates and methods, so they are not comparable across states.
 
-**Status:** accepted (owner, 2026-12-15), pending licence checks.
+**Status:** accepted (owner, 2026-12-15). **Licence check done 2026-12-16** (`docs/licences/state-budgets.md`):
+- Free reuse with credit: Rajasthan, Bihar, West Bengal and Uttar Pradesh (WB and UP via their state portal's policy).
+- Permission by email first: Maharashtra, Madhya Pradesh, Assam, Karnataka. Gujarat needs Finance Department approval. Tamil Nadu has no terms (treat as permission needed).
+- So the card can ship only for the four free-reuse states until permissions arrive. Before use, each figure is read from the state's own document (5 of 10 are confirmed so far; the rest rely on PRS figures). MP's 2026-27 figure is a fiscal-rule number (16th Finance Commission formula), not a forecast; the card must say so.
 
 ## 2026-12-15 — RBI Handbook of Statistics on Indian States as the second source for state accounts
 
@@ -140,7 +143,7 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Reason:** Assam and Haryana are absent from MoSPI's NAS state series; "gdp of assam" has a weak page one (winnability 4) but was blocked on data. The Handbook covers all states in one consistent table.
 
-**Status:** accepted (owner, 2026-12-15), pending licence check.
+**Status:** accepted (owner, 2026-12-15). **Licence check done 2026-12-16** (`docs/licences/rbi.md`): reuse allowed "accurately and without modification" with acknowledgement of the RBI; no endorsement implied. Linking to any rbi.org.in page other than the home page needs RBI permission (the home page needs written notice), so source URLs are printed as plain text. Assam/Haryana coverage in the 2025-26 Handbook on Indian States is **not yet confirmed**: the PDF sits behind a CAPTCHA, so the owner downloads it by hand into `pipeline/manual/rbi/`.
 
 ## 2026-12-15 — CPI-IW licence check for the inflation calculator
 
@@ -148,7 +151,7 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Reason:** No calculator on page one names an Indian price index or links a government source; a named, linked series is our main differentiator.
 
-**Status:** accepted (owner, 2026-12-15), licence check to do.
+**Status:** accepted (owner, 2026-12-15). **Licence check done 2026-12-16** (`docs/licences/labour-bureau.md`): ⚠ **not cleared.** The relaunched Labour Bureau site says its contents "may not be reproduced partially or fully, without due permission" (the earlier "free of charge" clause is gone). No CPI-IW on data.gov.in. A permission email is drafted for the owner. Until then the calculator uses licensed routes: MoSPI CPI Combined from Jan 2013 (base 2024=100 confirmed, linking factor 0.5267), CPI-AL/RL from 1999 via the MoSPI API, and WPI from 1953-54 via data.gov.in (GODL). The 2024=100 base change is confirmed from MoSPI's press release of 12 Feb 2026.
 
 ## 2026-12-15 — Do not start saving the daily mandi feed yet
 

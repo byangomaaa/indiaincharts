@@ -1,0 +1,63 @@
+State budget / finance department terms: excerpts (checked 2026-12-15)
+Full page copies are kept off the public repo in data/raw/licence-evidence/2026-12-15/state-budgets/ (several sites require permission to reproduce their content).
+Each excerpt is the visible page text (HTML comments, scripts and tags removed) starting at the anchor phrase.
+
+== Maharashtra
+URL: https://finance.maharashtra.gov.in/en/website-policies/
+File: mh-website-policies.html  SHA-256: e8b2ac99c62f2b14796073e509f2339e844d46ccd0c17835b8ef44e2d5a7992f
+Excerpt: Material featured on this website may be reproduced free of charge after taking proper permission by sending a mail to us. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorisation to reproduce such material must be obtained from the departments/copyright holders concerned. Privacy Policy This website does not automatica
+
+== Madhya Pradesh
+URL: https://finance.mp.gov.in/copyright-policy
+File: mp-copyright.html  SHA-256: 12d16ab60f9b37cc7e2ba484234746150f3644079d1808714a2f4ea99a78b506
+Excerpt: Material featured on https://finance.mp.gov.in/ may be reproduced free of charge after taking proper permission by sending a mail to us. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorisation to reproduce such material must be obtained from the departments/ copyright holders concerned. These terms and conditions shall
+
+== West Bengal (state portal)
+URL: https://wb.gov.in/copyright-policy.aspx
+File: wb-gov-in-copyright-policy-curl.html  SHA-256: 2fcec1980108f21b5f9cbd50d618470ec11f0ca78dff9022127c4d1c277b0eef
+Excerpt: Material featured on this site may be reproduced free of charge in any format or media without requiring specific permission. This is subject to the material being reproduced accurately and not being used in a derogatory manner or in a misleading context. Where the material is being published or issued to others,the source must be prominently acknowledged. However, the permission to reproduce this material does not extend to any material on this site, which is explicitly identified as being the copyright of third party. Authorisation to reproduce such material must be obtained from the copyright holders concerned. Last updated on: Saturday, 3
+
+== West Bengal (finance site disclaimer)
+URL: https://finance.wb.gov.in/Fin_New/Pages/Leg_Disclaimer.aspx
+File: wb-disclaimer.html  SHA-256: 7e98a121a0c9d75f115044a1f9dcbd6d188a7ab41ea9e4afcb83fcc75e076ec7
+Excerpt: isclaimer All efforts have been made to make the information as accurate as possible, Department of Finance, West Bengal , will not be responsible for any loss to any person caused by inaccuracy in the information available on this Website. Any discrepancy found may be brought to the notice of Dept of Finance. Technical Info Visitor Count: 87244538 Launched On: 13-01-2005 Last Updated: Certified By: Explore Link Disclaimer Site map Helpdesk Related Links External Links Portal maintained In-house, Finance Department, Government of West Bengal. Hosted in West Bengal State Data Centre. Best viewed in Internet Explorer 9.0 / Firefox 3.6 or later.
+
+== Bihar
+URL: https://state.bihar.gov.in/finance/Websitepolicy.html
+File: bihar-websitepolicy.html  SHA-256: f5d1b7b4edfe1a3361316bb521fffb24c4712f22bf067e26c7453c37ad17559b
+Excerpt: Material featured on this website may be reproduced free of charge. However,the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others,the source must be prominently acknowledged. However,the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorization to reproduce such material must be obtained from the department/copyright holder concerned. PRIVACY POLICY Thanks for visiting website of Information and Public Relation Department (i.e. IPRD) and re
+
+== Uttar Pradesh (state portal)
+URL: https://up.gov.in/en/page/copyright-policy
+File: up-portal-copyright.html  SHA-256: b35738016c8505ca063eaf16c72be901a9ddd968b3370da505c8096874e998a8
+Excerpt: Material featured on this Website may be reproduced free of charge. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorization to reproduce such material must be obtained from the departments/copyright holders concerned. Government Current Governor's Profile Current CM's Profile Former CMs of UP Former Governors of UP Utt
+
+== Tamil Nadu (state portal privacy/copyright page; no copyright wording found)
+URL: https://www.tn.gov.in/privacy.php
+File: tnportal-privacy.html  SHA-256: b0087fc1a72a228c66d3e028933772116eb666524c844c0fc63bd15f58cb900c
+Excerpt: Privacy Policy Home Privacy Policy Privacy and Copyright policy The Government of Tamil Nadu Website does not automatically capture any specific personal information from you without your consent, (like name, phone number or e-mail address), that allows us to identify you individually. If the Information Technology Department requests you to provide personal information, for registration or other activities ,you will be informed for the particular purposes for which the information is gathered and adequate security measures will be taken to protect your personal information. We do not sell or share any personally identifiable information volu
+
+== Gujarat (copyright)
+URL: https://financedepartment.gujarat.gov.in/copy-write.html
+File: guj-copywrite.html  SHA-256: cfdc442a08c27ae05eaa6d830e940434ce5ceeef9f405aa7dbbccc73b3f64c02
+Excerpt: Material on this site is subject to copyright protection unless otherwise indicated. The material may be downloaded without requiring specific prior permission. Any other proposed use of the material is subject to the approval of Finance Department. Application for obtaining permission should be made to Finance Department” © 2013 Finance Department, All Rights Reserved Disclaimer | Privacy Policy | Accessibility Statement | Help | Contact | Sitemap Copy write | Terms & Conditions | Hyperlinking Policy Scroll 
+
+== Gujarat (disclaimer)
+URL: https://financedepartment.gujarat.gov.in/Disclaimer.html
+File: guj-disclaimer.html  SHA-256: d8a27d60d0691f32f6102d13dffff74d6eb5d1834872f66b62ff5231735ddbf6
+Excerpt: we do not permit our pages to be copied or content to be copied directly to your Website/Website or to any material without prior permission. Also it is not permitted to load our Website or its Web Page into frames on your Website. The pages belonging to this Website/Website must load into a newly opened browser window of the User. Translation Disclaimer Finance Department has utilized the facility provided by Google for translation of the content of the website in different languages. Thus, the translation provided on the website is solely powered by Google and Finance Departments not responsible for any discrepancies in this regard. © 2013 
+
+== Karnataka (footer pop-up)
+URL: https://finance.karnataka.gov.in/en
+File: karnataka-finance-home.html  SHA-256: 28b7abf96cb2adbec09b8d002672d787590a7658f35a7611592611259eb88d22
+Excerpt: Information featured on this website can be re-published in any media form free of any charge only with prior permission from us(CeG) or concerned respective authority which is owning the website, through email. 2)Information can be republished as it is available and not to be used in a distorted or misleading manner. 3)Where the material is being published or suggested to others, the source must be prominently acknowledged 4)13. However, the permission to reproduce this material does not extend to any material on this site, which is explicitly identified as being the copyright of a third party Copyright policy (if there is a provision to reu
+
+== Rajasthan
+URL: https://finance.rajasthan.gov.in/website/WebsitePolicies.aspx
+File: raj-policies.html  SHA-256: 4378d7330fab6b04499d97291045df897318ccad21947981724f48d6a39a51c4
+Excerpt: Material featured on this site may be reproduced free of charge in any format or media without requiring specific permission. This is subject to the material being reproduced accurately and not being used in a derogatory manner or in a misleading context. Where the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material does not extend to any material on this site, which is explicitly identified as being the copyright of a third party. Authorisation to reproduce such material must be obtained from the copyright holders concerned. Privacy Policy Thanks for
+
+== Assam
+URL: https://finance.assam.gov.in/policy/copyright-policy
+File: assam-copyright.html  SHA-256: 1f6509c242fe7bfb55d9c25f71c70e23ded4721ced1b1a24531fb267b9d43f9e
+Excerpt: Material featured on this Website may be reproduced free of charge after taking proper permission by sending a mail to us. However, the material has to be reproduced accurately and not to be used in a derogatory manner or in a misleading context. Wherever the material is being published or issued to others, the source must be prominently acknowledged. However, the permission to reproduce this material shall not extend to any material which is identified as being copyright of a third party. Authorisation to reproduce such material must be obtained from the departments/copyright holders concerned. These terms and conditions shall be governed by
