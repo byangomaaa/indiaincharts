@@ -4,8 +4,11 @@ Every number comes from ../gsdp_model.py (MoSPI NAS, base 2011-12). The options 
 layout, type and colour only; content blocks, charts and scripts are built here once.
 """
 import json
+import math
 import os
+import re
 import sys
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from gsdp_model import *  # noqa: E402,F401,F403
@@ -73,6 +76,89 @@ def tile_map(cell=44, gap=4, show_legend=True, label_values=False):
     return (f'<svg viewBox="0 0 {W} {H + (34 if show_legend else 0)}" class="tilemap" role="img" '
             f'aria-label="Tile map of Indian states and UTs shaded by GSDP, {rank_year}. {e(STATE)} is outlined. '
             f'Grey tiles have no figure in the MoSPI state series.">' + "".join(out) + legend + "</svg>")
+
+
+# ---------- India map from official boundaries (data/geo/india-states.json, built by pipeline/geo/india_map.py) ----------
+GEO_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(OUT_DIR))), "data/geo/india-states.json")
+ALIASES = {"nct of delhi": "delhi", "national capital territory of delhi": "delhi", "pondicherry": "puducherry",
+           "orissa": "odisha", "uttaranchal": "uttarakhand", "andaman and nicobar": "andaman and nicobar islands",
+           "the dadra and nagar haveli and daman and diu": "dadra and nagar haveli and daman and diu"}
+
+
+def _norm(name):
+    name = "".join(ch for ch in unicodedata.normalize("NFKD", name) if not unicodedata.combining(ch))  # ARUNĀCHAL -> ARUNACHAL
+    n = re.sub(r"[^a-z ]", " ", name.lower().replace("&", " and "))
+    n = re.sub(r"\s+", " ", n).strip()
+    return ALIASES.get(n, n)
+
+
+CANON = {_norm(k): k for k in TILES}  # 36 states/UTs, MoSPI spellings where MoSPI reports
+
+
+def has_real_map():
+    return os.path.exists(GEO_JSON)
+
+
+def india_map(marker_below_px2=60):
+    geo = json.load(open(GEO_JSON, encoding="utf-8"))
+    units, disputed = {}, []
+    for raw, u in geo["units"].items():
+        key = _norm(raw)
+        if key.startswith("disputed"):
+            disputed.append((raw, u))
+            continue
+        if key not in CANON:
+            raise SystemExit(f"Boundary unit '{raw}' does not match any state/UT name; add an alias (geography rule: fail loudly)")
+        units[CANON[key]] = u
+    missing = set(TILES) - set(units)
+    if missing:
+        raise SystemExit(f"Boundary file lacks: {sorted(missing)}")
+    vals = {s: v for v, s in gsdp_rank}
+    ordered = sorted(vals.values())
+    step = lambda v: min(4, int(ordered.index(v) * 5 / len(ordered)))
+    shapes, marks, mine = [], [], ""
+    for name, u in sorted(units.items(), key=lambda kv: -kv[1]["area_px"]):
+        v = vals.get(name)
+        if v is None:
+            tip, fill, cls = f"{e(name)}: no {rank_year} GSDP in the MoSPI state series", "var(--nd)", "nodata"
+        else:
+            rk = [st for _, st in gsdp_rank].index(name) + 1
+            s_ = step(v)
+            tip, fill, cls = f"{e(name)}: ₹{lakh_crore(v)} lakh crore, rank {rk} ({rank_year})", f"var(--t{s_},{RAMP[s_]})", ""
+        path = f'<path d="{u["d"]}" style="fill:{fill}"/>'
+        if name == STATE:  # halo underneath, then the outline, so the selected state shows on any shade
+            mine = (f'<g class="st mine"><title>{tip}</title><path d="{u["d"]}" class="halo"/>{path}'
+                    f'<path d="{u["d"]}" class="ring"/></g>')
+        else:
+            shapes.append(f'<g class="st {cls}"><title>{tip}</title>{path}</g>')
+        if u["area_px"] < marker_below_px2:
+            cx, cy = u["c"]
+            marks.append(f'<g class="mk"><title>{tip}</title><circle cx="{cx}" cy="{cy}" r="12" class="hit"/>'
+                         f'<circle cx="{cx}" cy="{cy}" r="3.5" style="fill:{fill}"/></g>')
+    for raw, u in disputed:  # inter-state boundary disputes are still India: neutral fill, named in the tooltip
+        between = raw[raw.find("(") + 1:raw.rfind(")")] if "(" in raw else raw
+        between = "".join(ch for ch in unicodedata.normalize("NFKD", between) if not unicodedata.combining(ch)).title()
+        shapes.append(f'<g class="st dispute"><title>Area under inter-state boundary dispute ({e(between)}), as shown by Survey of India</title>'
+                      f'<path d="{u["d"]}" style="fill:var(--nd)"/></g>')
+    W, H = geo["width"], geo["height"]
+    lo, hi = lakh_crore(ordered[0], 1), lakh_crore(ordered[-1], 1)
+    sw = "".join(f'<rect x="{i * 34}" y="0" width="32" height="12" rx="2" style="fill:var(--t{i},{c})"/>' for i, c in enumerate(RAMP))
+    legend = (f'<g class="mlegend" transform="translate(8,{H + 14})">{sw}<text x="0" y="32">₹{lo}</text>'
+              f'<text x="{5 * 34 - 2}" y="32" text-anchor="end">₹{hi} lakh cr</text>'
+              f'<rect x="196" y="0" width="12" height="12" rx="2" style="fill:var(--nd)"/><text x="214" y="11">no data</text></g>')
+    return (f'<svg viewBox="0 0 {W} {H + 52}" class="indiamap" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
+            f'{rank_year}. {e(STATE)} is outlined. Grey: no figure in the MoSPI state series.">'
+            + "".join(shapes) + mine + "".join(marks) + legend + "</svg>")
+
+
+MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiaInCharts."
+
+
+def hero_map():
+    """Real map when the processed boundary file exists, else the tile map."""
+    if has_real_map():
+        return (india_map(), f"Shade = GSDP, {rank_year}; grey = no figure. {MAP_CREDIT}")
+    return (tile_map(), f"Each square is a state or UT, placed roughly where it sits. Shade = GSDP, {rank_year}.")
 
 
 # ---------- charts ----------

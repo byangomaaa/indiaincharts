@@ -28,7 +28,7 @@
 
 **Waiting on the owner:** Google India check: Cluster 1 done (8 queries); still open are "inflation calculator rupee" and the mandi queries 9–15 · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve first cluster (incl. proposed changes in `docs/seo-opportunity.md`) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
 
-**Design options (2026-12-16):** four directions for the state GDP page in `site/prototype/options/` (A Atlas, B Almanac, C Poster, D Pocket; comparison at `index.html`). Recommendation: A as house style with C's card as the share image. **Waiting on the owner's pick.**
+**Design chosen (2026-12-16):** Atlas (option A) as house style + Poster card (option C) as the share image (`site/prototype/options/`). Real India map done: Survey of India state boundaries via a mirror copy (the SoI portal download failed), approved by the owner for the live site on 2026-12-16 (`docs/licences/india-boundaries.md`). Owner finds the current colours generic: colour scheme options under research.
 
 **Next up:** finalise page template → write `docs/design-system.md` → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
 

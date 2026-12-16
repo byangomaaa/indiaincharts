@@ -33,3 +33,15 @@ pipeline/manual/**/*.xls
 pipeline/manual/**/*.xlsx
 pipeline/manual/**/*.csv
 pipeline/manual/**/*.zip
+pipeline/manual/**/*.shp
+pipeline/manual/**/*.shx
+pipeline/manual/**/*.dbf
+pipeline/manual/**/*.prj
+pipeline/manual/**/*.cpg
+pipeline/manual/**/*.sbn
+pipeline/manual/**/*.sbx
+pipeline/manual/**/*.xml
+pipeline/manual/**/*.geojson
+pipeline/manual/**/*.aspx
+# Boundary data derived from Survey of India files stays off the public repo (terms: no sharing of the data)
+data/geo/

@@ -42,6 +42,12 @@ h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spac
 .tilemap .nodata rect,.tilemap .nd{fill:var(--nd)}.tilemap .nodata text{fill:var(--muted)}
 .tilemap .mine rect{stroke:var(--ink);stroke-width:3}
 .tilemap .tlegend text{font:400 12px var(--fb);fill:var(--muted)}
+.indiamap{width:100%;max-width:460px;height:auto;display:block;margin-inline:auto;overflow:visible}
+.indiamap .st path{stroke:var(--surface);stroke-width:.75;stroke-linejoin:round;fill-rule:evenodd}
+.indiamap .st:hover path{stroke:var(--ink);stroke-width:1.5}
+.indiamap .mine .halo{fill:none;stroke:var(--surface);stroke-width:5;stroke-linejoin:round}.indiamap .mine path:not(.halo):not(.ring){stroke:none}.indiamap .mine .ring{fill:none;stroke:var(--s2);stroke-width:2.5;stroke-linejoin:round}
+.indiamap .mk .hit{fill:transparent}.indiamap .mk circle:not(.hit){stroke:var(--ink);stroke-width:.75}
+.indiamap .mlegend text{font:400 13px var(--fb);fill:var(--muted)}
 .mapfig figcaption{font-size:.9rem;color:var(--muted);text-align:center;margin-top:4px}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border-block:1px solid var(--line)}
 @media (min-width:640px){.facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -102,6 +108,7 @@ footer .bar{display:grid;gap:6px;padding-block:20px}
 
 
 def page():
+    hm = hero_map()
     bn = budget_note()
     differ = "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in why_differ_items())
     info_style = {"bg": "#f5f7f6", "ink": "#17252b", "muted": "#5a6b70", "accent": "#1d5c96", "hi": "#1d5c96", "hi_ink": "#ffffff",
@@ -124,7 +131,7 @@ def page():
       <p class="answer">{direct_answer}</p>
       <p class="updated">Data for {latest}. Updated {BUILT.strftime("%-d %B %Y")}. Next update when MoSPI revises state estimates.</p>
     </div>
-    <figure class="mapfig">{tile_map()}<figcaption>Each square is a state or UT, placed roughly where it sits. Shade = GSDP, {rank_year}.</figcaption></figure>
+    <figure class="mapfig">{hm[0]}<figcaption>{e(hm[1])}</figcaption></figure>
   </div>
 
   <main class="main" id="content">

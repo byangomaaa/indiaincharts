@@ -171,7 +171,21 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Status:** accepted (owner, 2026-12-16).
 
+## 2026-12-16 — Page design: Atlas as house style, Poster card as the share image (owner decision)
+
+**Decision:** Option A (Atlas, `site/prototype/options/a-atlas.html`) is the house style for pages: Anek Latin type, cool grey page, sea blue + ochre series, a state map in the hero, desktop right rail. The share image (1200×675 and 1080×1350) uses Option C's poster card: deep teal field, marigold highlight, big number, a one-line claim with its year, top-5 bars, source and URL. The owner asked for a real India map in place of the tile map; that needs an officially sourced boundary file (CLAUDE.md §7), now being checked in `docs/licences/india-boundaries.md`. The tile map stays as the fallback until then.
+
+**Reason:** Owner's choice after comparing four options (`site/prototype/options/index.html`). A map gives every state page its own picture, which no competitor has; the poster card is the strongest image for LinkedIn and X.
+
+**Status:** accepted (owner, 2026-12-16). Next: map source and licence, then `docs/design-system.md`.
+
 ---
+
+## 2026-12-16 — India map: use the mirror of the Survey of India state file for the live site (owner decision)
+
+**Decision:** The state map uses `SOI_States` from the ramSeraph/indian_admin_boundaries mirror (a copy of the Survey of India state boundaries, Dec 2023) for production, not only the prototype.
+**Reason:** The SoI portal would not give the owner a ZIP (the Download button returned the product page; OVSF/1M/7 not offered), and NIC Bharat Maps did not respond. The mirror has all 36 states and UTs with LGD codes, shows J&K, Ladakh and Arunachal Pradesh in full, and its areas match official figures (Maharashtra within 0.3%).
+**Conditions:** SoI's terms still apply: credit "Survey of India" on every map; publish rendered, simplified maps only; never commit or offer the boundary file (raw or full-detail) for download. Inter-state disputed areas are drawn in neutral grey. If the official ZIP becomes downloadable, swap it in and compare (same 40 units and LGD codes). Details and checksums: `docs/licences/india-boundaries.md`.
 
 ## Open items to decide later (not yet decisions)
 

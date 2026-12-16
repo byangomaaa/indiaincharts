@@ -11,7 +11,15 @@ Goal: give the owner 4 clearly different design directions for the same "GDP of 
 - [x] Build options A–D into `site/prototype/options/` + an index page comparing them (with the current design as the baseline)
 - [x] Add the teardown's new blocks to every option: "why figures differ" box, labelled budget-projection card (figure marked unverified), rank box
 - [x] Verify: screenshots at 390 px and 1280 px for each option, number-match check passes, HTML+CSS size under 100 KB, no layout shift from ad slots
-- [ ] Owner review: pick a direction
+- [x] Owner review: pick a direction → Atlas pages + Poster share card (2026-12-16)
+- [x] `docs/design-system.md` written from the chosen options
+- [x] Boundary source and licence check → Survey of India OVSF/1M/7 (`docs/licences/india-boundaries.md`)
+- [x] Map processing (`pipeline/geo/india_map.py`, standard library) and renderer with tile-map fallback; tested on synthetic geometry
+- [x] Owner tried the SoI portal (2026-12-16): M/7 not offered, M/6 Download returned the product page (.aspx), no ZIP. NIC Bharat Maps not responding
+- [x] Interim: ramSeraph mirror of the SoI state file (`data/raw/boundaries/2026-12-16/ramseraph-soi/`, git-ignored, hashes in `docs/licences/india-boundaries.md`)
+- [x] Processed: 36 units + 4 inter-state dispute areas (drawn in neutral grey), LGD codes, full J&K/Ladakh/Arunachal extent (to 37.09° N); map 31.8 KB at 0.9 px tolerance; Maharashtra outlined with surface halo + ochre ring; screenshots phone light + desktop dark; verify.py clean; Atlas page 84.4 KB (budget 100 KB)
+- [x] Owner approved the mirror for the live site (2026-12-16)
+- [ ] Colour scheme: owner finds the current palette generic ("AI slop"); research and present options
 
 ## Review (2026-12-16, design options)
 
