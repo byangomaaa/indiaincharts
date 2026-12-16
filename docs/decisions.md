@@ -161,6 +161,16 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Status:** accepted (owner, 2026-12-15).
 
+## 2026-12-16 — State budget figures and CPI-IW: usable with credit, no permission emails (owner decision)
+
+**Decision:** The 2026-10-07 rule (government data usable with credit, no launch gate on written permission) also covers the **state budget documents of all ten states** (including Maharashtra, MP, Assam, Karnataka, Gujarat and Tamil Nadu) and **CPI-IW from the Labour Bureau**. No permission emails will be sent. CPI-IW is unblocked for the inflation calculator.
+
+**Reason:** Owner's judgement: the site gives the data away free and earns from advertising on the site, not from selling the data. The owner accepts the residual risk. (Note for the record: the permission wording in these terms applies to any reproduction, not only commercial use.)
+
+**Mitigations kept (same as 2026-10-07):** prominent credit on every surface; reproduce accurately; no derogatory or misleading context; non-endorsement statement; no government names, logos or emblems in our branding; no third-party material from budget books; each budget figure read from the state's own document, not PRS. If a provider objects, we comply promptly and log it in the corrections log. Permission-email drafts stay in the licence records in case they are ever wanted.
+
+**Status:** accepted (owner, 2026-12-16).
+
 ---
 
 ## Open items to decide later (not yet decisions)

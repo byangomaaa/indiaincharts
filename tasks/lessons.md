@@ -16,3 +16,12 @@
 **Rules:**
 - Anything a later step depends on (subagent reports, downloaded reference lists) goes in the repo: notes under `docs/`, downloads under the git-ignored `data/raw/<source>/<date>/`.
 - Use the scratchpad only for throwaway files that can be rebuilt in seconds.
+
+## 2026-12-16: Apply standing owner decisions to new sources
+
+**What happened:** the licence checks for state budgets and the Labour Bureau ended with "send permission emails" as a launch gate. The owner had already decided on 2026-10-07 that government data is usable with credit and that written permission does not gate launch. The owner sees the site as not commercial use of the data: it is free, and ads are on the site, not on sold data.
+
+**Rules:**
+- Before writing a licence-check conclusion, re-read the owner's licence decisions in `docs/decisions.md` and apply them to the new source.
+- Record the terms' exact wording for the record, but treat "ask permission" clauses as covered by the credit-only rule. Don't propose permission emails as a blocker; mention one only if a source forbids reuse outright.
+- Still flag hard limits that credit can't satisfy: logins, CAPTCHAs, microdata, or terms that ban reuse.

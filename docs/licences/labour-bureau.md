@@ -7,7 +7,7 @@
 | Date checked | 2026-12-15 (fetches ran into the early hours of 2026-12-16) |
 | Checked by | Claude Code: **owner to confirm** |
 | Evidence | `evidence/2026-12-15/` (checksums in `SHA256SUMS`): `labourbureau-live-copyright-policy-excerpt.txt` (live site is a single-page app; the policy text sits in its JS bundle `index-wEk_DIGv.js`, whose SHA-256 the excerpt records), `labourbureau-termsandconditions-wayback-20261121.html` (old permissive wording), `mospi-cpi-2024-first-press-release-2026-02-12.pdf`, `oea-wpi-linking-factor-2022-23.html`. Full copies of pages whose terms restrict reproduction (the JS bundle, the 24 Nov 2026 archived Website Policy, the live page shell) are kept off the public repo in `data/raw/licence-evidence/2026-12-15/`. |
-| Status | ⚠ **Permission needed.** The relaunched Labour Bureau site says its contents "may not be reproduced partially or fully, without due permission". The old "may be reproduced free of charge" clause has been removed. Do not republish CPI-IW taken from labourbureau.gov.in until the Bureau replies, or take it through a licensed route (see below). |
+| Status | ✅ **Usable with credit (owner decision 2026-12-16, `docs/decisions.md`); no permission email.** ⚠ The terms' wording, kept for the record: **Permission needed.** The relaunched Labour Bureau site says its contents "may not be reproduced partially or fully, without due permission". The old "may be reproduced free of charge" clause has been removed. Do not republish CPI-IW taken from labourbureau.gov.in until the Bureau replies, or take it through a licensed route (see below). |
 
 ## Terms (quoted)
 

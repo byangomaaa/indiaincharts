@@ -1,5 +1,26 @@
 # Todo
 
+## Prototype page: design options (started 2026-12-16)
+
+Goal: give the owner 4 clearly different design directions for the same "GDP of Maharashtra" page, all built from the same real data, all meeting the page anatomy (CLAUDE.md §6.2) and the performance budget, so the owner can pick one (or mix) before `docs/design-system.md` is written.
+
+- [x] Research popular design skills (skills.sh) and install the useful ones after review: frontend-design (Anthropic), design-taste-frontend, web-design-guidelines (Vercel), better-typography, data-visualization
+- [x] Extract the data model from `site/prototype/build_gsdp_page.py` into `site/prototype/gsdp_model.py`; the old page must rebuild identically (diff check)
+- [x] Design plan per option (palette, type, layout, the one memorable element), reviewed against the "generic default" list before coding
+- [x] Validate each chart palette with the dataviz validator (light + dark where offered)
+- [x] Build options A–D into `site/prototype/options/` + an index page comparing them (with the current design as the baseline)
+- [x] Add the teardown's new blocks to every option: "why figures differ" box, labelled budget-projection card (figure marked unverified), rank box
+- [x] Verify: screenshots at 390 px and 1280 px for each option, number-match check passes, HTML+CSS size under 100 KB, no layout shift from ad slots
+- [ ] Owner review: pick a direction
+
+## Review (2026-12-16, design options)
+
+- Built: `site/prototype/options/` (A Atlas, B Almanac, C Poster, D Pocket, `index.html` comparison; `python3 site/prototype/options/build_all.py`). Shared data in `site/prototype/gsdp_model.py`; the October page rebuilds byte-identically from it.
+- Verified with headless Chrome (true 390 px phone viewport and 1280 px): no horizontal overflow, no console errors, chart tooltip, table sort and D's tabs work; HTML+CSS 42–54 KB per page (budget 100 KB). Palettes pass the dataviz validator (A and D in light and dark).
+- Fixed along the way (also present in the October page): charts were drawn at 720 px and shrunk on phones (labels ~6 px), now a phone-sized and a desktop chart; y-axis ran to 100 with data at 51 (nice-max steps added).
+- Not verified: real-device rendering (iPhone Safari, Android Chrome); Lighthouse/CWV scores; the budget projection figure (PRS-cited, marked unverified on the pages).
+- Published privately for phone review: https://claude.ai/artifact/9HLPEY47oUzB7eyrboEsAB
+
 ## Competition teardown before building pages (started 2026-12-14)
 
 Goal: know, page by page, what ranks today for Cluster 1 (state economy) and Cluster 2 (mandi prices), and write a "how we beat it" spec for each page type before building anything.

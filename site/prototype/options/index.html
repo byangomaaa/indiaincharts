@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Design options: GDP of a state page</title>
+<meta name="claude:search" content="A comparison of four design directions for a statistics web page answering the GDP of an Indian state. Each option is shown in a phone-sized frame with its typefaces, colours, page size, strengths and risks, plus a recommendation. Also called a design review board or style options sheet.">
+<style>
+:root{--ink:#16181d;--ink2:#444a55;--muted:#5d6470;--line:#e2e4e8;--bg:#f2f3f5;--s:#2457c5;font:400 1rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+body{margin:0}main{max-width:1480px;margin:auto;padding:24px 16px 64px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .5rem}.intro{max-width:72ch;color:var(--ink2)}.intro li{margin-bottom:4px}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(422px,1fr));margin-top:24px}
+.opt{background:#fff;border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}
+.opt h2{margin:0;font-size:1.3rem}.opt h2 a{color:var(--ink)}.idea{margin:4px 0 0;color:var(--ink2)}
+iframe{width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff}
+@media (min-width:700px){iframe{width:390px;max-width:100%;justify-self:center}}
+dl{display:grid;grid-template-columns:6.5rem 1fr;gap:4px 10px;margin:0;font-size:.92rem}dt{color:var(--muted)}dd{margin:0}
+h3{font-size:.95rem;margin:6px 0 0}ul{margin:0;padding-left:1.1rem;font-size:.92rem;color:var(--ink2)}
+a{color:var(--s)}.rec{background:#fff;border-left:4px solid var(--s);border-radius:8px;padding:14px 18px;max-width:80ch;margin-top:18px}
+</style></head><body><main>
+<h1>Design options for the “GDP of a state” page</h1>
+<div class="intro">
+<p>Four directions for the same page, built from the same real MoSPI data. Each keeps every required section (answer, infographic, chart, table, summary, source, related questions), the reserved ad slots, and the new blocks from the competition review: rank box, “figures you may see”, and the state budget projection (marked unverified).</p>
+<ul><li>The frames show each page at phone width (390 px). Open a page to see desktop.</li>
+<li>Pick one direction, or mix (for example, one option’s layout with another’s share image).</li>
+<li>The current prototype is still at <a href="current.html">the October version</a> for comparison.</li></ul>
+</div>
+<div class="rec"><strong>My recommendation: A (Atlas) as the house style, with C’s poster as the share image.</strong>
+The tile map gives every state page a picture that no competitor has and that differs from state to state, it needs no official boundary file, and it carries over to ranking and district pages. C’s card is the strongest LinkedIn/X image. If page speed matters most, take D’s system-font approach for body text.</div>
+<div class="grid">
+<article class="opt">
+  <header><h2><a href="a-atlas.html">A. Atlas</a></h2><p class="idea">The state’s place on a tile map of India leads the page.</p></header>
+  <iframe src="a-atlas.html" title="A. Atlas at phone width" loading="lazy" tabindex="-1"></iframe>
+  <dl><dt>Type</dt><dd>Anek Latin (Ek Type, Mumbai), condensed for headings</dd><dt>Colour</dt><dd>Cool grey page, sea blue and ochre, blue map shading</dd><dt>Themes</dt><dd>Light and dark</dd>
+  <dt>Web fonts</dt><dd>1 family</dd><dt>Page size</dt><dd>54 KB HTML+CSS (budget 100 KB)</dd></dl>
+  <h3>Good at</h3><ul><li>Every state page gets its own picture: the map is different for each state, which helps against “thin template” pages.</li><li>Works for ranking pages and, later, district pages. Tile map, not a boundary map, so no official-boundary file is needed.</li><li>Desktop right rail holds rank, budget projection and “figures you may see”.</li></ul>
+  <h3>Watch out for</h3><ul><li>The map is the first thing on a phone; the table and chart come later.</li><li>Tile positions are approximate by design; small UTs look as big as large states.</li></ul>
+  <p><a href="a-atlas.html">Open full page</a></p>
+</article>
+<article class="opt">
+  <header><h2><a href="b-almanac.html">B. Almanac</a></h2><p class="idea">A reference-book page: footnoted answer and the year-by-year ledger up top.</p></header>
+  <iframe src="b-almanac.html" title="B. Almanac at phone width" loading="lazy" tabindex="-1"></iframe>
+  <dl><dt>Type</dt><dd>Martel serif for reading, Martel Sans for tables</dd><dt>Colour</dt><dd>White page, ink blue and ochre</dd><dt>Themes</dt><dd>Light only</dd>
+  <dt>Web fonts</dt><dd>2 families</dd><dt>Page size</dt><dd>44 KB HTML+CSS (budget 100 KB)</dd></dl>
+  <h3>Good at</h3><ul><li>Highest trust signal: footnote markers on every number link to the source note, which suits AI citations.</li><li>The table with inline bars answers “GDP by year” searches in the first screen on desktop.</li><li>Sticky contents column on desktop (the open “desktop sidebar” question).</li></ul>
+  <h3>Watch out for</h3><ul><li>Quieter, less shareable look; relies on the share image for social reach.</li><li>Changes the section order of the page anatomy (table before infographic).</li></ul>
+  <p><a href="b-almanac.html">Open full page</a></p>
+</article>
+<article class="opt">
+  <header><h2><a href="c-poster.html">C. Poster</a></h2><p class="idea">The first screen is the shareable card, built in HTML so search engines can read it.</p></header>
+  <iframe src="c-poster.html" title="C. Poster at phone width" loading="lazy" tabindex="-1"></iframe>
+  <dl><dt>Type</dt><dd>Khand (condensed) and Hind, both Indian Type Foundry, with Devanagari</dd><dt>Colour</dt><dd>Deep teal poster with marigold highlight; petrol blue on white</dd><dt>Themes</dt><dd>Light only</dd>
+  <dt>Web fonts</dt><dd>2 families</dd><dt>Page size</dt><dd>43 KB HTML+CSS (budget 100 KB)</dd></dl>
+  <h3>Good at</h3><ul><li>Most memorable and most shareable: a phone screenshot of the first screen is already a finished post.</li><li>The headline number and claim are real text, so Google and AI tools can quote them.</li><li>Strong brand colour that is not a government or flag colour.</li></ul>
+  <h3>Watch out for</h3><ul><li>Heaviest first screen; the full answer sentence sits below the card on phones.</li><li>Big-number heroes are common; this works only if the claim line is always specific.</li></ul>
+  <p><a href="c-poster.html">Open full page</a></p>
+</article>
+<article class="opt">
+  <header><h2><a href="d-pocket.html">D. Pocket</a></h2><p class="idea">Phone-first and fastest: an answer card, a Trend / Rank / Table switcher and a bottom share bar.</p></header>
+  <iframe src="d-pocket.html" title="D. Pocket at phone width" loading="lazy" tabindex="-1"></iframe>
+  <dl><dt>Type</dt><dd>The phone’s own system font</dd><dt>Colour</dt><dd>Neutral greys, blue and orange</dd><dt>Themes</dt><dd>Light and dark</dd>
+  <dt>Web fonts</dt><dd>none (fastest)</dd><dt>Page size</dt><dd>42 KB HTML+CSS (budget 100 KB)</dd></dl>
+  <h3>Good at</h3><ul><li>Fastest to load: no web fonts, smallest first screen, best for Core Web Vitals on 4G.</li><li>Answer, three key figures and a chart fit the first two phone screens.</li><li>Share buttons always in reach on phones.</li></ul>
+  <h3>Watch out for</h3><ul><li>Looks like an app, with the least brand personality of the four.</li><li>Rank and table sit behind tabs; their content is still in the page for Google, but readers see one at a time.</li></ul>
+  <p><a href="d-pocket.html">Open full page</a></p>
+</article></div>
+</main></body></html>
