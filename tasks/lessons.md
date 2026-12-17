@@ -25,3 +25,25 @@
 - Before writing a licence-check conclusion, re-read the owner's licence decisions in `docs/decisions.md` and apply them to the new source.
 - Record the terms' exact wording for the record, but treat "ask permission" clauses as covered by the credit-only rule. Don't propose permission emails as a blocker; mention one only if a source forbids reuse outright.
 - Still flag hard limits that credit can't satisfy: logins, CAPTCHAs, microdata, or terms that ban reuse.
+
+## 2026-12-17: Colour must be authored, not defaulted
+
+- **What happened:** the owner called the Atlas colours "AI slop": cool grey page, medium blue, ochre accent. That is the statistical average of AI-made web pages.
+- **Rule:** before showing a design, compare its palette against the default AI look (Tailwind blues/indigos, slate greys, white or cool-grey grounds). Take colours from a named real source (materials, pigments, print), use a tinted ground, and give the strongest colour a region (for example the masthead), not scattered accents.
+- **Rule:** run the dataviz validator on chart series **and** map ramps (`--ordinal`) in both themes before presenting, and check the palette against nearby publishers' colours.
+
+## 2026-12-17: Don't overstate what design does for SEO or AdSense
+
+- **What happened:** I wrote that a different map per state "helps against thin template pages". The owner took it to mean pages must look different to be monetised. Thin-content and scaled-content judgments are about what each page says, not how it looks.
+- **Rule:** when claiming a search or ad-policy effect, name the actual policy and what it judges. Vary pages by their data (page-specific facts, conditional charts), never by decoration.
+
+
+## 2026-12-17: Check desktop height and white space, not just overflow
+
+- **What happened:** the owner saw "a lot of white space". The sidebar spanned 30 grid rows with 44 px gaps, which added about 1,300 px of empty page on desktop. My checks tested overflow and errors, never the page height or the gaps.
+- **Rule:** in every visual check, record the full page height at desktop and phone sizes and look at full-page screenshots for empty bands. A sidebar spans `grid-row: 1 / span 2`, never a long span.
+
+## 2026-12-17: Improve a feature the owner wants instead of cutting it
+
+- **What happened:** the critique suggested replacing four share bars with one on the card. The owner wants sharing on every picture and asked for something friendlier instead.
+- **Rule:** when a review says a feature the owner asked for is too heavy, offer lighter and more distinctive versions of it first, and propose removing it only as one option among those.

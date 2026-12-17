@@ -19,7 +19,74 @@ Goal: give the owner 4 clearly different design directions for the same "GDP of 
 - [x] Interim: ramSeraph mirror of the SoI state file (`data/raw/boundaries/2026-12-16/ramseraph-soi/`, git-ignored, hashes in `docs/licences/india-boundaries.md`)
 - [x] Processed: 36 units + 4 inter-state dispute areas (drawn in neutral grey), LGD codes, full J&K/Ladakh/Arunachal extent (to 37.09° N); map 31.8 KB at 0.9 px tolerance; Maharashtra outlined with surface halo + ochre ring; screenshots phone light + desktop dark; verify.py clean; Atlas page 84.4 KB (budget 100 KB)
 - [x] Owner approved the mirror for the live site (2026-12-16)
-- [ ] Colour scheme: owner finds the current palette generic ("AI slop"); research and present options
+- [x] Colour research (2026-12-17): data-journalism colour systems, Indian publishers to avoid, Indian pigment references
+- [x] Atlas made palette-driven (`a_atlas.page(palette)`); `colours.py` builds five OKLCH-generated options + current, `colours.html` compares them; text contrast solved per token; series and map ramps pass the dataviz validator (miniature's three-hue ramp fails "one hue" by design); phone light/dark sheets and desktop charts checked; no overflow or console errors
+- [x] Owner picked **Ink and one red** (2026-12-17), with a cool newsprint-grey page, the Poster card layout recoloured ink and red, and the recommended ad plan
+- [x] Critique of the ink page (Impeccable, dual-agent): 26/40, 25 findings; saved in `.impeccable/critique/`
+
+## Atlas, ink and one red: fix pass (started 2026-12-17)
+
+Owner: fix P1 + P2; HTML only where possible; one share/download control per picture with platform sizes; shares must bring traffic back and resist cropping; ads 3 in-content on phone + sticky sidebar ad on desktop ("ads are our only revenue"; zero-cost model).
+
+- [x] Palettes into `palettes.py`; Atlas defaults to ink: page `#f1f1ef`, ink links and buttons, red only for the page's state (map, bar, card), grey dashed second line, dark masthead with a rule (F1, F2, F16, F23)
+- [x] Map: hatched "no data", HTML legend with 5 labelled ranges and the year in its title, correct screen-reader label (F6, F7, F8, F20)
+- [x] Facts strip → three-line "where the state stands" ledger with a year on every label; no repeats (F4, F5, F11)
+- [x] Remove left-stripe cards; budget projection as a hairline box; "Figures you may see" + budget right after the summary; sidebar = contents + sticky ad (desktop only) (F3, F10, F15)
+- [x] Share card = Poster layout in ink and red: portrait on phone, landscape on desktop; site address directly under the big number (anti-crop) (F12, F24)
+- [x] One "Share or download" control per picture (map, card, trend, ranking, table): portrait 1080×1350, landscape 1200×675, story 1080×1920, share sheet, copy link; embed and CSV where they apply (prototype: menu works, export is a placeholder) (F21)
+- [x] Ads: after trend chart, after table, after "Figures you may see"; desktop sidebar 300×600 sticky; each labelled "Advertisement", fixed height
+- [x] Table on phones: frozen year column, edge fade, visible sort marks (F9); 44 px touch targets; small theme icon (F13, F14); even x-axis ticks; no duplicate legend (F17, F18); one term "income per person" (F19); `text-wrap: pretty` (F25)
+- [x] Verify: build, phone + desktop light/dark screenshots, overflow/console/tooltip/sort, detector re-run, page weight ≤ 100 KB; update the artifact
+- [x] Proposal for the owner: how share images are made (build time vs in the browser) and stored — zero cost
+- [ ] After owner approval of the look: `docs/design-system.md` tokens and components; self-host Anek (F22)
+- [ ] **Owner:** review the page, share logos and ad placements on the prototype (share images: hybrid, decided 2026-12-17)
+- [ ] Phase 1 template: data-driven variety per state ("what stands out" facts, charts that appear only when they say something, state-specific data-gap notes) + a uniqueness check in the quality gate
+
+## Share icons on pictures, hybrid images, first-sight ads (started 2026-12-17)
+
+Owner: hybrid share images; replace the big button with platform logos sitting on each picture (hover text); Instagram icon shares to Instagram; worried that no ad shows at first sight.
+
+- [x] Record the hybrid decision (one 1200×675 card per page built and stored; other sizes made in the visitor's browser)
+- [x] Icon bar at the top-right corner of every picture: WhatsApp, Instagram, LinkedIn, X, Facebook, Download (sizes, copy link, embed/CSV). Logos from Simple Icons (CC0), one sprite; hover/focus text; real links for LinkedIn/X/Facebook/WhatsApp that work without JS
+- [x] In-browser image maker: map, card, trend, ranking, table → PNG at 1080×1350 / 1200×675 / 1080×1920 with title, address (top and bottom, anti-crop) and source credit; phone share sheet for WhatsApp/Instagram, download elsewhere
+- [x] Page script into an external cached file so the page stays under 100 KB
+- [x] Ads at first sight: phone anchor ad (AdSense overlay format); desktop sidebar starts at the top of the page; first in-content slot moved up to after "Where the state stands"
+- [x] Verify: build, sizes, phone + desktop screenshots, the PNGs themselves, no overflow/console errors; artifact update
+- [ ] Re-run the critique and compare with 26/40
+
+## Critique fix pass: all P1 + P2, share strip, findings on charts (started 2026-12-17)
+
+Owner decisions (2026-12-17): keep sharing on every picture but make it friendlier and distinctive; differentiate from Google's AI answer and feed it; one ₹ GDP figure for the state per shared image (compare by rank/ratio); link shares option C (map and ranking share the ranking page); cut white space; the artifact holds only this design.
+
+- [x] Share strip under each picture, inside its frame: plain-text actions on the left (Copy link, Embed, CSV), 4 logos (WhatsApp, Instagram, LinkedIn, X) + download on the right; Facebook and the image sizes in the download menu; 44 px targets, 4 px gaps, ink2 at rest (F4, F5, F6, F7, F9)
+- [x] Option C links: map and ranking → /economy/gsdp/ranking/; card, trend, table → this page; og:image + twitter:card tags (F3)
+- [x] Findings on charts: trend title states the multiple, values at line ends, 2020-21 dip marked; ranking title states the ratio; share-image titles are findings; legend unit (F15, F16)
+- [x] Card: no second ₹ figure for the state (bars by rank, ratio in the claim); larger small text on the portrait card (F1, F25)
+- [x] "Cite this page" line with the quotable sentence (feeds AI answers and journalists)
+- [x] Phone first screen shows the red state above the anchor ad; anchor ad stays at first sight (state clears it); first in-content ad after the trend chart (F2, F14)
+- [x] Share menu above the anchor ad and opening upward near the bottom; Escape returns focus; disclosure semantics; error messages; "Copied" only on success; instant "Preparing picture…"; Instagram on desktop explains first; toasts timed to length (F8, F10, F11, F12, F24)
+- [x] Map: tap a state to see its value; trend tooltip closes on outside tap or scroll (F13)
+- [x] White space: desktop hero gap (ledger beside the map), tighter section spacing, method list stacked on phones (F17, F19)
+- [x] Self-host Anek Latin (latin subsets) so images embed it from our own server (F11, F22, F23)
+- [x] Verify (build, sizes, screenshots phone/desktop light/dark, 15 images, menu vs anchor, keyboard), artifact = this page only, decisions + design rules recorded
+
+### Review (2026-12-17, critique fix pass)
+- Checked over a local web server with headless Chrome, phone (390×844) and desktop (1280×800), light and dark: no overflow, no console errors (only the prototype's missing favicon). All 5 strips fit on screen with 5 icons each; smallest target 42.4 px (the copy-link text button), icons 44 px. Map and ranking link to `/economy/gsdp/ranking/`, the rest to the page's `#fragment`. Trend tooltip opens and closes on an outside tap; map tap shows "Karnataka: ₹29.06 lakh crore, rank 4 (2024-25)"; table sort works. Share menu opened near the anchor ad: every item on screen and clickable; Escape returns focus to the download button. Images: 15/15 (desktop) and 5/5 (phone) at exact pixel sizes, all looked at. Instagram on desktop explains first; LinkedIn opens with the ranking URL.
+- First screen: the red state is fully above the anchor ad at 390×844 (state bottom 648, ad top 774) and 360×740 (648 vs 731), with the prototype banner hidden as in production. Desktop: the sidebar ad is 62% visible at 1280×800; page height 6,597 px (the rail no longer stretches the grid).
+- Fixed during checking: the card caption ran off the card; the map's share strip sat between the map and its legend; on phones the strip's copy icon crowded the logos; story-size images left the lower half empty and put the brand under Instagram's top bar (now kept clear of Instagram's top and bottom bars, with the drawing centred and the ranking bars enlarged).
+- Sizes: `a-atlas.html` 99,442 bytes (budget 100 KB, very little room left); `iic.js` 26.0 KB; font 64 KB.
+- Not verified: real phones (share sheet, Instagram hand-off); the artifact viewer's sandbox (the font is fetched from the same origin there).
+
+### Review (2026-12-17, share logos and first-sight ads)
+- Built: logos on every picture; the image maker in `iic.js` (external, 19.9 KB) draws 15 images (5 pictures × 3 sizes), all checked at exact pixel size and looked at; page font embedded in the images; address under the title and again inside each picture. `a-atlas.html` 96.5 KB (was 99.9 KB before trimming the card SVG). Phone and desktop, light and dark: no overflow, no console errors; first sight: phone anchor ad 100% visible, desktop sidebar ad 69% visible at 1366×768.
+- Bugs found and fixed while checking: icon path rounding broke packed arc flags (pixel-compared all five logos after the fix: 0 differing pixels); the table wrapper widened the phone page; the desktop hero dropped below the sidebar (CSS order); the map legend overflowed into the sidebar; the landscape images' address ran into the chart.
+- Not verified: real phones (the WhatsApp/Instagram share sheet path needs a real Android/iPhone; headless Chrome has no share sheet).
+
+### Review (2026-12-17, ink fix pass)
+- Built `a-atlas.html` in ink and one red: 95.9 KB (budget 100 KB). Phone and desktop, light and dark: no overflow, no console errors, tooltip, sort and share menus work (menu stays on screen at 390 px). Detector: the cream-background finding is gone; 3 remaining flags are false positives (share card's own background; the hatched "no data" swatch).
+- Not done in this pass: self-hosted font (F22), share image export (placeholder until the owner picks the approach).
+
+- [ ] Design-tool findings to fix with the chosen palette: thick top border on the rank box and left stripe on the budget note read as generic AI patterns
 
 ## Review (2026-12-16, design options)
 

@@ -187,6 +187,45 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 **Reason:** The SoI portal would not give the owner a ZIP (the Download button returned the product page; OVSF/1M/7 not offered), and NIC Bharat Maps did not respond. The mirror has all 36 states and UTs with LGD codes, shows J&K, Ladakh and Arunachal Pradesh in full, and its areas match official figures (Maharashtra within 0.3%).
 **Conditions:** SoI's terms still apply: credit "Survey of India" on every map; publish rendered, simplified maps only; never commit or offer the boundary file (raw or full-detail) for download. Inter-state disputed areas are drawn in neutral grey. If the official ZIP becomes downloadable, swap it in and compare (same 40 units and LGD codes). Details and checksums: `docs/licences/india-boundaries.md`.
 
+## 2026-12-17 — Atlas colours: "Ink and one red"; share card in the same palette (owner decision)
+
+**Decision:** Pages use the "Ink and one red" palette: ink on a cool newsprint-grey page (`#f1f1ef`; dark `#121212`), black masthead, neutral grey map, and red used for one thing only, the page's own state (map, ranking bar, share card). Links and buttons are ink. The share card keeps the Poster layout, recoloured ink and red.
+**Reason:** The owner found the first palette generic ("AI slop"). Five options were compared (`site/prototype/options/colours.html`); a design critique (26/40) showed the generic look came from stock components and a red used everywhere, so those were fixed with the palette. Tokens in `site/prototype/options/palettes.py`; `docs/design-system.md` to follow once the owner approves the look.
+
+## 2026-12-17 — Data table stays HTML; every picture gets one "Share or download" control (owner request, with one change)
+
+**Decision:** Each picture (map, share card, trend chart, ranking, table) has one control offering images sized per platform (portrait 1080×1350, landscape 1200×675, story 1080×1920), the phone's share sheet and a link to the page opened at that picture. The page address sits inside every exported image, next to the key number, so cropping it off also crops the figure. The owner suggested the table could be an image; it stays an HTML table (it costs nothing to serve, is smaller than an image, and is what search engines and AI assistants read), and an image of the table is one of its download options.
+**Open:** how the images are made and stored (proposal below in "Open items").
+
+## 2026-12-17 — Ad plan for the page template (trial; owner to review on the prototype)
+
+**Decision (trial):** Three in-content slots on phones (after the trend chart, after the table, after "Figures you may see"), each with a fixed reserved height and an "Advertisement" label. On desktop the same three plus a 300×600 sidebar ad that stays on screen while scrolling. No ad directly under share or download buttons (AdSense bans placements that invite accidental clicks). No pop-ups, interstitials or Auto ads at launch (layout-shift budget).
+**Reason:** Ads are the only revenue. The brief's two slots underused a ~10-screen page; three slots are about 10% of page height on a phone, well under the 30% ad-density limit of the Better Ads Standard.
+
+## 2026-12-17 — Share images: hybrid; platform logos on every picture (owner decision)
+
+**Decision:** One image per page is made at build time and stored on R2: the 1200×675 share card (link previews, Google Images; ~0.5 GB for 5,000 pages, inside the free tier). Every other image (map, trend, ranking, table, and the card in portrait and story sizes) is drawn in the visitor's browser when they tap, from the page's own SVG and table; nothing else is stored. The single "Share or download" button is replaced by platform logos at the top-right corner of each picture: WhatsApp, Instagram, LinkedIn, X, Facebook and a download icon (sizes, copy link, embed/CSV where they apply), with the platform name as hover text. Logos: Simple Icons (CC0), drawn in ink.
+**How each one works:** LinkedIn, X and Facebook are plain share links that preview the page's card and bring the reader back to the page. WhatsApp: on phones the picture itself goes through the share sheet (with the link in the text); on computers it opens WhatsApp with the link. Instagram has no way for a website to post: on phones the icon opens the share sheet with the 1080×1350 picture ready, so Instagram is one tap away; on computers it saves the picture and says so. Every drawn image carries the page address under its title and again inside the picture, plus the source credit and CC BY 4.0.
+**Reason:** Owner choice of the zero-cost option; icons are lighter on the page than a button and say where the picture goes.
+
+## 2026-12-17 — Ads at first sight (owner concern: no ad visible on opening the page)
+
+**Decision (trial):** Phones get an anchor ad (AdSense's overlay format at the bottom of the screen, which the reader can close; the page leaves room for it). On desktop the sidebar starts at the top of the page, so the 300×600 ad is in view on opening (about 70% visible at 1366×768) and then stays on screen. The first in-content slot moves up from after the trend chart to after "Where the state stands". The answer and the map stay free of ads above them.
+**Reason:** Ads lower on the page are only requested when the reader scrolls near them, so a visitor who reads the answer and leaves earns nothing; advertisers pay mainly for ads that are actually seen (at least half the ad on screen for a second). Putting an ad above the answer would push the answer down, which Google's page-layout guidance penalises in ranking, and search traffic is the source of all ad revenue.
+
+## 2026-12-17 — Share strip, one figure per image, link previews, findings in headlines (owner decisions after the second critique)
+
+**Decisions:**
+- **Every picture keeps sharing** (owner: "share on all charts will be better"). The logos move off the picture into a strip along its bottom edge, inside its frame. Left: the address as a copy-link button (the address shows in full on wider screens), plus Embed or Download CSV where they apply. Right: WhatsApp, Instagram, LinkedIn, X and a download button whose menu holds the three image sizes, Facebook and Copy CSV. Icons are 44 px, ink-grey at rest, with the platform name as hover text. The strip doubles as a visible caption saying where the picture lives.
+- **One ₹ figure for the state per shared picture.** Comparisons use rank or a ratio with the year written next to them ("1.48 times the size of Tamil Nadu in 2024-25"). The card's bar for the page's own state shows "1st", not a second ₹ value. Pair comparisons use the latest year only when both states report it. The trend's two line-end values are labelled by price basis (current prices or 2011-12 prices); the table is a series by nature.
+- **Link previews: option C.** The map and the ranking link to the ranking page (`/economy/gsdp/ranking/`); the card, trend and table link to the state page with a `#fragment`. One built card per page serves as `og:image` (with `twitter:card` set to `summary_large_image`), which keeps us well under the 20,000-file limit at any page count.
+- **Findings in headlines, to beat and feed the AI answer.** Section titles and share-image titles state a finding ("Maharashtra's economy is 4.0 times its 2011-12 size", "Maharashtra is 1.48 times the size of Tamil Nadu"). The trend marks its values at the line ends and its one contraction year. A "Cite this page" box gives a quotable citation with a copy button.
+- **Ad order (trial, updates the entry above):** phone anchor ad and desktop sidebar from the top (unchanged), then in-content ads after the trend, after the table and after "Figures you may see". The red state on the map is fully visible above the anchor ad at 390×844 and 360×740.
+- **Self-hosted font:** Anek Latin (SIL OFL) subset to Latin + ₹, weights 400–700, widths 75–100 (`fonts/anek-latin.woff2`, 64 KB, was 139 KB from Google Fonts); no Google Fonts request. The browser-drawn images embed it.
+- **The review artifact holds only this design** (Atlas page, its script and font); the other options and colour pages stay in the repo.
+
+**Reason:** Owner decisions of 2026-12-17 after the second design critique (score 24/40): keep sharing everywhere but make it friendlier and distinctive; say something the AI Overview and Wikipedia table don't; never let a shared picture show two different GDP figures for one state.
+
 ## Open items to decide later (not yet decisions)
 
 - Data model additions: breakdown dimensions, series/base year, unit scale, Census-2011↔LGD crosswalk, sample size / SE fields.

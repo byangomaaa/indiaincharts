@@ -19,7 +19,7 @@ for mod, fname in ((a_atlas, "a-atlas.html"), (b_almanac, "b-almanac.html"), (c_
 
 OPTIONS = [
     ("a-atlas.html", "A. Atlas", "The state’s place on a tile map of India leads the page.",
-     "Anek Latin (Ek Type, Mumbai), condensed for headings", "Cool grey page, sea blue and ochre, blue map shading", "Light and dark", "1 family",
+     "Anek Latin (Ek Type, Mumbai), condensed for headings", "Ink on newsprint grey; red only for the page’s own state (chosen 17 Dec)", "Light and dark", "1 family",
      ["Every state page gets its own picture: the map is different for each state, which helps against “thin template” pages.",
       "Works for ranking pages and, later, district pages. Tile map, not a boundary map, so no official-boundary file is needed.",
       "Desktop right rail holds rank, budget projection and “figures you may see”."],
@@ -77,6 +77,7 @@ h3{{font-size:.95rem;margin:6px 0 0}}ul{{margin:0;padding-left:1.1rem;font-size:
 a{{color:var(--s)}}.rec{{background:#fff;border-left:4px solid var(--s);border-radius:8px;padding:14px 18px;max-width:80ch;margin-top:18px}}
 </style></head><body><main>
 <h1>Design options for the “GDP of a state” page</h1>
+<div class="rec"><strong>17 Dec 2026: Atlas is now in “Ink and one red”</strong> with the critique fixes, a share control on every picture and the three-slot ad plan. <a href="colours.html">The colour options that were compared</a>.</div>
 <div class="intro">
 <p>Four directions for the same page, built from the same real MoSPI data. Each keeps every required section (answer, infographic, chart, table, summary, source, related questions), the reserved ad slots, and the new blocks from the competition review: rank box, “figures you may see”, and the state budget projection (marked unverified).</p>
 <ul><li>The frames show each page at phone width (390 px). Open a page to see desktop.</li>

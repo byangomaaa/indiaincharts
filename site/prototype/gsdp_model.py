@@ -124,7 +124,7 @@ summary_paras = [
     (f"In {rank_year}, the latest year with figures for all {n_rank} reporting states and UTs, {STATE} ranked "
      f"<strong>{facts['rank']}</strong> by GSDP"
      + (f", {facts['ratio_next']} times the size of second-placed {facts['runner_up']} (₹{facts['runner_up_lc']} lakh crore)." if my_rank == 1 else ".")),
-    f"Income per person tells a different story. {STATE}'s per-capita NSDP was ₹{facts['pc_latest']} in {latest}, "
+    f"Income per person tells a different story. {STATE}'s income per person (per-capita net state domestic product) was ₹{facts['pc_latest']} in {latest}, "
     f"and in {rank_year} it ranked <strong>{facts['pc_rank']}</strong> of {n_rank}.",
 ]
 
@@ -158,7 +158,7 @@ jsonld = {
 
 others = [s for _, s in gsdp_rank if s != STATE][:4]
 related_q = [
-    (f"What is the per capita income of {STATE}?", f"₹{facts['pc_latest']} (per-capita NSDP, {latest}, current prices).", f"/economy/per-capita-income/{SLUG}/"),
+    (f"What is the per capita income of {STATE}?", f"₹{facts['pc_latest']} in {latest}: income per person, measured as per-capita NSDP at current prices.", f"/economy/per-capita-income/{SLUG}/"),
     ("Which is the richest state in India?", f"By total GSDP in {rank_year}: {gsdp_rank[0][1]}. By income per person: {pc_rank[0][1]}.", "/economy/gsdp/ranking/"),
     (f"How fast is {STATE}'s economy growing?", f"{facts['growth_real_latest']}% in real terms in {latest}.", f"#trend"),
     (f"Why are {STATE}'s figures on the 2011-12 base?", "MoSPI has moved national GDP to a 2022-23 base, but state series on the new base are not yet published.", "#method"),
