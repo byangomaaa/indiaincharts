@@ -1,5 +1,16 @@
 # Todo
 
+## Owner review of the four pages: fix plan (2026-12-18, approved, done)
+- [x] Short captions on all four pages: chart and map captions keep only "Data: {period}" and "Source: {short name}" (map adds "Boundaries: Survey of India"); full citation, updated date, next update and licence move to the source-and-method block (once per page)
+- [x] Brand inside every chart: "IndiaInCharts" in small muted type in free space inside the map, trend, bars and calculator chart SVGs, so screenshots and crops keep it
+- [x] Ranking tables without horizontal scroll: rank shown inside the value cell (e.g. "46.22 · 1"), so the table has 3 columns at 360 px
+- [x] Calculator both ways: From and To accept any two dates; when To is earlier, the result is the value in the earlier year's prices ("₹100 in Dec 2025 = ₹55.57 in 2013"); same-date still an error; Python and JS parity tests updated
+- [x] Checks: unit tests, number-match, browser checks (no table overflow at 360/390), look at every share image; GDP page stays under 100 KB
+- [x] Update `docs/design-system.md` (caption rule, brand in charts, table rule, calculator), artifact, commit
+
+- [x] Real NITI Aayog MPI (2019-21, Table 1, 37/37 values checked against the PDF) replaces the sample values
+- [ ] Owner question: figures inside large states on the map (proposal sent 2026-12-18)
+
 ## Cluster 1, wave 1: build plan (approved 2026-12-17)
 
 Goal: about 69 pages live on staging, every one passing the quality gate, then promoted to production after the owner's review. Pages: 4 rankings (richest state, poorest state, state-wise GDP, state-wise per capita income), 32 × GDP of {state}, 32 × per capita income of {state}, and the inflation calculator. Build order inside the wave follows the teardown: rankings, then per capita income, then GDP, then the calculator.

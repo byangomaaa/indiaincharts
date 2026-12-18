@@ -20,6 +20,13 @@ test("same error messages", () => {
   for (const c of cases.err) assert.throws(() => C.convert(s, c.amount, c.from, c.to), { message: c.msg });
 });
 
+test("reverse direction and sign of the rate", () => {
+  const d = C.fromMonths(Object.fromEntries([2013, 2014, 2015].flatMap((y, i) => Array.from({ length: 12 }, (_, m) => [y + "-" + String(m + 1).padStart(2, "0"), [100, 90, 81][i]]))));
+  const f = C.convert(d, 100, "2013", "2015"), r = C.convert(d, 100, "2015", "2013");
+  assert.deepEqual([f.value, f.annual_rate, f.reverse], [81, -10, false]);
+  assert.deepEqual([r.value, r.annual_rate, r.reverse], [123.46, -10, true]);
+});
+
 test("amounts as people type them", () => {
   assert.equal(C.parseAmount("1,00,000"), 100000);
   assert.equal(C.parseAmount(" 250 "), 250);

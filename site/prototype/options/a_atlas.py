@@ -43,10 +43,9 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
       %%CRUMBS%%
       <h1>GDP of {e(STATE)}</h1>
       <p class="answer">{direct_answer}</p>
-      <p class="updated">Data: {latest}. Updated {updated}. Next update: on MoSPI revision of state estimates.</p>
     </div>
     <figure class="mapfig shot" id="map">{hm[0]}<div class="tip maptip" hidden></div>
-      <figcaption>{map_legend() if has_real_map() else ""}<p class="mcredit">Source: MoSPI. {e(hm[1])}</p></figcaption>
+      <figcaption>{map_legend() if has_real_map() else ""}<p class="mcredit">{f"Data: {rank_year}. Source: MoSPI. Boundaries: Survey of India." if has_real_map() else e(hm[1])}</p></figcaption>
       {share_bar("map", "the map", map_t, f"{STATE} in red. Darker shade: larger GSDP. Hatched: no figure.", credit="Boundaries: Survey of India.", link_path=RANKING_PATH)}</figure>
     <section class="stand" aria-labelledby="h-stand" id="stand">
       <h2 id="h-stand">Where {e(STATE)} stands</h2>
@@ -66,7 +65,7 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
     <section aria-labelledby="h-trend" id="trend">
       <h2 id="h-trend">{e(trend_t)}</h2>
       <p class="lede">GSDP, ₹ lakh crore, {first} to {latest}. Solid line: current prices. Dashed line: 2011-12 prices; {rmult} times the {first} level, average growth {cagr}% a year.</p>
-      <div class="shot">{trend_block()}
+      <div class="shot">{trend_block()}<p class="cap">Data: {first} to {latest}. Source: MoSPI.</p>
       {share_bar("trend", "this chart", trend_t, f"GSDP, ₹ lakh crore. Solid: current prices. Dashed: 2011-12 prices, inflation removed ({rmult} times).", ("embed",))}</div>
       <pre class="embed" id="embed-code" hidden>{e(embed)}</pre>
     </section>
@@ -76,14 +75,14 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
     <section aria-labelledby="h-rank" id="rank">
       <h2 id="h-rank">{e(rank_t)}</h2>
       <p class="lede">GSDP at current prices, ₹ lakh crore, {rank_year}. The {RANK_TOP} largest of {n_rank} states and UTs with a figure. <a href="#">All {n_rank} ranked</a></p>
-      <figure class="shot">{html_bars()}
+      <figure class="shot">{html_bars()}<div class="capline"><p class="cap">Data: {rank_year}. Source: MoSPI.</p><span class="wm" aria-hidden="true">IndiaInCharts</span></div>
       {share_bar("rank", "this chart", f"{rank_t}, {rank_year}", f"GSDP at current prices, ₹ lakh crore. The {RANK_TOP} largest state economies.", link_path=RANKING_PATH)}</figure>
     </section>
 
     <section aria-labelledby="h-table" id="table">
       <h2 id="h-table">{e(STATE)} GSDP by year</h2>
       <div class="shot">
-      <p class="thint">Scroll sideways for more columns. Select a column name to sort.</p>
+      <p class="thint">Select a column name to sort.</p>
       <div class="tablewrap"><div class="tablescroll">{table_html()}</div></div>
       {share_bar("table", "this table", f"{STATE} GSDP by year, {first} to {latest}", "GSDP in ₹ lakh crore. Income per person (per-capita NSDP) in ₹.", ("csv", "csvdl"))}</div>
       {notes_html(notes)}
@@ -100,7 +99,7 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
 
     <section aria-labelledby="h-method" id="method">
       <h2 id="h-method">Source and method</h2>
-      {method_html(method_rows)}
+      {method_html(method_rows + [("Updated", updated), ("Next update", "On MoSPI revision of state estimates.")])}
       <p class="credit">{e(credit)} Chart: IndiaInCharts, CC BY 4.0.</p>
       <div class="cite"><p class="cl">Cite</p><p>{e(cite)}</p>
         <div><button type="button" class="tl" data-act="copy" data-text="{e(cite)}">Copy citation</button></div></div>

@@ -57,3 +57,9 @@
   - Method text is short labelled facts: Coverage, Base year, Prices, Revisions. The full methodology lives on one methodology page and is linked.
   - Citation uses a standard format (author, year, title, URL, accessed date), with no surrounding explanation.
   - Before showing a page, read every caption and note aloud; cut anything a statistics office would not print.
+
+## 2026-12-18 — Captions under charts: short, not complete
+- **Correction:** the owner found the chart captions too informative ("Updated …", "Next update …", the full dataset name, release, base year and licence under every chart).
+- **Rule:** a caption under a chart carries only the data period ("Data: 2025-26") and the short source ("Source: MoSPI"; map: "Boundaries: Survey of India"). The full citation, the update date, the next update and the licence go once, in the page's source-and-method block, and in the share image's credit line.
+- **Rule:** the brand sits inside every chart and map (in free space), not only in the share images, so a screenshot or a crop still carries it.
+- **Rule:** no horizontal scrolling for tables of up to ~6 columns on phones; merge the rank into the value cell before allowing a scroller.

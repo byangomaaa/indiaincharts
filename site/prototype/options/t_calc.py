@@ -21,10 +21,14 @@ LONG = ["January", "February", "March", "April", "May", "June", "July", "August"
 
 CALC_CSS = """.page .hero.ctool{grid-template-columns:minmax(0,1fr);grid-template-areas:"text"}
 .ccard{border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-@media (min-width:760px){.ccard{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:760px){.ccard{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr)}}
 .ccard .f{display:grid;gap:4px;min-width:0}.ccard label{font-size:.875rem;color:var(--muted)}
 .ccard input,.ccard select{height:44px;width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
 .ccard select:disabled{color:var(--muted)}
+.ccard .dates{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:end;min-width:0}
+@media (min-width:760px){.ccard .dates{grid-column:2;grid-row:1}}
+.ccard .swap{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:1.25rem;line-height:1}
+.ccard .swap:hover{background:var(--surface)}.ccard .swap:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ccard .out{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;min-height:6.5rem}
 .cres{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0}
 .cres output{font:700 1.9rem/1.15 var(--fd);overflow-wrap:anywhere}@media (min-width:760px){.cres output{font-size:2.4rem}.ccard .out{min-height:5.2rem}}
@@ -69,7 +73,7 @@ def value_chart(points, W, H, L, R, T, B, fs, idp):
             f'<title id="tt-{idp}">Value of ₹100 from {points[0][0]}, by year</title>'
             f'<desc id="td-{idp}">Line chart in rupees. ₹100 in {points[0][0]} equals ₹{inr(last)} in {points[-1][0]} prices.</desc>'
             f'{grid}<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>{xt}'
-            f'<text class="unit" x="{L}" y="{T - 8}">₹, annual average prices</text>'
+            f'<text class="unit" x="{L}" y="{T - 8}">₹, annual average prices</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiaInCharts</text>'
             f'<path class="ln s1" d="{path}"/><circle class="dot s1f" cx="{xe:.1f}" cy="{yv(last):.1f}" r="4"/>'
             f'<text class="lbl" x="{xe + 10:.1f}" y="{yv(last) + 4:.1f}"><tspan class="lv">₹{inr(last, 0)}</tspan></text></svg>')
 
@@ -86,9 +90,8 @@ def build():
     rate = (r["annual_rate"] + 0.0) if r["annual_rate"] is not None else None
     rate_txt = "" if rate is None else f"Average inflation {rate:.1f}% a year"
 
-    frm = [f'<option value="{y}"{" selected" if y == first_year else ""}>{y}</option>' for y in years]
-    frm += [f'<option value="{k}">{month_label(k)}</option>' for k in s["months"] if k[:4] == latest[:4]]
-    to = [f'<option value="{latest}" selected>{lm}</option>'] + [f'<option value="{y}">{y}</option>' for y in reversed(years)]
+    opts = [(str(y), str(y)) for y in years] + [(k, month_label(k)) for k in s["months"] if k[:4] == latest[:4]]
+    opt_html = lambda sel: "".join(f'<option value="{v}"{" selected" if v == sel else ""}>{t}</option>' for v, t in opts)
     src = source_line("MoSPI", "Consumer Price Index, all-India, Combined, General index", "2012=100", f"fetched {fetched}")
 
     hero_html = f'''  <div class="hero ctool">
@@ -97,50 +100,51 @@ def build():
       <h1>Inflation calculator</h1>
       <form id="calc" class="ccard" onsubmit="return false">
         <div class="f"><label for="c-amount">Amount (₹)</label><input id="c-amount" inputmode="decimal" value="100" autocomplete="off"></div>
-        <div class="f"><label for="c-from">From</label><select id="c-from">{"".join(frm)}</select></div>
-        <div class="f"><label for="c-to">To</label><select id="c-to">{"".join(to)}</select></div>
-        <div class="f"><label for="c-index">Index</label><select id="c-index" disabled><option>CPI (MoSPI)</option></select></div>
+        <div class="dates">
+          <div class="f"><label for="c-from">From</label><select id="c-from">{opt_html(str(first_year))}</select></div>
+          <button type="button" class="swap" id="c-swap" aria-label="Swap dates"><span aria-hidden="true">↔</span></button>
+          <div class="f"><label for="c-to">To</label><select id="c-to">{opt_html(latest)}</select></div>
+        </div>
+        <div class="f idx"><label for="c-index">Index</label><select id="c-index" disabled><option>CPI (MoSPI)</option></select></div>
         <div class="out">
           <p class="cres"><span id="c-lead">₹100 in {first_year} =</span> <output id="c-result">₹{inr(r["value"])}</output> <span id="c-when">in {lm}</span></p>
           <p id="c-rate" class="crate">{rate_txt}</p>
           <p class="cerr" role="alert" hidden></p>
         </div>
       </form>
-      <p class="updated">{e(src)}</p>
     </div>
   </div>'''
 
     pts = [(str(y), cpi_model.convert(s, 100, str(first_year), str(y))["value"]) if y > first_year else (str(y), 100.0) for y in years]
     ctitle = f"₹100 in {first_year} is worth ₹{inr(pts[-1][1], 0)} in {last_year} prices"  # the chart's own last point, as its end label
     csub = f"Annual average prices, {first_year}–{last_year}."
-    ccap = (f"Value of ₹100 from {first_year} in each year's average prices, {first_year}–{last_year}. "
-            f"The calculator above uses the latest month ({lm}).")
+    ccap = f"Data: {first_year} to {last_year}. Source: MoSPI."
     chart_share = share_bar("chart", "this chart", ctitle, csub, link_path=PATH, source=src)
     chart = (f'<div class="chartbox m">{value_chart(pts, 400, 300, 40, 56, 22, 34, 12, "m")}</div>'
-             f'<div class="chartbox d">{value_chart(pts, 720, 340, 56, 72, 24, 40, 13, "d")}</div>')
+             f'<div class="chartbox d">{value_chart(pts, 720, 340, 56, 72, 24, 40, 13, "d")}</div>'
+             f'<p class="cap">{e(ccap)}</p>')
 
     rows = cpi_model.decade_rows(s, latest)
     tbody = "".join(f'<tr><th scope="row">{y}</th><td>₹{inr(v)}</td></tr>' for y, v in rows)
-    t_html = (f'<table id="data-table"><caption>₹100 in each year, in {e(lm)} prices. {e(src)}</caption>'
+    t_html = (f'<table id="data-table"><caption>₹100 in each year, in {e(lm)} prices. Data: {first_year} to {e(lm)}. Source: MoSPI.</caption>'
               f'<thead><tr><th scope="col" tabindex="0">Year</th><th scope="col" tabindex="0">Value in {e(lm)} (₹)</th></tr></thead>'
               f'<tbody>{tbody}</tbody></table>')
     csv = ("year,value_of_100_rupees_in_latest_prices\n" + "".join(f"{y},{v:.2f}\n" for y, v in rows)
            + csv_credit([src], PATH))
 
+    updated = BUILT.strftime("%-d %B %Y")
     notes = ["Annual figures use the average of the twelve monthly indices.", f"Results use the latest month, {lm}."]
     method = [("Index", "Consumer Price Index, all-India, Combined (rural and urban), General index."),
               ("Coverage", f"January {first_year} to {lml}."),
               ("Base", "2012=100, as served by the MoSPI API."),
               ("Averages", "An annual figure is the average of the twelve monthly indices. A year with fewer than twelve months is not offered."),
-              ("Updates", "Each new month is added after MoSPI publishes it.")]
-    updated = BUILT.strftime("%-d %B %Y")
+              ("Updated", updated), ("Next update", "Each new month is added after MoSPI publishes it.")]
     cite = citation("Inflation calculator", PATH, BUILT.year, updated, "MoSPI")
     credit_line = f"{src} Chart: IndiaInCharts, CC BY 4.0."
 
     main_html = f'''    <section aria-labelledby="h-chart" id="chart">
       <h2 id="h-chart">Value of ₹100 from {first_year}, by year</h2>
       <figure class="shot">{chart}
-      <p class="lede ccap">{e(ccap)}</p>
       {chart_share}</figure>
     </section>
 

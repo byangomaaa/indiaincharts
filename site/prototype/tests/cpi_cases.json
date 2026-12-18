@@ -10,17 +10,23 @@
    {"amount": 100, "from": "2013-01", "to": "2013-12", "value": 100.0, "annual_rate": null},
    {"amount": 0.125, "from": "2013-01", "to": "2013-06", "value": 0.12},
    {"amount": 2.675, "from": "2013-01", "to": "2013-06", "value": 2.67},
-   {"amount": 0.375, "from": "2013-01", "to": "2013-06", "value": 0.38}
+   {"amount": 0.375, "from": "2013-01", "to": "2013-06", "value": 0.38},
+   {"amount": 100, "from": "2014-12", "to": "2013", "value": 82.64, "annual_rate": 14.0},
+   {"amount": 100, "from": "2014-01", "to": "2013-01", "value": 90.91, "annual_rate": 10.0},
+   {"amount": 250.5, "from": "2014", "to": "2013", "value": 225.85, "annual_rate": 10.9},
+   {"amount": 100, "from": "2013-12", "to": "2013-01", "value": 100.0, "annual_rate": null},
+   {"amount": 100, "from": "2013", "to": "2013-06", "value": 100.0, "annual_rate": null},
+   {"amount": 100, "from": "2014-12", "to": "2013-01", "value": 82.64, "annual_rate": 10.5}
  ],
  "err": [
    {"amount": 0, "from": "2013", "to": "2014", "msg": "Enter an amount above zero."},
    {"amount": -5, "from": "2013", "to": "2014", "msg": "Enter an amount above zero."},
    {"amount": 1e16, "from": "2013", "to": "2014", "msg": "Enter an amount above zero."},
-   {"amount": 100, "from": "2014", "to": "2013", "msg": "The starting date must be before the end date."},
-   {"amount": 100, "from": "2014-01", "to": "2014-01", "msg": "The starting date must be before the end date."},
+   {"amount": 100, "from": "2014-01", "to": "2014-01", "msg": "Choose two different dates."},
+   {"amount": 100, "from": "2014", "to": "2014", "msg": "Choose two different dates."},
    {"amount": 100, "from": "2010", "to": "2014", "msg": "Choose a year from 2013 to 2014."},
    {"amount": 100, "from": "2014-13", "to": "2014", "msg": "Choose a year from 2013 to 2014."},
-   {"amount": 100, "from": "2013", "to": "2013-06", "msg": "The starting date must be before the end date."}
+   {"amount": 100, "from": "2013", "to": "2015", "msg": "Choose a year from 2013 to 2014."}
  ],
  "round": [
    [-2.675, 2, -2.67],

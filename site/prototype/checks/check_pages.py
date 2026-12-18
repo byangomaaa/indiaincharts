@@ -109,6 +109,13 @@ with sync_playwright() as p:
     # ---- page-level checks (all pages) ----
     raw = open(os.path.join(OPT, page_file), encoding="utf-8").read()
     res[f"{page_file}:static"] = {"html_kb": round(len(raw.encode()) / 1024, 1), "under_100kb": len(raw.encode()) < 100 * 1024, "banned_phrases": banned_phrases(raw)}
+    # ---- table scroll width at phone and desktop sizes (ranking and calculator tables must not scroll sideways) ----
+    ts = {}
+    for vw_ in (360, 390, 1280):
+        ctx = b.new_context(viewport={"width": vw_, "height": 800}, is_mobile=vw_ < 700, has_touch=vw_ < 700); pg = ctx.new_page(); pg.goto(url + "#theme=light"); pg.wait_for_timeout(500)
+        ts[str(vw_)] = pg.evaluate("""() => [...document.querySelectorAll('.tablescroll, .tablewrap')].map(e => [e.className, e.scrollWidth, e.clientWidth])""")
+        ctx.close()
+    res[f"{page_file}:tablescroll"] = ts
     # ---- ranking pages ----
     if page_file in ("richest-state.html", "poorest-state.html"):
         ctx = b.new_context(accept_downloads=True, viewport={"width": 1280, "height": 800}); pg = ctx.new_page(); rerrs = []
@@ -170,19 +177,36 @@ with sync_playwright() as p:
         pg.fill("#c-amount", "1,00,000"); pg.wait_for_timeout(100)
         cc["result"] = pg.inner_text("#c-result"); cc["has_rupee_no_nan"] = "₹" in cc["result"] and "NaN" not in cc["result"]
         opts = pg.evaluate("[...document.querySelectorAll('#c-from option')].map(o => o.value)")
-        cc["from_options"] = [opts[0], opts[-1], len(opts)]
-        pg.select_option("#c-from", opts[-1]); pg.select_option("#c-to", opts[0]); pg.wait_for_timeout(100)
-        cc["err_text"] = pg.inner_text(".cerr"); cc["err_visible"] = pg.locator(".cerr").is_visible(); cc["err_exact"] = cc["err_text"] == "The starting date must be before the end date."
+        opts_to = pg.evaluate("[...document.querySelectorAll('#c-to option')].map(o => o.value)")
+        cc["from_options"] = [opts[0], opts[-1], len(opts)]; cc["same_options"] = opts == opts_to
+        cc["defaults"] = [pg.input_value("#c-from"), pg.input_value("#c-to")]
+        pg.fill("#c-amount", "100"); pg.wait_for_timeout(50)
+        cc["fwd_sentence"] = pg.inner_text(".cres"); cc["fwd_rate"] = pg.inner_text("#c-rate")
+        # same date: error
+        pg.select_option("#c-from", opts[-1]); pg.select_option("#c-to", opts[-1]); pg.wait_for_timeout(100)
+        cc["err_text"] = pg.inner_text(".cerr"); cc["err_visible"] = pg.locator(".cerr").is_visible()
         cc["card_error_state_h"] = pg.evaluate("Math.round(document.getElementById('calc').getBoundingClientRect().height)")
+        # reverse: latest month back to the first year
+        pg.select_option("#c-from", opts[-1]); pg.select_option("#c-to", opts[0]); pg.wait_for_timeout(100)
+        cc["rev_sentence"] = pg.inner_text(".cres"); cc["rev_rate"] = pg.inner_text("#c-rate"); cc["rev_err_visible"] = pg.locator(".cerr").is_visible()
+        cc["rev_value"] = float(pg.inner_text("#c-result").replace("₹", "").replace(",", ""))
+        cc["card_rev_state_h"] = pg.evaluate("Math.round(document.getElementById('calc').getBoundingClientRect().height)")
+        cc["url_after_reverse"] = pg.evaluate("location.search")
+        # swap puts them back and the forward value is above 100
+        bb = pg.locator("#c-swap").bounding_box(); cc["swap_size"] = [round(bb["width"]), round(bb["height"])]; cc["swap_label"] = pg.get_attribute("#c-swap", "aria-label")
+        pg.click("#c-swap"); pg.wait_for_timeout(100)
+        cc["after_swap"] = [pg.input_value("#c-from"), pg.input_value("#c-to")]; cc["swap_value"] = float(pg.inner_text("#c-result").replace("₹", "").replace(",", ""))
         pg.select_option("#c-from", opts[0]); pg.select_option("#c-to", opts[-1]); pg.wait_for_timeout(100)
         cc["card_ok_state_h"] = pg.evaluate("Math.round(document.getElementById('calc').getBoundingClientRect().height)")
         pg.fill("#c-amount", ""); pg.dispatch_event("#c-amount", "input"); pg.wait_for_timeout(100)
         cc["card_empty_state_h"] = pg.evaluate("Math.round(document.getElementById('calc').getBoundingClientRect().height)")
         cc["empty_err"] = pg.inner_text(".cerr")
-        cc["card_height_stable"] = len({cc["card_error_state_h"], cc["card_ok_state_h"], cc["card_empty_state_h"]}) == 1
+        cc["card_height_stable"] = len({cc["card_error_state_h"], cc["card_ok_state_h"], cc["card_empty_state_h"], cc["card_rev_state_h"]}) == 1
         ctx.close()
         ctx = b.new_context(viewport={"width": 1280, "height": 800}); pg = ctx.new_page(); pg.goto(url + "?amount=500&from=2015"); pg.wait_for_timeout(600)
         cc["query_amount"] = pg.input_value("#c-amount"); cc["query_from"] = pg.input_value("#c-from"); cc["query_result"] = pg.inner_text("#c-result"); ctx.close()
+        ctx = b.new_context(viewport={"width": 1280, "height": 800}); pg = ctx.new_page(); pg.goto(url + "?amount=100&from=2025-12&to=2013"); pg.wait_for_timeout(600)
+        cc["query_rev"] = [pg.input_value("#c-from"), pg.input_value("#c-to"), pg.inner_text(".cres"), pg.inner_text("#c-rate")]; ctx.close()
         ctx = b.new_context(viewport={"width": 1280, "height": 800}); pg = ctx.new_page(); pg.goto(url + "?amount=x"); pg.wait_for_timeout(600)
         cc["bad_amount_value"] = pg.input_value("#c-amount"); cc["bad_amount_err_visible"] = pg.locator(".cerr").is_visible(); cc["bad_amount_result"] = pg.inner_text("#c-result"); ctx.close()
         for vw_, vh_ in ((390, 844), (360, 740)):
@@ -199,7 +223,7 @@ FAILS = []
 def fail(key, name, detail): FAILS.append((key, name, detail))
 def expect(key, name, ok, detail=""):
     if not ok: fail(key, name, detail)
-EXPECT_ERR = os.environ.get("CHECK_EXPECT_ERR", "The starting date must be before the end date.")  # overridden only to prove the script can fail
+EXPECT_ERR = os.environ.get("CHECK_EXPECT_ERR", "Choose two different dates.")  # overridden only to prove the script can fail
 N = 0
 for key, v in res.items():
     pgf, _, part = key.partition(":")
@@ -233,9 +257,20 @@ for key, v in res.items():
         expect(key, "after-switch images 1080x1350", list(v["after_switch_map_size"]) == [1080, 1350] and list(v["after_switch_rank_size"]) == [1080, 1350])
         expect(key, "per-measure titles present", all(x for kk, x in v.items() if kk.startswith("title_")))
         expect(key, "arrow keys change the switch", v["keyboard"]["before"] != v["keyboard"]["after"] and v["keyboard"]["focused"].startswith("m:"), v["keyboard"])
+    if part == "tablescroll":
+        for w_, lst in v.items():
+            for cls_, sw_, cw_ in lst: expect(key, f"no horizontal table scroll at {w_}", sw_ <= cw_, [cls_, sw_, cw_])
     if part == "calc":
         expect(key, "1,00,000 gives a rupee result, no NaN", v["has_rupee_no_nan"] is True, v["result"])
-        expect(key, "exact error message", v["err_visible"] and v["err_text"] == EXPECT_ERR, v["err_text"])
+        expect(key, "same date gives the exact error message", v["err_visible"] and v["err_text"] == EXPECT_ERR, v["err_text"])
+        expect(key, "From and To offer the same options", v["same_options"] is True)
+        expect(key, "reverse is not an error and gives less than the amount", v["rev_err_visible"] is False and v["rev_value"] < 100, [v["rev_sentence"], v["rev_value"]])
+        expect(key, "reverse sentence runs from the later date to the earlier", "Dec 2025 =" in v["rev_sentence"] and v["rev_sentence"].rstrip().endswith("in 2013"), v["rev_sentence"])
+        expect(key, "average inflation shown both ways", v["fwd_rate"].startswith("Average inflation ") and v["rev_rate"].startswith("Average inflation ") and "-" not in v["rev_rate"], [v["fwd_rate"], v["rev_rate"]])
+        expect(key, "swap button: 44px, labelled", min(v["swap_size"]) >= 44 and v["swap_label"] == "Swap dates", [v["swap_size"], v["swap_label"]])
+        expect(key, "swap exchanges the dates and the result", v["after_swap"] == v["from_options"][:2] and v["swap_value"] > 100, [v["after_swap"], v["swap_value"]])
+        expect(key, "URL keeps amount, from and to", all(x in v["url_after_reverse"] for x in ("amount=100", "from=2025-12", "to=2013")), v["url_after_reverse"])
+        expect(key, "?from=2025-12&to=2013 prefill", v["query_rev"][:2] == ["2025-12", "2013"] and "in 2013" in v["query_rev"][2], v["query_rev"])
         expect(key, "empty amount message", v["empty_err"] == "Enter an amount above zero.", v["empty_err"])
         expect(key, "card height stable", v["card_height_stable"] is True, [v["card_error_state_h"], v["card_ok_state_h"], v["card_empty_state_h"]])
         expect(key, "?amount=500&from=2015 prefill", v["query_amount"] == "500" and v["query_from"] == "2015" and "₹" in v["query_result"], [v["query_amount"], v["query_from"], v["query_result"]])

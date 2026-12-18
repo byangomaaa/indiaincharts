@@ -58,6 +58,7 @@ def _rank_allowed(kind):
         f = rm.poorest_facts(p, m)
         ok |= {p["fmt_n"](v) for _, v in f["low3_p"]} | {m["fmt_n"](v) for _, v in f["high3_m"]} | {p["fmt_n"](p["ranked"][0][0])}
         ok |= {f"{p['ranked'][0][0] / f['low3_p'][0][1]:.1f}", str(f["n_ranked_p"]), str(f["n_ranked_m"])}
+        ok |= {f"{f['india_m']:.2f}", f"{f['lead_over_india_m']:.1f}"}
     return ok
 
 

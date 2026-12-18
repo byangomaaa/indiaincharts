@@ -32,12 +32,35 @@ class RankModel(unittest.TestCase):
         f = rm.poorest_facts(self.p, self.m)
         self.assertEqual(f["low_p"][0], "Bihar")
         self.assertEqual(f["high_m"][0], "Bihar")
-        self.assertTrue(self.m["sample"])
+        self.assertEqual(f["india_m"], 14.96)
+        self.assertAlmostEqual(f["lead_over_india_m"], 33.76 / 14.96, places=9)
+        self.assertNotIn("sample", self.m)
 
     def test_formats(self):
         self.assertEqual(self.g["fmt"](4622000), "₹46.22 lakh crore")
         self.assertEqual(self.p["fmt"](646183), "₹6,46,183")
         self.assertEqual(self.m["fmt"](33.76), "33.76%")
+
+    def test_mpi_equals_csv_and_every_name_maps(self):
+        import csv
+        rows = list(csv.DictReader(open(rm.MPI_CSV, newline="")))
+        self.assertEqual(len(rows), 37)
+        units = [r for r in rows if r["state_as_printed"] != "India"]
+        self.assertEqual(len(units), 36)
+        for r in units:
+            name = rm.MPI_NAMES.get(r["state_as_printed"], r["state_as_printed"])
+            self.assertIn(name, rm.ALL_UNITS, r["state_as_printed"])
+            self.assertEqual(self.m["values"][name], float(r["h_2019_21"]))
+        self.assertEqual(set(self.m["values"]), set(rm.ALL_UNITS))
+        self.assertEqual(self.m["all_india"], 14.96)
+        self.assertEqual(len(self.m["ranked"]), 36)
+
+    def test_unmatched_mpi_name_fails_loudly(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            fh.write("state_as_printed,h_2019_21\nAtlantis,1.0\nIndia,2.0\n")
+        with self.assertRaises(ValueError):
+            rm.load_mpi(fh.name)
 
 
 if __name__ == "__main__":

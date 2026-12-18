@@ -15,13 +15,13 @@
     if (!svg || !tip) return;
     var W = +svg.dataset.w, xh = svg.querySelector(".xhair"), hc = svg.querySelector(".hcur"), hk = svg.querySelector(".hcon");
     var show = function (r) {
-      var s = svg.getBoundingClientRect().width / W;
-      xh.setAttribute("x1", r.dataset.x); xh.setAttribute("x2", r.dataset.x);
-      hc.setAttribute("cx", r.dataset.x); hc.setAttribute("cy", r.dataset.ycur);
-      hk.setAttribute("cx", r.dataset.x); hk.setAttribute("cy", r.dataset.ycon);
+      var s = svg.getBoundingClientRect().width / W, cx = +r.getAttribute("x") + r.getAttribute("width") / 2;  // the bar's centre
+      xh.setAttribute("x1", cx); xh.setAttribute("x2", cx);
+      hc.setAttribute("cx", cx); hc.setAttribute("cy", r.dataset.ycur);
+      hk.setAttribute("cx", cx); hk.setAttribute("cy", r.dataset.ycon);
       [xh, hc, hk].forEach(function (n) { n.setAttribute("visibility", "visible"); });
       tip.innerHTML = "<strong>" + r.dataset.year + "</strong><br>Current prices: ₹" + r.dataset.cur + " lakh cr<br>2011-12 prices: ₹" + r.dataset.con + " lakh cr<br>Real growth: " + r.dataset.g;
-      tip.style.left = Math.min(Math.max(r.dataset.x * s, 96), box.clientWidth - 96) + "px";
+      tip.style.left = Math.min(Math.max(cx * s, 96), box.clientWidth - 96) + "px";
       tip.style.top = (r.dataset.ycur * s) + "px"; tip.hidden = false;
     };
     svg.querySelectorAll(".hit").forEach(function (r) { r.addEventListener("mouseenter", function () { show(r); }); r.addEventListener("touchstart", function () { show(r); }, { passive: true }); });
@@ -93,7 +93,7 @@
       var put = function (s, d) { var cs = getComputedStyle(s), v = ""; PROPS.forEach(function (p) { var x = cs.getPropertyValue(p); if (x) v += p + ":" + x + ";"; }); d.setAttribute("style", v); };
       put(svg, c);
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
-      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,title,desc").forEach(function (n) { n.remove(); });
+      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,title,desc").forEach(function (n) { n.remove(); });
       if (css) { var st = document.createElementNS("http://www.w3.org/2000/svg", "style"); st.textContent = css; c.insertBefore(st, c.firstChild); }
       c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h); c.removeAttribute("class");
       return new XMLSerializer().serializeToString(c);
@@ -324,7 +324,9 @@
       th.setAttribute("aria-sort", dir);
       var rows = Array.prototype.slice.call(table.tBodies[0].rows);
       var key = function (tr) { var t = tr.cells[col].textContent.replace(/[,%₹+]/g, "").replace("−", "-"); var n = parseFloat(t); return isNaN(n) ? t : n; };
-      rows.sort(function (a, b) { var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * (dir === "ascending" ? 1 : -1); });
+      var gap = function (tr) { return tr.cells[col].textContent.trim().charAt(0) === "\u2014"; };  // a dash: no figure
+      rows.sort(function (a, b) { if (gap(a) || gap(b)) return gap(a) - gap(b);  // gaps last, in both directions
+        var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * (dir === "ascending" ? 1 : -1); });
       rows.forEach(function (r) { table.tBodies[0].appendChild(r); });
     };
     th.addEventListener("click", sort);

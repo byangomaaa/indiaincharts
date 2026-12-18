@@ -48,7 +48,6 @@ h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spac
 .answer{font-size:1.15rem;line-height:1.5;margin:0;max-width:34ch}
 @media (min-width:640px){.answer{font-size:1.25rem}}
 .answer strong{font-weight:700;white-space:nowrap}
-.updated{font-size:.9rem;color:var(--muted);margin:.75rem 0 0}
 .mapfig{margin:0;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);min-width:0}
 .indiamap{width:100%;max-width:300px;height:auto;display:block;margin-inline:auto;overflow:visible}
 @media (min-width:640px){.indiamap{max-width:460px}}
@@ -105,6 +104,9 @@ figure{margin:0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:50;font-size:.95rem;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+text.wm{fill:var(--muted);font:600 20px var(--fb);pointer-events:none}.chart .wm{font-size:var(--fs)}
+.capline{display:flex;justify-content:space-between;gap:12px;margin-top:6px}.cap{margin:6px 0 0;font-size:.8rem;color:var(--muted)}.capline .cap{margin:0}
+span.wm{font:600 .8rem var(--fb);color:var(--muted);margin-left:auto}
 .chart{width:100%;height:auto;display:block;overflow:visible}
 .chart .grid{stroke:var(--line)}.chart .axis{stroke:var(--muted)}
 .chart .tick,.chart .unit{fill:var(--muted);font-family:var(--fb)}
@@ -123,7 +125,8 @@ figure{margin:0}
 pre.embed{font:400 .8rem/1.5 ui-monospace,Menlo,monospace;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;margin:0}
 .tablewrap{position:relative;border-block:2px solid var(--ink)}
 .tablescroll{overflow-x:auto;container-type:inline-size}
-@media (max-width:759px){.tablewrap::after{content:"";position:absolute;top:0;right:0;bottom:0;width:32px;background:linear-gradient(to right,transparent,var(--bg));pointer-events:none}}
+.rn{color:var(--muted);font-size:.8em;font-weight:400}
+.gt th,.gt td{padding:10px 8px;white-space:normal}.gt .rn{display:block}.gt tbody th,.gt thead th:first-child{min-width:0;max-width:none;white-space:nowrap}
 .thint{margin:0;font-size:.875rem;color:var(--muted)}
 @media (min-width:760px){.thint{display:none}}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.98rem}

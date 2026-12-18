@@ -103,14 +103,14 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 
 | Component | Spec |
 |---|---|
-| Answer | Figure in bold, never wrapped (`nowrap`). Followed by source lines and "Updated {date}." |
+| Answer | Figure in bold, never wrapped (`nowrap`). Nothing follows it in the hero: the update date and the full source are in the Source and method block. |
 | Share strip | Under every picture, inside its frame, 1 px top rule. Left: copy-link button (full address from 640 px, "Copy link" below), plus Embed or Download CSV where they apply. Right: four 44 px logos (WhatsApp, Instagram, LinkedIn, X; 18 px glyphs, Simple Icons CC0, drawn in `--ink2`) and a download button. Download menu (330 px max): image sizes, Facebook, Copy CSV where it applies. Platform name as hover text. See Share images |
 | Measure switch | Radio fieldset of pills (44 px high, 999 px radius). Selected: ink fill, page-colour text. CSS `:has(#m-{key}:checked)` recolours the map, shows the matching legend and bars, and hides the rest; no JavaScript for the display. Share titles, sub-titles and sources follow the checked measure through `data-title-{key}`, `data-sub-{key}`, `data-source-{key}` |
 | Map | Official boundaries, never cropped (see India map). Legend under it: five swatches (14 px) with their ranges, then hatched "No figure"; the heading names the measure, unit and year. Credit line under the legend, .8rem |
 | Trend / value chart | Line 2.5 px, round joins. Series 2 dashed `7 5`. End values labelled, one contraction year marked. Phone drawing 400 × 300, desktop 720 × 340. Value axis from 0, "nice" steps. Single-series calculator chart ends on its last point's value |
 | Ranking bars | HTML list. Name column 30% (minimum 6.5rem), bar 16 px high, value at the end. The leader is red and bold. Top 10; ranked lowest-first when the measure's leader is the minimum |
-| Table | Sortable headers (arrows in the header), numbers right-aligned and tabular, 2 px ink rule top and bottom, 1 px row rules, 10 × 12 px cell padding, caption below. Phone: the first column is sticky, 96 to 132 px wide, and wraps; the caption is sticky at the scroller's width; a 32 px fade on the right edge. Scroll hint above on phones. Download CSV and Copy CSV |
-| Calculator card | One panel: 1 px `--line` border, 8 px radius, 16 px padding. Inputs 44 px high, 6 px radius. Two columns on phones, four from 760 px. The result area sits under a 1 px rule with a **reserved height** (6.5rem; 5.2rem from 760 px), so an empty rate line or an error does not move the layout. Errors: `role="alert"`, ink bold, in the result area. No Calculate button; the result updates as the user types |
+| Table | **No horizontal scroll at any width (360 px and up); the check fails the build otherwise.** Sortable headers (arrows in the header, sorting on the primary value), numbers right-aligned and tabular, 2 px ink rule top and bottom, 1 px row rules, caption below, headers .9rem (never under 14 px). Three or four columns. A related figure goes **inside the value cell** in small muted type (`.rn`, .8em, 400): the rank after the value on ranking tables (`46.22 · 1`, 1 = highest value), the real growth under the value on the GDP table (`.gt`, shown as a second line). Ranking tables: 10 × 8 px padding, text may wrap. GDP table: four columns (year, GSDP at current prices, GSDP at 2011-12 prices with growth, income per person), 10 × 8 px padding. The CSV keeps every value and rank in its own column. A hint line above ("Select a column name to sort."), phones only. Download CSV and Copy CSV |
+| Calculator card | One panel: 1 px `--line` border, 8 px radius, 16 px padding. Inputs 44 px high, 6 px radius. Two columns on phones, four from 760 px. The result area sits under a 1 px rule with a **reserved height** (6.5rem; 5.2rem from 760 px), so an empty rate line or an error does not move the layout. Errors: `role="alert"`, ink bold, in the result area. No Calculate button; the result updates as the user types. **Two-way:** From and To take any two different dates and share one option list; a 44 px swap button (`aria-label="Swap dates"`) sits between them. Earlier-to-later gives what the amount buys then; later-to-earlier gives what today's amount was worth then (₹100 in Dec 2025 = ₹55.57 in 2013). Same dates show "Choose two different dates." The rate is positive when prices rose, in both directions. The card's height does not change between states. The address keeps `amount`, `from` and `to` |
 | Notes list | At most three lines under a table, each "Note: {fact}." and a full sentence ending in ".". .875rem, `--muted`. Prototype status never appears here |
 | Method block | Definition list: label (8rem column, `--muted`) and fact, one line each: Coverage, Base year or Base, Prices, Revisions or Averages, Gaps, Sources. Then a link to `/methodology/` |
 | Credit line | `{source lines} Chart: IndiaInCharts, CC BY 4.0.` .95rem |
@@ -118,7 +118,13 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 | Related | `details` per question (answer, then a "More" link), then sibling links in a row |
 | Budget projection | Labelled, unranked line (state page only). Never in a table, rank or CSV |
 
-**Missing and sample values.** A missing value shows "—" and has no rank. No value is imputed. A sample or placeholder value carries "(sample)" wherever it is shown, including legends, share titles and CSV headers.
+**Missing values.** A missing value shows "—" and has no rank. No value is imputed. Placeholder values are not published: a figure is either read from its source or absent.
+
+**Captions under a chart or map are short.** Data period and short source only: `Data: 2024-25. Source: MoSPI.` Under a map add `Boundaries: Survey of India.` Poverty share: `Source: NITI Aayog.` No update date, next-update date, dataset name, base year, licence or fetch date under a picture. These appear once, in Source and method, and the full credit line stays in the share image.
+
+**The brand is inside every chart and map.** "IndiaInCharts" in `--muted`, 600 weight, in free space: map, bottom left of the sea; trend and calculator charts, top left of the plot; the HTML bar lists, bottom right below the bars (`.capline`). The share-image maker removes the in-SVG brand when it draws its own, so the brand appears once per image. A screenshot or a crop of the picture alone still carries it.
+
+**Real data only.** The poverty share is NITI Aayog's National Multidimensional Poverty Index 2023, headcount ratio (NFHS-5, 2019-21), 36 states and UTs plus the all-India figure (14.96%), loaded from `pipeline/manual/niti/mpi-2023-states.csv` and checked against the report. Long source: "NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023 (NFHS-5, 2019-21)". Short form: "NITI Aayog". An unmatched state name stops the build.
 
 ## India map
 
@@ -126,7 +132,7 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 - **Processing:** `pipeline/geo/india_map.py`: Lambert conformal conic, shared borders simplified once, one SVG path per state and UT.
 - **Encoding:** quintile shade of the measure; borders .75 px in `--surface`; hover border 1.5 px in `--ink`. The state page fills its own state with `--hl` and rings it in `--ink` at 1.5 px on a 5 px `--surface` halo (the INK palette overrides the base 2.5 px `--hl` ring); the ranking page fills the leader.
 - **Small units:** units under 60 px² also get a marker circle (3.5 px radius, 12 px invisible hit area), with the same fill rules.
-- **Tooltip and `<title>`:** name, value, year, and "(sample)" where it applies; "no figure" for missing.
+- **Tooltip and `<title>`:** name, value, year; "no figure" for missing.
 
 ## Share images
 
@@ -191,9 +197,9 @@ Phone order. On desktop the hero splits and the right rail holds "On this page" 
 
 ### Ranking page: "Richest state in India", "Poorest state in India"
 
-One template. The switch chooses the measure. Richest: total GDP and income per person. Poorest: income per person (lowest first) and poverty share (NITI Aayog; sample until the report is loaded).
+One template. The switch chooses the measure. Richest: total GDP and income per person. Poorest: income per person (lowest first) and poverty share (NITI Aayog, National MPI 2023, real figures for all 36 units).
 
-1. Breadcrumbs, H1, answer naming the leader on **both** measures, source lines, "Updated {date}."
+1. Breadcrumbs, H1, answer naming the leader on **both** measures, no source line or date in the hero.
 2. Measure switch, map (leader of the selected measure in red), legend, credit, share strip.
 3. "The two measures": the leader of each, its figure, the next two states.
 4. Top 10 bars for the selected measure, with share strip.

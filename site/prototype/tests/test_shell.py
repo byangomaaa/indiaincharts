@@ -17,6 +17,17 @@ class ShellTest(unittest.TestCase):
             got = hashlib.sha256(open(os.path.join(OPT, name), "rb").read()).hexdigest()
             self.assertEqual(got, want[name], name)
 
+    def test_atlas_size_and_table(self):
+        import re
+        html = open(os.path.join(OPT, "a-atlas.html"), encoding="utf-8").read()
+        self.assertLessEqual(len(html.encode()), 97_500)
+        t = re.search(r'<table id="data-table".*?</table>', html, re.S).group(0)
+        self.assertEqual(len(re.findall(r'<th scope="col"', t)), 4)
+        for row in re.findall(r'<tr><th scope="row">.*?</tr>', t):
+            self.assertEqual(row.count("<td>"), 3)
+        self.assertRegex(t, r'<td>[\d.]+<span class="rn"> [+\u2212][\d.]+%</span></td>')
+        self.assertNotIn("Scroll sideways", html)
+
     def test_shell_module_exists(self):
         import atlas_shell  # noqa: F401
         self.assertTrue(callable(atlas_shell.page_shell))

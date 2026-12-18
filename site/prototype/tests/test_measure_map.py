@@ -3,7 +3,7 @@ sys.argv = ["x", "Maharashtra"]
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [HERE, os.path.join(HERE, "options")]
 import rank_model as rm
-from common import _map_units, measure_map, measure_css, measure_legend, rank_bars, has_real_map
+from common import compact_path, ring_area, GEO_JSON, _map_units, measure_map, measure_css, measure_legend, rank_bars, has_real_map
 
 
 @unittest.skipUnless(has_real_map(), "needs data/geo/india-states.json")
@@ -45,11 +45,11 @@ class MeasureMap(unittest.TestCase):
         self.assertIn(self.g["year"], m)
         self.assertIn("no figure", re.search(r'<title>(Nagaland[^<]*)</title>', self.svg).group(1))
 
-    def test_sample_flag_in_title(self):
+    def test_mpi_title_has_no_sample_flag(self):
         mp = rm.mpi_measure()
         svg = measure_map([self.p, mp], "t")
-        self.assertIn("(sample)", re.search(r'<title>(Bihar[^<]*)</title>', svg).group(1))
-        self.assertNotIn("(sample)", re.search(r'<title>(Maharashtra[^<]*)</title>', svg).group(1))
+        self.assertNotIn("sample", svg)
+        self.assertIn("33.76% (2019-21)", re.search(r'<title>(Bihar[^<]*)</title>', svg).group(1))
 
     def test_css_switch(self):
         css = measure_css([self.g, self.p])
@@ -112,6 +112,25 @@ class MeasureMap(unittest.TestCase):
         self.assertIn("69,211\u20131,55,398</li>", lp)
         eq = dict(self.p, values={"A": 5.0, "B": 5.0}, fmt_n=lambda v: f"{v:g}")
         self.assertIn("></i>5</li>", measure_legend(eq))
+
+
+
+
+@unittest.skipUnless(has_real_map(), "needs data/geo/india-states.json")
+class CompactPath(unittest.TestCase):
+    def test_no_ring_lost_or_flattened_and_area_within_5_percent(self):
+        import json
+        geo = json.load(open(GEO_JSON, encoding="utf-8"))
+        for name, u in geo["units"].items():
+            before = re.findall(r"M[^Mz]*z", u["d"])
+            after = re.findall(r"M[^Mz]*z", compact_path(u["d"]))
+            self.assertEqual(len(before), len(after), name)
+            for b, a in zip(before, after):
+                self.assertGreater(ring_area(a), 0, name)
+            tb, ta = sum(map(ring_area, before)), sum(map(ring_area, after))
+            self.assertLessEqual(abs(ta - tb), 0.05 * tb, name)
+            for b, a in zip(before, after):
+                self.assertLessEqual(abs(ring_area(a) - ring_area(b)), 0.05 * ring_area(b), name)
 
 
 if __name__ == "__main__":

@@ -26,14 +26,18 @@ class RankPages(unittest.TestCase):
         low = self.poor.lower()
         self.assertNotIn("worst", low)
         self.assertNotIn("best", low)
-        self.assertIn("sample", low)
+        self.assertNotIn("sample", low)
 
-    def test_mpi_marked_sample_everywhere(self):
-        self.assertIn("Poverty share (MPI, sample)</label>", self.poor)
-        self.assertRegex(self.poor, r"<th[^>]*>Poverty share, 2019-21 \(%, sample\)")
-        self.assertRegex(self.poor, r'<div class="mlegend" data-m="m"><p>[^<]*\(sample\)')
-        ans = re.search(r'<p class="answer">(.*?)</p>', self.poor, re.S).group(1)
-        self.assertIn("sample", ans)
+    def test_mpi_real_data_no_sample_wording(self):
+        self.assertIn("Poverty share (MPI)</label>", self.poor)
+        self.assertRegex(self.poor, r"<th[^>]*>Poverty share, 2019-21 \(%\)")
+        self.assertIn("rank_mpi", self.poor)
+        self.assertNotIn("rank_mpi_sample", self.poor)
+        self.assertIn("NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023 (NFHS-5, 2019-21)", self.poor)
+        for page in (self.rich, self.poor):
+            self.assertNotIn("sample", re.sub(r'<div class="proto".*?</div>', "", page, flags=re.S).lower().replace("sample states", ""))
+        self.assertRegex(self.poor, r"Bihar</th><td>[\d,]+<span class=\"rn\"> \u00b7 \d+</span></td><td>33\.76<span class=\"rn\"> \u00b7 1</span>")
+        self.assertIn("14.96%", self.poor)
 
     def test_text_standard(self):
         for page in (self.rich, self.poor):
@@ -75,6 +79,22 @@ class RankPages(unittest.TestCase):
         cap = re.search(r"<caption>(.*?)</caption>", self.poor, re.S).group(1)
         self.assertIn("NITI Aayog", cap)
         self.assertIn("MoSPI", cap)
+
+    def test_table_has_three_columns_with_rank_in_the_value(self):
+        for page in (self.rich, self.poor):
+            t = re.search(r"<table id=\"data-table\".*?</table>", page, re.S).group(0)
+            self.assertEqual(len(re.findall(r"<th scope=\"col\"", t)), 3)
+            for row in re.findall(r"<tr><th scope=\"row\">.*?</tr>", t):
+                self.assertEqual(row.count("<td>"), 2)
+        self.assertRegex(self.rich, r'Maharashtra</th><td>46\.22<span class="rn"> \u00b7 1</span></td>')
+        self.assertIn("rank_gsdp", self.rich)  # the CSV keeps separate rank columns
+
+    def test_captions_short(self):
+        self.assertIn('<p class="mcredit" data-m="g">Data: 2024-25. Source: MoSPI. Boundaries: Survey of India.</p>', self.rich)
+        self.assertIn('<p class="mcredit" data-m="m">Data: 2019-21. Source: NITI Aayog. Boundaries: Survey of India.</p>', self.poor)
+        for page in (self.rich, self.poor):
+            self.assertNotIn('class="updated"', page)
+            self.assertNotIn("Next update:", page)
 
     def test_poorest_answer_no_nested_brackets(self):
         ans = re.search(r'<p class="answer">(.*?)</p>', self.poor, re.S).group(1)

@@ -100,12 +100,65 @@ def has_real_map():
     return os.path.exists(GEO_JSON)
 
 
+def _tenths(t):
+    return round(float(t) * 10)
+
+
+def _fmt_tenths(n):
+    whole, frac = divmod(abs(n), 10)
+    t = (str(whole) if whole or not frac else "") + (f".{frac}" if frac else "")
+    return ("-" if n < 0 else "") + (t or "0")
+
+
+def ring_area(sub):
+    """Absolute area of one ring 'M x y l dx dy ... z' in map units squared (shoelace)."""
+    head, _, body = sub[1:-1].partition("l")
+    x, y = (float(t) for t in head.replace("-", " -").split())
+    pts, n = [(x, y)], [float(t) for t in body.replace("-", " -").split()]
+    for dx, dy in zip(n[::2], n[1::2]):
+        x, y = x + dx, y + dy
+        pts.append((x, y))
+    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(pts, pts[1:] + pts[:1]))) / 2
+
+
+MIN_RING_AREA = 30  # rings smaller than this (islands, slivers; about 30 px² at map scale) are never simplified
+
+
+def compact_path(d, min_l1=5):
+    """Shorten a boundary path 'M x y l dx dy ... z' (one decimal, relative moves): vertices closer than min_l1 tenths of a
+    map unit (about 0.5 px on screen) to the previous kept vertex are folded into the next move. Every kept vertex is an
+    original vertex, so the outline moves by well under a pixel and every ring closes exactly where it did."""
+    out = []
+    for sub in re.findall(r"M[^Mz]*z", d):
+        if ring_area(sub) < MIN_RING_AREA:  # boundaries are never cropped: small rings keep every vertex
+            out.append(sub)
+            continue
+        head, _, body = sub[1:-1].partition("l")
+        x0, y0 = (_tenths(t) for t in head.replace("-", " -").split())
+        nums = [_tenths(t) for t in body.replace("-", " -").split()]
+        segs, ax, ay = [], 0, 0
+        for dx, dy in zip(nums[::2], nums[1::2]):
+            ax, ay = ax + dx, ay + dy
+            if abs(ax) + abs(ay) >= min_l1:
+                segs.append([ax, ay]); ax = ay = 0
+        if ax or ay:
+            if segs:
+                segs[-1][0] += ax; segs[-1][1] += ay
+            else:
+                segs.append([ax, ay])
+        toks = [_fmt_tenths(v) for sg in segs for v in sg]
+        txt = "".join((" " if i and not t.startswith("-") else "") + t for i, t in enumerate(toks))
+        out.append(f"M{_fmt_tenths(x0)} {_fmt_tenths(y0)}l{txt}z")
+    return "".join(out)
+
+
 def _map_units():
     """Load the boundary file. Returns (units {canonical name: unit}, disputed [(raw name, unit)], width, height).
     Fails loudly on an unknown or missing state name (geography rule)."""
     geo = json.load(open(GEO_JSON, encoding="utf-8"))
     units, disputed = {}, []
     for raw, u in geo["units"].items():
+        u = dict(u, d=compact_path(u["d"]))
         key = _norm(raw)
         if key.startswith("disputed"):
             disputed.append((raw, u))
@@ -145,14 +198,14 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
         else:
             rk = [st for _, st in gsdp_rank].index(name) + 1
             s_ = step(v)
-            tip, fill, cls = f"{e(name)}: ₹{lakh_crore(v)} lakh crore, rank {rk} ({rank_year})", f"var(--t{s_},{RAMP[s_]})", ""
+            tip, fill, cls = f"{e(name)}: ₹{lakh_crore(v)} lakh crore, rank {rk} ({rank_year})", f"var(--t{s_})", ""
         path = f'<path d="{u["d"]}" style="fill:{fill}"/>'
         if name == STATE:  # one shape drawn three times: halo underneath, the fill, then the outline
             mine = (f'<g class="st mine"><title>{tip}</title><defs><path id="mine-shape" d="{u["d"]}" fill-rule="evenodd"/></defs>'
                     f'<use href="#mine-shape" class="halo"/><use href="#mine-shape" class="shape" style="fill:{fill}"/>'
                     f'<use href="#mine-shape" class="ring"/></g>')
         else:
-            shapes.append(f'<g class="st {cls}"><title>{tip}</title>{path}</g>')
+            shapes.append(f'<g class="{("st " + cls).strip()}"><title>{tip}</title>{path}</g>')
         if u["area_px"] < marker_below_px2:
             cx, cy = u["c"]
             marks.append(f'<g class="mk"><title>{tip}</title><circle cx="{cx}" cy="{cy}" r="12" class="hit"/>'
@@ -162,7 +215,7 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
     hatch = _HATCH
     return (f'<svg viewBox="0 0 {W} {H}" class="indiamap" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
             f'{rank_year}, darker is larger. {e(STATE)} is {mine_word}. Hatched: no figure in the MoSPI state series.">'
-            + hatch + "".join(shapes) + mine + "".join(marks) + "</svg>")
+            + hatch + "".join(shapes) + mine + "".join(marks) + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
 
 
 def map_legend():
@@ -209,7 +262,7 @@ def measure_map(measures, aria, marker_below_px2=60):
                 tips.append(f'{m["label"]}: no figure')
             else:
                 cls.append(f"{k}{bins[k][name]}")
-                tips.append(f'{m["label"]}: {m["fmt"](v)} ({m["year"]}){" (sample)" if m["sample"] else ""}')
+                tips.append(f'{m["label"]}: {m["fmt"](v)} ({m["year"]})')
         tip = f"{e(name)}. " + "; ".join(e(t) for t in tips)
         mk_cls = " ".join(cls)
         lead = "".join(f" lead-{k}" for k, n in lead_of.items() if n == name)
@@ -222,7 +275,7 @@ def measure_map(measures, aria, marker_below_px2=60):
     for raw, u in disputed:
         shapes.append(_dispute_shape(raw, u))
     return (f'<svg viewBox="0 0 {W} {H}" class="indiamap mm" role="img" aria-label="{e(aria)}">'
-            + _HATCH + "".join(shapes) + "".join(marks) + "</svg>")
+            + _HATCH + "".join(shapes) + "".join(marks) + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
 
 
 def measure_css(measures):
@@ -250,7 +303,7 @@ def measure_legend(m):
         groups[min(4, int(i * 5 / len(ordered)))].append(v)
     rng = lambda g: e(f(g[0])) if f(g[0]) == f(g[-1]) else f"{e(f(g[0]))}\u2013{e(f(g[-1]))}"
     items = "".join(f'<li><i style="background:var(--t{n})"></i>{rng(g)}</li>' for n, g in enumerate(groups) if g)
-    return (f'<div class="mlegend" data-m="{m["key"]}"><p>{e(m["label"])}, {e(m["unit"])}, {e(m["year"])}{" (sample)" if m["sample"] else ""}</p>'
+    return (f'<div class="mlegend" data-m="{m["key"]}"><p>{e(m["label"])}, {e(m["unit"])}, {e(m["year"])}</p>'
             f'<ul>{items}<li><i class="hatch"></i>No figure</li></ul></div>')
 
 
@@ -319,7 +372,7 @@ def line_chart(W=720, H=340, L=56, R=128, T=24, B=40, every=2, fs=13, idp="d"):
         f'<rect class="hit" x="{x(i) - colw / 2:.1f}" y="{T}" width="{colw:.1f}" height="{H - T - B}" '
         f'data-year="{y}" data-cur="{lakh_crore(gsdp_cur[y])}" data-con="{lakh_crore(gsdp_con[y])}" '
         f'data-g="{pct(growth_real[y]) if growth_real.get(y) is not None else "—"}" '
-        f'data-x="{x(i):.1f}" data-ycur="{yv(cur[i]):.1f}" data-ycon="{yv(con[i]):.1f}"/>' for i, y in enumerate(years))
+        f'data-ycur="{yv(cur[i]):.1f}" data-ycon="{yv(con[i]):.1f}"/>' for i, y in enumerate(years))
     xe = x(n - 1)
     # line ends carry their value and name; labels pushed apart if the two ends are close
     y1, y2 = yv(cur[-1]) + 4, yv(con[-1]) + 4
@@ -339,7 +392,7 @@ def line_chart(W=720, H=340, L=56, R=128, T=24, B=40, every=2, fs=13, idp="d"):
 <title id="tt-{idp}">{e(STATE)} GSDP, {first} to {latest}</title>
 <desc id="td-{idp}">Line chart in lakh crore rupees. At current prices GSDP rose from {lakh_crore(gsdp_cur[first])} to {facts["gsdp_latest_lc"]}; at 2011-12 prices from {lakh_crore(gsdp_con[first])} to {lakh_crore(gsdp_con[latest])}.</desc>
 {grid}<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>{xt}
-<text class="unit" x="{L}" y="{T - 8}">₹ lakh crore</text>
+<text class="unit" x="{L}" y="{T - 8}">₹ lakh crore</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiaInCharts</text>
 <path class="ln s1" d="{path(cur)}"/><path class="ln s2" d="{path(con)}"/>
 <circle class="dot s1f" cx="{xe:.1f}" cy="{yv(cur[-1]):.1f}" r="4"/><circle class="dot s2f" cx="{xe:.1f}" cy="{yv(con[-1]):.1f}" r="4"/>
 {end_labels}{dip}
@@ -589,18 +642,21 @@ def summary_html():
 
 
 def table_html(spark=False):
+    """Four columns so the table never scrolls sideways: year, GSDP at current prices, GSDP at 2011-12 prices with its
+    real growth beside it (small, muted), income per person. The CSV keeps every value in its own column."""
     vmax = max(gsdp_cur[y] for y in years)
     rows = []
     for y in reversed(years):
         bar = (f'<td class="spark" aria-hidden="true"><span style="--w:{gsdp_cur[y] / vmax * 100:.1f}%"></span></td>' if spark else "")
-        rows.append(f"<tr><th scope=\"row\">{y}</th><td>{lakh_crore(gsdp_cur[y])}</td>{bar}<td>{lakh_crore(gsdp_con[y])}</td>"
-                    f"<td>{pct(growth_real[y]) if growth_real.get(y) is not None else '—'}</td>"
+        g = f'<span class="rn"> {pct(growth_real[y])}</span>' if growth_real.get(y) is not None else ""
+        rows.append(f"<tr><th scope=\"row\">{y}</th><td>{lakh_crore(gsdp_cur[y])}</td>{bar}<td>{lakh_crore(gsdp_con[y])}{g}</td>"
                     f"<td>{indian(pc_cur[y]) if pc_cur.get(y) else '—'}</td></tr>")
     spark_th = '<td class="spark" aria-hidden="true"></td>' if spark else ""
-    return (f'<table id="data-table"><caption>{e(STATE)} GSDP by year. GSDP in ₹ lakh crore (1 lakh crore = ₹1 trillion); income per person (per-capita NSDP) in ₹. '
-            f'Source: MoSPI.</caption><thead><tr><th scope="col" tabindex="0">Year</th><th scope="col" tabindex="0">GSDP, current prices</th>'
-            f'{spark_th}<th scope="col" tabindex="0">GSDP, 2011-12 prices</th><th scope="col" tabindex="0">Real growth</th>'
-            f'<th scope="col" tabindex="0">Income per person</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
+    th = lambda t: f'<th scope="col" tabindex="0">{t}</th>'
+    return (f'<table id="data-table" class="gt"><caption>{e(STATE)} GSDP by year. Small figure under the 2011-12 prices value: real growth on the previous year. '
+            f'1 lakh crore = ₹1 trillion. Income per person is per-capita NSDP. A dash marks a figure not available. Source: MoSPI.</caption>'
+            f'<thead><tr>{th("Year")}{th("GSDP, current (₹ lakh crore)")}{spark_th}{th("GSDP, 2011-12 prices (₹ lakh crore), growth")}'
+            f'{th("Income per person (₹)")}</tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
 def why_differ_items():
@@ -646,13 +702,13 @@ COMMON_JS = r"""
     if (!svg || !tip) return;
     var W = +svg.dataset.w, xh = svg.querySelector(".xhair"), hc = svg.querySelector(".hcur"), hk = svg.querySelector(".hcon");
     var show = function (r) {
-      var s = svg.getBoundingClientRect().width / W;
-      xh.setAttribute("x1", r.dataset.x); xh.setAttribute("x2", r.dataset.x);
-      hc.setAttribute("cx", r.dataset.x); hc.setAttribute("cy", r.dataset.ycur);
-      hk.setAttribute("cx", r.dataset.x); hk.setAttribute("cy", r.dataset.ycon);
+      var s = svg.getBoundingClientRect().width / W, cx = +r.getAttribute("x") + r.getAttribute("width") / 2;  // the bar's centre
+      xh.setAttribute("x1", cx); xh.setAttribute("x2", cx);
+      hc.setAttribute("cx", cx); hc.setAttribute("cy", r.dataset.ycur);
+      hk.setAttribute("cx", cx); hk.setAttribute("cy", r.dataset.ycon);
       [xh, hc, hk].forEach(function (n) { n.setAttribute("visibility", "visible"); });
       tip.innerHTML = "<strong>" + r.dataset.year + "</strong><br>Current prices: ₹" + r.dataset.cur + " lakh cr<br>2011-12 prices: ₹" + r.dataset.con + " lakh cr<br>Real growth: " + r.dataset.g;
-      tip.style.left = Math.min(Math.max(r.dataset.x * s, 96), box.clientWidth - 96) + "px";
+      tip.style.left = Math.min(Math.max(cx * s, 96), box.clientWidth - 96) + "px";
       tip.style.top = (r.dataset.ycur * s) + "px"; tip.hidden = false;
     };
     svg.querySelectorAll(".hit").forEach(function (r) { r.addEventListener("mouseenter", function () { show(r); }); r.addEventListener("touchstart", function () { show(r); }, { passive: true }); });
@@ -724,7 +780,7 @@ COMMON_JS = r"""
       var put = function (s, d) { var cs = getComputedStyle(s), v = ""; PROPS.forEach(function (p) { var x = cs.getPropertyValue(p); if (x) v += p + ":" + x + ";"; }); d.setAttribute("style", v); };
       put(svg, c);
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
-      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,title,desc").forEach(function (n) { n.remove(); });
+      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,title,desc").forEach(function (n) { n.remove(); });
       if (css) { var st = document.createElementNS("http://www.w3.org/2000/svg", "style"); st.textContent = css; c.insertBefore(st, c.firstChild); }
       c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h); c.removeAttribute("class");
       return new XMLSerializer().serializeToString(c);
@@ -955,7 +1011,9 @@ COMMON_JS = r"""
       th.setAttribute("aria-sort", dir);
       var rows = Array.prototype.slice.call(table.tBodies[0].rows);
       var key = function (tr) { var t = tr.cells[col].textContent.replace(/[,%₹+]/g, "").replace("−", "-"); var n = parseFloat(t); return isNaN(n) ? t : n; };
-      rows.sort(function (a, b) { var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * (dir === "ascending" ? 1 : -1); });
+      var gap = function (tr) { return tr.cells[col].textContent.trim().charAt(0) === "\u2014"; };  // a dash: no figure
+      rows.sort(function (a, b) { if (gap(a) || gap(b)) return gap(a) - gap(b);  // gaps last, in both directions
+        var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * (dir === "ascending" ? 1 : -1); });
       rows.forEach(function (r) { table.tBodies[0].appendChild(r); });
     };
     th.addEventListener("click", sort);

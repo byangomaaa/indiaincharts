@@ -10,3 +10,9 @@
   - Label MPI as a different measure from per capita income.
   - Imply no endorsement, and use no NITI Aayog logo or emblem.
 - **Ingestion:** manual upload (the site blocks automated fetches; we do not get around that). PDF tables are checked against the original before publishing.
+
+## Report received and checked (2026-12-18)
+- File: `pipeline/manual/niti/India-National-Multidimentional-Poverty-Index-2023.pdf` (owner download; PDF git-ignored). "India: National Multidimensional Poverty Index — A Progress Review 2023"; foreword dated 17 July 2023.
+- Copyright statement (PDF p. 2): "Copyright @ NITI Aayog, 2023 ... Source of Maps: Census of India 2011 & Political Map of India 10th Edition (Survey of India) and DHS Program Spatial Data Repository (DHS 2020)." No reproduction terms are stated anywhere in the report.
+- Use: aggregate state figures only (Table 1, headcount ratio, intensity, MPI for NFHS-4 2015-16 and NFHS-5 2019-21), with citation of the report, per the owner decision of 2026-12-17. The report's maps and design are not reused.
+- Extracted to `pipeline/manual/niti/mpi-2023-states.csv` (37 rows, PDF p. 352); every value compared with the PDF text layer by script (37/37) and with the rendered page.

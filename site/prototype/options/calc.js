@@ -28,10 +28,10 @@
   }
   function convert(s, amount, frm, to) {
     if (typeof amount !== "number" || !(amount > 0) || amount > MAX) throw new Error("Enter an amount above zero.");
-    var i0 = indexAt(s, frm), i1 = indexAt(s, to), years = t(to) - t(frm);
-    if (!(years > 0)) throw new Error("The starting date must be before the end date.");
-    var ratio = i1 / i0;
-    return { value: round(amount * ratio, 2), ratio: ratio, annual_rate: years >= 1 ? round((Math.pow(ratio, 1 / years) - 1) * 100, 1) : null, years: years };
+    var i0 = indexAt(s, frm), i1 = indexAt(s, to), span = t(to) - t(frm);
+    if (span === 0) throw new Error("Choose two different dates.");
+    var years = Math.abs(span), ratio = i1 / i0, chrono = span > 0 ? i1 / i0 : i0 / i1;  // later over earlier: positive when prices rose, either direction
+    return { value: round(amount * ratio, 2), ratio: ratio, annual_rate: years >= 1 ? round((Math.pow(chrono, 1 / years) - 1) * 100, 1) : null, years: years, reverse: span < 0 };
   }
   var MAX = 1e15;
   function parseAmount(txt) {
@@ -50,7 +50,7 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.IICCalc = api;
   if (typeof document === "undefined" || !root.IIC_CPI) return;
-  // ---- page wiring (Task 9 provides the form: #c-amount, #c-from, #c-to, #c-result, #c-rate, .cerr) ----
+  // ---- page wiring (form: #c-amount, #c-from, #c-to, #c-swap, #c-result, #c-rate, .cerr) ----
   var s = fromMonths(root.IIC_CPI.months), f = document.getElementById("calc");
   function run() {
     var amt = parseAmount(f.querySelector("#c-amount").value), frm = f.querySelector("#c-from").value, to = f.querySelector("#c-to").value;
@@ -76,5 +76,10 @@
   if (p.from && f.querySelector('#c-from option[value="' + p.from + '"]')) f.querySelector("#c-from").value = p.from;
   if (p.to && f.querySelector('#c-to option[value="' + p.to + '"]')) f.querySelector("#c-to").value = p.to;
   f.addEventListener("input", run);
+  var sw = f.querySelector("#c-swap");
+  if (sw) sw.addEventListener("click", function () {
+    var a = f.querySelector("#c-from"), b = f.querySelector("#c-to"), v = a.value;
+    a.value = b.value; b.value = v; run();
+  });
   if (p.amount || p.from || p.to) run();
 })(typeof window !== "undefined" ? window : globalThis);
