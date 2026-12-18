@@ -152,6 +152,9 @@ def compact_path(d, min_l1=5):
     return "".join(out)
 
 
+import maplabels as ML  # noqa: E402
+
+
 def _map_units():
     """Load the boundary file. Returns (units {canonical name: unit}, disputed [(raw name, unit)], width, height).
     Fails loudly on an unknown or missing state name (geography rule)."""
@@ -213,9 +216,13 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
     for raw, u in disputed:
         shapes.append(_dispute_shape(raw, u))
     hatch = _HATCH
-    return (f'<svg viewBox="0 0 {W} {H}" class="indiamap" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
+    sh = ML.shapes_for(units, disputed, W, H, [n for n, u in units.items() if u["area_px"] < marker_below_px2])
+    bins = {s: step(v) for s, v in vals.items()}
+    labels, _ = ML.label_markup(sh, "g", {s: ML.fmt_label("g", v) for s, v in vals.items()}, bins,
+                                STATE if mine_word != "outlined" else None)  # shown in red: the label is on the red fill
+    return (f'<svg viewBox="0 0 {W} {H}" class="indiamap" data-lf="{ML.SIZES}" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
             f'{rank_year}, darker is larger. {e(STATE)} is {mine_word}. Hatched: no figure in the MoSPI state series.">'
-            + hatch + "".join(shapes) + mine + "".join(marks) + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
+            + hatch + "".join(shapes) + mine + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
 
 
 def map_legend():
@@ -274,8 +281,11 @@ def measure_map(measures, aria, marker_below_px2=60):
                          f'<circle cx="{cx}" cy="{cy}" r="3.5"/></g>')
     for raw, u in disputed:
         shapes.append(_dispute_shape(raw, u))
-    return (f'<svg viewBox="0 0 {W} {H}" class="indiamap mm" role="img" aria-label="{e(aria)}">'
-            + _HATCH + "".join(shapes) + "".join(marks) + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
+    sh = ML.shapes_for(units, disputed, W, H, [n for n, u in units.items() if u["area_px"] < marker_below_px2])
+    labels = "".join(ML.label_markup(sh, m["key"], {s: ML.fmt_label(m["key"], v) for s, v in m["values"].items()},
+                                     bins[m["key"]], lead_of[m["key"]], f' data-m="{m["key"]}"')[0] for m in measures)
+    return (f'<svg viewBox="0 0 {W} {H}" class="indiamap mm" data-lf="{ML.SIZES}" role="img" aria-label="{e(aria)}">'
+            + _HATCH + "".join(shapes) + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
 
 
 def measure_css(measures):
@@ -303,7 +313,7 @@ def measure_legend(m):
         groups[min(4, int(i * 5 / len(ordered)))].append(v)
     rng = lambda g: e(f(g[0])) if f(g[0]) == f(g[-1]) else f"{e(f(g[0]))}\u2013{e(f(g[-1]))}"
     items = "".join(f'<li><i style="background:var(--t{n})"></i>{rng(g)}</li>' for n, g in enumerate(groups) if g)
-    return (f'<div class="mlegend" data-m="{m["key"]}"><p>{e(m["label"])}, {e(m["unit"])}, {e(m["year"])}</p>'
+    return (f'<div class="mlegend" data-m="{m["key"]}"><p>{e(m["label"])}, {e(m["unit"])}, {e(m["year"])}{ML.LABEL_NOTE.get(m["key"], "")}</p>'
             f'<ul>{items}<li><i class="hatch"></i>No figure</li></ul></div>')
 
 
@@ -773,7 +783,7 @@ COMMON_JS = r"""
   };
   if ("requestIdleCallback" in window) requestIdleCallback(function () { fontFaces(); }, { timeout: 4000 });  // ready before the first tap
   var PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linejoin", "stroke-linecap", "opacity", "font-family",
-               "font-size", "font-weight", "font-stretch", "text-anchor", "visibility"];
+               "font-size", "font-weight", "font-stretch", "font-variant-numeric", "text-anchor", "visibility"];
   var svgXml = function (svg, w, h, css) {  // copy a chart with its computed (light) styles written in, so it draws on its own
     return withLight(function () {
       var c = svg.cloneNode(true), a = svg.querySelectorAll("*"), b = c.querySelectorAll("*");
@@ -781,6 +791,15 @@ COMMON_JS = r"""
       put(svg, c);
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
       c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,title,desc").forEach(function (n) { n.remove(); });
+      var rk = svg.closest(".rk"), on = rk && rk.querySelector("input[name=m]:checked"), lv = (svg.getAttribute("data-lf") || "").split(",").map(Number);
+      if (lv.length === 3) {  // figures: the selected measure only, about 11 px in the picture (never below the smallest size, where every label fits)
+        var f = Math.max(lv[2], Math.min(lv[0], 11 * svg.viewBox.baseVal.width / w));
+        c.querySelectorAll("g.lb").forEach(function (g) {
+          var i = g.classList.contains("x3") ? 2 : g.classList.contains("x2") ? 1 : 0;
+          if ((on && g.getAttribute("data-m") !== on.id.slice(2)) || lv[i] < f) { g.remove(); return; }
+          [].forEach.call(g.children, function (t) { t.style.fontSize = f + "px"; t.setAttribute("dy", (f * 0.34).toFixed(1)); });
+        });
+      }
       if (css) { var st = document.createElementNS("http://www.w3.org/2000/svg", "style"); st.textContent = css; c.insertBefore(st, c.firstChild); }
       c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h); c.removeAttribute("class");
       return new XMLSerializer().serializeToString(c);

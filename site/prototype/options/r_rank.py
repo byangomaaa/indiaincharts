@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common import *  # noqa: F403,E402
 
 from atlas_shell import ATLAS_CSS, PAGES, page_shell  # noqa: E402
+from palettes import INK  # noqa: E402
 from textstd import source_line, notes_html, method_html, citation, csv_credit  # noqa: E402
 import rank_model as rm  # noqa: E402
 
@@ -294,7 +295,7 @@ def build(kind):
               + "All-India per capita figure not shown (not available through the MoSPI API). "
               "Assam and Haryana: figures from the RBI Handbook are not yet loaded in this prototype."
               + f" Pages: {PAGES}")
-    css = ATLAS_CSS + measure_css(ms) + SWITCH_CSS
+    css = ATLAS_CSS + measure_css(ms) + SWITCH_CSS + ML.label_css(INK)
     return page_shell(meta=meta, css=css, banner=banner, crumbs=[("Home", "#"), ("Economy", "#"), (h1, "#")],
                       main_html=main_html, hero_html=hero_html, toc=toc, csv=csv, page_class="rk")
 

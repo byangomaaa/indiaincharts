@@ -9,7 +9,16 @@
 - [x] Update `docs/design-system.md` (caption rule, brand in charts, table rule, calculator), artifact, commit
 
 - [x] Real NITI Aayog MPI (2019-21, Table 1, 37/37 values checked against the PDF) replaces the sample values
-- [ ] Owner question: figures inside large states on the map (proposal sent 2026-12-18)
+- [x] Owner question: figures inside large states on the map (approved 2026-12-18)
+
+## Map labels: one figure inside each state where it fits (approved 2026-12-18, done)
+- [x] Build-time fit test per state (largest clear area inside the shape vs label size at phone width); label only where it fits; desktop may show a few more
+- [x] Short numbers, unit in the legend (GDP "46.2", income "6.5L", poverty "33.8"); contrast by shade; highlighted state readable
+- [x] Ranking pages: labels switch with the measure (CSS only); share images show only the selected measure's labels
+- [x] Tests (fit, values match model, no overlap with markers or brand), browser checks, look at every map at 360/390/1280 light and dark; GDP page under 100 KB
+- [x] Design-system note, artifact, commit and push
+
+- [ ] Watch: GDP page is 98,840 B (1.2 KB under the 100 KB limit); the old colour-*.html option pages would exceed it if rebuilt with labels (not in the artifact)
 
 ## Cluster 1, wave 1: build plan (approved 2026-12-17)
 

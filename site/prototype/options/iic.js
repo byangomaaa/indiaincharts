@@ -86,7 +86,7 @@
   };
   if ("requestIdleCallback" in window) requestIdleCallback(function () { fontFaces(); }, { timeout: 4000 });  // ready before the first tap
   var PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linejoin", "stroke-linecap", "opacity", "font-family",
-               "font-size", "font-weight", "font-stretch", "text-anchor", "visibility"];
+               "font-size", "font-weight", "font-stretch", "font-variant-numeric", "text-anchor", "visibility"];
   var svgXml = function (svg, w, h, css) {  // copy a chart with its computed (light) styles written in, so it draws on its own
     return withLight(function () {
       var c = svg.cloneNode(true), a = svg.querySelectorAll("*"), b = c.querySelectorAll("*");
@@ -94,6 +94,15 @@
       put(svg, c);
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
       c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,title,desc").forEach(function (n) { n.remove(); });
+      var rk = svg.closest(".rk"), on = rk && rk.querySelector("input[name=m]:checked"), lv = (svg.getAttribute("data-lf") || "").split(",").map(Number);
+      if (lv.length === 3) {  // figures: the selected measure only, about 11 px in the picture (never below the smallest size, where every label fits)
+        var f = Math.max(lv[2], Math.min(lv[0], 11 * svg.viewBox.baseVal.width / w));
+        c.querySelectorAll("g.lb").forEach(function (g) {
+          var i = g.classList.contains("x3") ? 2 : g.classList.contains("x2") ? 1 : 0;
+          if ((on && g.getAttribute("data-m") !== on.id.slice(2)) || lv[i] < f) { g.remove(); return; }
+          [].forEach.call(g.children, function (t) { t.style.fontSize = f + "px"; t.setAttribute("dy", (f * 0.34).toFixed(1)); });
+        });
+      }
       if (css) { var st = document.createElementNS("http://www.w3.org/2000/svg", "style"); st.textContent = css; c.insertBefore(st, c.firstChild); }
       c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h); c.removeAttribute("class");
       return new XMLSerializer().serializeToString(c);

@@ -16,7 +16,7 @@ from textstd import source_line, notes_html, method_html, citation  # noqa: E402
 
 def page(p=INK, proto_label="Atlas, ink and one red"):
     L, D = p["light"], p["dark"]
-    css = atlas_css(p) + ("" if has_real_map() else TILE_CSS) + p.get("css", "")
+    css = atlas_css(p) + ("" if has_real_map() else TILE_CSS) + p.get("css", "") + ML.label_css(p)
     filled = ".shape{fill:var(--hl)" in p.get("css", "")  # the ink palette fills the state red instead of outlining it
     hm = hero_map(mine_word="shown in red" if filled else "outlined")
     bn = budget_note()
