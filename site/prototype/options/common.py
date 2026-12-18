@@ -19,6 +19,7 @@ OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 gsdp_prev_lc = lakh_crore(gsdp_cur[prev])
 # State budget projection: cited by PRS from Maharashtra's budget documents; NOT yet verified
 # against the state's own PDF (docs/licences/state-budgets.md). Prototype only.
+RANK_TOP = 10  # bars shown in the ranking chart
 BUDGET = {"Maharashtra": {"year": "2026-27", "crore": 5408594}}.get(STATE)
 my_share = gsdp_cur[rank_year] / sum(v for v, _ in gsdp_rank) * 100
 
@@ -99,7 +100,9 @@ def has_real_map():
     return os.path.exists(GEO_JSON)
 
 
-def india_map(marker_below_px2=60, mine_word="outlined"):
+def _map_units():
+    """Load the boundary file. Returns (units {canonical name: unit}, disputed [(raw name, unit)], width, height).
+    Fails loudly on an unknown or missing state name (geography rule)."""
     geo = json.load(open(GEO_JSON, encoding="utf-8"))
     units, disputed = {}, []
     for raw, u in geo["units"].items():
@@ -113,6 +116,24 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
     missing = set(TILES) - set(units)
     if missing:
         raise SystemExit(f"Boundary file lacks: {sorted(missing)}")
+    return units, disputed, geo["width"], geo["height"]
+
+
+_HATCH = ('<defs><pattern id="nd-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">'
+          '<rect width="5" height="5" style="fill:var(--nd)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--muted);stroke-width:1.1"/>'
+          '</pattern></defs>')
+
+
+def _dispute_shape(raw, u):
+    """Inter-state boundary disputes are still India: neutral fill, named in the tooltip."""
+    between = raw[raw.find("(") + 1:raw.rfind(")")] if "(" in raw else raw
+    between = "".join(ch for ch in unicodedata.normalize("NFKD", between) if not unicodedata.combining(ch)).title()
+    return (f'<g class="st dispute"><title>Area under inter-state boundary dispute ({e(between)}), as shown by Survey of India</title>'
+            f'<path d="{u["d"]}" style="fill:var(--nd)"/></g>')
+
+
+def india_map(marker_below_px2=60, mine_word="outlined"):
+    units, disputed, W, H = _map_units()
     vals = {s: v for v, s in gsdp_rank}
     ordered = sorted(vals.values())
     step = lambda v: min(4, int(ordered.index(v) * 5 / len(ordered)))
@@ -136,15 +157,9 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
             cx, cy = u["c"]
             marks.append(f'<g class="mk"><title>{tip}</title><circle cx="{cx}" cy="{cy}" r="12" class="hit"/>'
                          f'<circle cx="{cx}" cy="{cy}" r="3.5" style="fill:{fill}"/></g>')
-    for raw, u in disputed:  # inter-state boundary disputes are still India: neutral fill, named in the tooltip
-        between = raw[raw.find("(") + 1:raw.rfind(")")] if "(" in raw else raw
-        between = "".join(ch for ch in unicodedata.normalize("NFKD", between) if not unicodedata.combining(ch)).title()
-        shapes.append(f'<g class="st dispute"><title>Area under inter-state boundary dispute ({e(between)}), as shown by Survey of India</title>'
-                      f'<path d="{u["d"]}" style="fill:var(--nd)"/></g>')
-    W, H = geo["width"], geo["height"]
-    hatch = ('<defs><pattern id="nd-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">'
-             '<rect width="5" height="5" style="fill:var(--nd)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--muted);stroke-width:1.1"/>'
-             '</pattern></defs>')
+    for raw, u in disputed:
+        shapes.append(_dispute_shape(raw, u))
+    hatch = _HATCH
     return (f'<svg viewBox="0 0 {W} {H}" class="indiamap" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
             f'{rank_year}, darker is larger. {e(STATE)} is {mine_word}. Hatched: no figure in the MoSPI state series.">'
             + hatch + "".join(shapes) + mine + "".join(marks) + "</svg>")
@@ -157,8 +172,104 @@ def map_legend():
     for i, v in enumerate(ordered):
         groups[min(4, int(i * 5 / len(ordered)))].append(v)
     items = "".join(f'<li><i style="background:var(--t{k})"></i>₹{lakh_crore(g[0], 1)}–{lakh_crore(g[-1], 1)}</li>' for k, g in enumerate(groups))
-    return (f'<div class="mlegend"><p>GSDP {rank_year}, ₹ lakh crore (the latest year with all states)</p>'
+    return (f'<div class="mlegend"><p>GSDP, {rank_year}, ₹ lakh crore</p>'
             f'<ul>{items}<li><i class="hatch"></i>No data</li></ul></div>')
+
+
+# ---------- two-measure map and bar lists (ranking pages) ----------
+# One SVG carries every measure as classes; the checked radio (#m-{key}) picks the colouring through :has() in measure_css.
+
+def _bins(m):
+    """Quintile bin 0-4 per state, over the states that have a value (same rule as india_map)."""
+    ordered = sorted(m["values"].values())
+    return {s: min(4, int(ordered.index(v) * 5 / len(ordered))) for s, v in m["values"].items()}
+
+
+def _leader(m):
+    """The state shown in red: highest value, or lowest when the measure has lead="min" (m.get("lead", "max"))."""
+    return (m["ranked"][-1] if m.get("lead", "max") == "min" else m["ranked"][0])[1]
+
+
+def measure_map(measures, aria, marker_below_px2=60):
+    """One <svg class="indiamap mm"> for all `measures` (dicts from rank_model).
+    Each state group gets: `st`, `{key}{bin}` or `{key}nd` per measure, and `lead-{key}` on the measure's leader.
+    The leader is the highest value unless the measure dict has lead="min" (the one place the choice is stored;
+    rank_bars reads it too), e.g. measure_map([g, dict(p, lead="min")], aria) marks the lowest income. Small units also get a marker (classes `mk`, `{key}{bin}`, `ld-{key}`).
+    No fill is set inline: measure_css colours the map by the checked switch."""
+    units, disputed, W, H = _map_units()
+    bins = {m["key"]: _bins(m) for m in measures}
+    lead_of = {m["key"]: _leader(m) for m in measures}
+    shapes, marks = [], []
+    for name, u in sorted(units.items(), key=lambda kv: -kv[1]["area_px"]):
+        cls, tips = [], []
+        for m in measures:
+            k, v = m["key"], m["values"].get(name)
+            if v is None:
+                cls.append(f"{k}nd")
+                tips.append(f'{m["label"]}: no figure')
+            else:
+                cls.append(f"{k}{bins[k][name]}")
+                tips.append(f'{m["label"]}: {m["fmt"](v)} ({m["year"]}){" (sample)" if m["sample"] else ""}')
+        tip = f"{e(name)}. " + "; ".join(e(t) for t in tips)
+        mk_cls = " ".join(cls)
+        lead = "".join(f" lead-{k}" for k, n in lead_of.items() if n == name)
+        shapes.append(f'<g class="st {mk_cls}{lead}"><title>{tip}</title><path d="{u["d"]}"/></g>')
+        if u["area_px"] < marker_below_px2:
+            cx, cy = u["c"]
+            ld = "".join(f" ld-{k}" for k, n in lead_of.items() if n == name)
+            marks.append(f'<g class="mk {mk_cls}{ld}"><title>{tip}</title><circle cx="{cx}" cy="{cy}" r="12" class="hit"/>'
+                         f'<circle cx="{cx}" cy="{cy}" r="3.5"/></g>')
+    for raw, u in disputed:
+        shapes.append(_dispute_shape(raw, u))
+    return (f'<svg viewBox="0 0 {W} {H}" class="indiamap mm" role="img" aria-label="{e(aria)}">'
+            + _HATCH + "".join(shapes) + "".join(marks) + "</svg>")
+
+
+def measure_css(measures):
+    """CSS for the switch: radios #m-{key} inside .rk. Colours map paths and markers, and hides every
+    [data-m] block (bars, legend) that belongs to another measure."""
+    out = []
+    for m in measures:
+        k = m["key"]
+        sw = f".rk:has(#m-{k}:checked)"
+        for n in range(5):
+            out.append(f"{sw} .mm .{k}{n} path{{fill:var(--t{n})}}{sw} .mm .mk.{k}{n} circle:not(.hit){{fill:var(--t{n})}}")
+        out.append(f"{sw} .mm .{k}nd path{{fill:url(#nd-hatch)}}{sw} .mm .mk.{k}nd circle:not(.hit){{fill:url(#nd-hatch)}}")
+        out.append(f"{sw} .mm .lead-{k} path{{fill:var(--hl)}}{sw} .mm .mk.ld-{k} circle:not(.hit){{fill:var(--hl)}}")
+        out.append(f'{sw} [data-m]:not([data-m="{k}"]){{display:none}}')
+    return "".join(out)
+
+
+def measure_legend(m):
+    """Legend for one measure: five shades with the range each covers (number-only via m["fmt_n"], else m["fmt"]),
+    plus hatched 'no figure'. The unit is in the heading."""
+    f = m.get("fmt_n", m["fmt"])
+    ordered = sorted(m["values"].values())
+    groups = [[] for _ in range(5)]
+    for i, v in enumerate(ordered):
+        groups[min(4, int(i * 5 / len(ordered)))].append(v)
+    rng = lambda g: e(f(g[0])) if f(g[0]) == f(g[-1]) else f"{e(f(g[0]))}\u2013{e(f(g[-1]))}"
+    items = "".join(f'<li><i style="background:var(--t{n})"></i>{rng(g)}</li>' for n, g in enumerate(groups) if g)
+    return (f'<div class="mlegend" data-m="{m["key"]}"><p>{e(m["label"])}, {e(m["unit"])}, {e(m["year"])}{" (sample)" if m["sample"] else ""}</p>'
+            f'<ul>{items}<li><i class="hatch"></i>No figure</li></ul></div>')
+
+
+def rank_bars(m, top=10, mark=None, all_rows=False):
+    """Bar list for one measure, same markup as html_bars. Lists highest first, or lowest first when the measure
+    has lead="min" (same key as measure_map). The leader gets class=mine, or `mark` if given (added in place of
+    the last row when outside the list). The title rank always comes from m["ranked"] (descending): "rank r of n"."""
+    ranked = m["ranked"][::-1] if m.get("lead", "max") == "min" else m["ranked"]
+    rk = {s: i + 1 for i, (_, s) in enumerate(m["ranked"])}
+    n = len(m["ranked"])
+    rows = list(ranked) if all_rows else ranked[:top]
+    if mark and mark not in [s for _, s in rows]:
+        rows = rows[:-1] + [(m["values"][mark], mark)]
+    hot = mark or ranked[0][1]
+    vmax = max(v for v, _ in rows)
+    li = "".join(f'<li{" class=mine" if s == hot else ""} title="{e(s)}: {e(m["fmt"](v))} ({e(m["year"])}), rank {rk[s]} of {n}">'
+                 f'<span class="hn">{e(s)}</span><span class="hb"><i style="--w:{v / vmax * 100:.1f}%"></i><b>{e(m["fmt"](v))}</b></span></li>'
+                 for v, s in rows)
+    return f'<ol class="hbars" data-m="{m["key"]}" aria-label="{e(m["label"])} by state and UT, {e(m["year"])}">{li}</ol>'
 
 
 MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiaInCharts."
@@ -237,7 +348,7 @@ def line_chart(W=720, H=340, L=56, R=128, T=24, B=40, every=2, fs=13, idp="d"):
 {hits}</svg>'''
 
 
-def bar_chart(top=10, W=720, rowh=30, L=150, R=96, fs=14):
+def bar_chart(top=RANK_TOP, W=720, rowh=30, L=150, R=96, fs=14):
     rows = gsdp_rank[:top]
     if STATE not in [s for _, s in rows]:
         rows = rows[:top - 1] + [(gsdp_cur[rank_year], STATE)]
@@ -262,7 +373,7 @@ def trend_block():
             f'<div class="chartbox d">{line_chart()}<div class="tip" hidden></div></div>')
 
 
-def html_bars(top=10):
+def html_bars(top=RANK_TOP):
     """Ranking as an HTML list: one copy for every screen width, readable as text by search engines and screen readers.
     The image maker draws it on canvas from the same list."""
     rows = gsdp_rank[:top]
@@ -276,7 +387,7 @@ def html_bars(top=10):
     return f'<ol class="hbars" aria-label="Top {len(rows)} states and UTs by GSDP, {rank_year}, ₹ lakh crore">{li}</ol>'
 
 
-def bars_block(top=10):
+def bars_block(top=RANK_TOP):
     return (f'<div class="m">{bar_chart(top, W=400, rowh=30, L=112, R=52, fs=13)}</div>'
             f'<div class="d">{bar_chart(top)}</div>')
 
@@ -430,9 +541,10 @@ def icon_sprite():
 SHARE_NETS = [("wa", "WhatsApp"), ("ig", "Instagram"), ("li", "LinkedIn"), ("x", "X")]  # Facebook sits in the download menu
 
 
-def share_bar(fig, what, title, sub, extras=(), credit="", link_path=None):
+def share_bar(fig, what, title, sub, extras=(), credit="", link_path=None, source=""):
     """The share strip under a picture, inside its frame: on the left the address that travels with the picture
     (tap to copy) and plain-text actions; on the right four platform logos and a download menu.
+    source: this picture's own source line for the downloaded image (data-source); empty means the page's default.
     link_path: where the link shares point (option C, 2026-12-17): the map and the ranking share the ranking page,
     whose own card is the right preview; everything else shares this page, opened at the picture."""
     url = f"https://indiaincharts.com{link_path}" if link_path else f"https://indiaincharts.com{URL_PATH}#{fig}"
@@ -450,7 +562,7 @@ def share_bar(fig, what, title, sub, extras=(), credit="", link_path=None):
     icons.append(f'<button type="button" class="si" data-net="dl" aria-expanded="false" aria-controls="m-{fig}" aria-label="Download or more">'
                  f'<svg aria-hidden="true"><use href="#i-dl"/></svg></button>')
     data = (f'data-fig="{fig}" data-title="{e(title)}" data-sub="{e(sub)}" data-link="{e(url)}" data-what="{e(what)}" data-x="{",".join(extras)}"'
-            + (f' data-credit="{e(credit)}"' if credit else ""))
+            + (f' data-credit="{e(credit)}"' if credit else "") + (f' data-source="{e(source)}"' if source else ""))
     return (f'<div class="sfoot" role="group" aria-label="Share {e(what)}" {data}><div class="sacts">{"".join(acts)}</div>'
             f'<div class="sicons">{"".join(icons)}<div class="sharemenu" id="m-{fig}" hidden></div></div></div>')
 
@@ -485,19 +597,19 @@ def table_html(spark=False):
                     f"<td>{pct(growth_real[y]) if growth_real.get(y) is not None else '—'}</td>"
                     f"<td>{indian(pc_cur[y]) if pc_cur.get(y) else '—'}</td></tr>")
     spark_th = '<td class="spark" aria-hidden="true"></td>' if spark else ""
-    return (f'<table id="data-table"><caption>{e(STATE)} GSDP by year. GSDP in ₹ lakh crore; income per person (per-capita NSDP) in ₹. '
+    return (f'<table id="data-table"><caption>{e(STATE)} GSDP by year. GSDP in ₹ lakh crore (1 lakh crore = ₹1 trillion); income per person (per-capita NSDP) in ₹. '
             f'Source: MoSPI.</caption><thead><tr><th scope="col" tabindex="0">Year</th><th scope="col" tabindex="0">GSDP, current prices</th>'
             f'{spark_th}<th scope="col" tabindex="0">GSDP, 2011-12 prices</th><th scope="col" tabindex="0">Real growth</th>'
             f'<th scope="col" tabindex="0">Income per person</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
 def why_differ_items():
-    items = [(f"₹{facts['gsdp_latest_lc']} lakh crore", f"{latest}, MoSPI estimate at current prices. This page's headline."),
-             (f"₹{gsdp_prev_lc} lakh crore", f"{prev}, MoSPI. Many sites still quote the previous year.")]
+    items = [(f"₹{facts['gsdp_latest_lc']} lakh crore", f"{latest}, MoSPI, current prices. Figure used on this page."),
+             (f"₹{gsdp_prev_lc} lakh crore", f"{prev}, MoSPI, current prices.")]
     if BUDGET:
         items.append((f"₹{lakh_crore(BUDGET['crore'])} lakh crore",
-                      f"{BUDGET['year']}, the state budget's projection: a target set before the year ends, not a measurement."))
-    items.append(("Older or rounder numbers", "Earlier MoSPI releases before revisions, or figures converted to US dollars at different exchange rates."))
+                      f"{BUDGET['year']}, state budget estimate. Not a statistical estimate."))
+    items.append(("Revised figures", "Figures for recent years are revised in later MoSPI releases."))
     return items
 
 
@@ -505,18 +617,16 @@ def budget_note():
     if not BUDGET:
         return None
     return (f"₹{lakh_crore(BUDGET['crore'])} lakh crore",
-            f"{STATE}'s budget projects GSDP of ₹{lakh_crore(BUDGET['crore'])} lakh crore for {BUDGET['year']}. "
-            "This is the state government's estimate, not a statistical one, so it is not used in ranks or the table.",
+            f"Budget estimate {BUDGET['year']}: ₹{lakh_crore(BUDGET['crore'])} lakh crore (state budget; not ranked).",
             "Prototype: figure cited by PRS from the budget documents, not yet checked against the state's own PDF.")
 
 
 method_rows = [
-    ("Dataset", "National Accounts Statistics: state GSDP, NSDP and per-capita NSDP (MoSPI, eSankhyiki)."),
-    ("Base year", "2011-12. MoSPI has moved national GDP to a 2022-23 base; state series on the new base are not yet published."),
-    ("Prices", "“Current prices” are in each year’s rupees. “2011-12 prices” remove inflation and give real growth."),
-    ("Coverage", f"{n_rank} states and UTs report. Ranks use {rank_year}, the latest year with all of them; {latest} has {latest_reporting} so far."),
-    ("Units", "1 lakh crore rupees = 1 trillion rupees = 10¹² rupees."),
-    ("Revisions", "Recent years are revised in later releases. We keep every release and log changes on the corrections page."),
+    ("Coverage", f"{len(ALL_UNITS)} states and UTs; {n_rank} have a {rank_year} figure and {latest_reporting} have a {latest} figure. Rankings use {rank_year}, the latest year with a figure for every reporting state and UT."),
+    ("Base year", "2011-12. State series on the 2022-23 base are not yet published."),
+    ("Prices", "Current prices: each year's rupees. 2011-12 prices: inflation removed."),
+    ("Revisions", "Recent years are revised in later releases. Each release is archived; changes are listed on the corrections page."),
+    ("Gaps", "A dash marks a value that does not apply or is not published. No values are imputed."),
 ]
 
 COMMON_JS = r"""
@@ -564,6 +674,9 @@ COMMON_JS = r"""
   var canon = (document.querySelector('link[rel="canonical"]') || location).href.split("#")[0];
   var addr = canon.replace(/^https?:\/\//, "");
   var linkOf = function (sb) { return sb.dataset.link || canon + "#" + sb.dataset.fig; };
+  // a picture whose text depends on the checked measure switch (ranking pages) has data-title-g, data-sub-p ...; others use data-title
+  var cacheKey = function (sb, size) { var c = document.querySelector("input[name=m]:checked"); return sb.dataset.fig + "|" + size + "|" + (c ? c.id : ""); };  // a finished picture depends on the checked measure
+  var ds = function (sb, k) { var c = document.querySelector("input[name=m]:checked"); return (c && sb.dataset[k + c.id.slice(2).toUpperCase()]) || sb.dataset[k]; };
   var copy = function (text, ok) {  // confirm only when the copy really happened
     var fail = function () { toast("Couldn’t copy. Select and copy this instead: " + text, 9000); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(ok); }, fail);
@@ -578,10 +691,16 @@ COMMON_JS = r"""
     return { bg: g("--bg"), ink: g("--ink"), ink2: g("--ink2"), muted: g("--muted"), line: g("--line"), nd: g("--nd") }; }); };
   var FF = getComputedStyle(document.body).fontFamily;
   var font = function (ctx, w, px, cond) { ctx.font = w + " " + Math.round(px) + "px " + FF; if ("fontStretch" in ctx) ctx.fontStretch = cond ? "condensed" : "normal"; };
-  var wrap = function (ctx, txt, maxW) {
+  var wrap = function (ctx, txt, maxW, balance) {  // a non-breaking space (U+00A0) keeps words together; balance: never leave one word alone on the last line
     var out = [], line = "";
     txt.split(" ").forEach(function (w) { var t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
-    if (line) out.push(line); return out;
+    if (line) out.push(line);
+    var n = out.length;
+    if (balance && n > 1 && out[n - 1].indexOf(" ") < 0) {
+      var prev = out[n - 2].split(" ");
+      if (prev.length > 2 && ctx.measureText(prev[prev.length - 1] + " " + out[n - 1]).width <= maxW) { out[n - 1] = prev.pop() + " " + out[n - 1]; out[n - 2] = prev.join(" "); }
+    }
+    return out;
   };
   var fontFaces = function () {  // the page's own font files, embedded so text inside the pictures keeps the typeface
     if (fontCss) return fontCss;
@@ -631,16 +750,18 @@ COMMON_JS = r"""
     });
     return best;
   };
-  var drawTable = function (ctx, P, box, u) {
-    var t = document.getElementById("data-table"), heads = [].map.call(t.tHead.rows[0].cells, function (c) { return c.textContent; });
-    var rows = [].map.call(t.tBodies[0].rows, function (r) { return [].map.call(r.cells, function (c) { return c.textContent; }); })
-      .sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
-    var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * 2.6, room = box.h - hh - fs * 1.6;
+  var visible = function (el) { return el.offsetParent !== null && !el.closest("[hidden]"); };  // not hidden, not display:none (a hidden bar list or table is never drawn)
+  var inShot = function (shot, sel) { return [].filter.call(shot.querySelectorAll(sel), visible)[0] || null; };
+  var drawTable = function (ctx, P, box, u, shot) {
+    var t = inShot(shot, "table"), heads = [].map.call(t.tHead.rows[0].cells, function (c) { return c.textContent; }), asis = t.hasAttribute("data-asis");
+    var rows = [].map.call(t.tBodies[0].rows, function (r) { return [].map.call(r.cells, function (c) { return c.textContent; }); });
+    if (!asis) rows.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });  // year tables: latest year first
+    var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
-    var cw0 = box.w * 0.17, cw = (box.w - cw0) / (heads.length - 1);
+    var cw0 = box.w * (asis ? 0.29 : 0.17), cw = (box.w - cw0) / (heads.length - 1);
     var xr = function (j) { return j === 0 ? box.x : box.x + cw0 + cw * j - 4; };
     font(ctx, 600, fs * 0.86); ctx.fillStyle = P.muted;
-    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
+    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
     ctx.fillStyle = P.ink; ctx.fillRect(box.x, box.y + hh, box.w, 2);
     rows.slice(0, n).forEach(function (r, i) {
       var y = box.y + hh + rh * (i + 1) - rh * 0.32;
@@ -648,13 +769,14 @@ COMMON_JS = r"""
       ctx.fillStyle = P.line; ctx.fillRect(box.x, box.y + hh + rh * (i + 1), box.w, 1);
     });
     ctx.textAlign = "left";
-    if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText("Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
+    if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText(asis ? "First " + n + " of " + rows.length + " states and UTs. Every one at the address above." : "Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
   };
-  var drawBars = function (ctx, P, box, u) {
-    var items = [].map.call(document.querySelectorAll(".hbars li"), function (li) {
+  var drawBars = function (ctx, P, box, u, shot) {
+    var items = [].map.call(inShot(shot, ".hbars").querySelectorAll("li"), function (li) {
       return [li.querySelector(".hn").textContent, li.querySelector("b").textContent, parseFloat(li.querySelector("i").style.getPropertyValue("--w")) / 100, li.classList.contains("mine")]; });
     var hl = withLight(function () { return getComputedStyle(root).getPropertyValue("--hl").trim(); }), bar = withLight(function () { return getComputedStyle(root).getPropertyValue("--bar").trim(); });
     var rh = Math.min(box.h / items.length, (box.tall ? 104 : 64) * u), fs = Math.max(16, Math.min((box.tall ? 34 : 26) * u, rh * 0.42)), lw = box.w * 0.3, vw = fs * 4;
+    font(ctx, 700, fs); items.forEach(function (it) { vw = Math.max(vw, ctx.measureText(it[1]).width + 6 * u); });  // the widest value label always fits
     var y0 = box.tall ? box.y + (box.h - rh * items.length) / 2 : box.y;  // a story centres the bars in the free space
     items.forEach(function (it, i) {
       var y = y0 + i * rh, bw = Math.max(2, (box.w - lw - vw - 16 * u) * it[2]);
@@ -663,9 +785,10 @@ COMMON_JS = r"""
       font(ctx, it[3] ? 700 : 500, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.fillText(it[1], box.x + lw + bw + 8 * u, y + rh / 2 + fs * 0.35);
     });
   };
-  var drawLegend = function (ctx, P, box, u) {  // the map's HTML legend, redrawn above the map, with its unit
-    var lg = withLight(function () { return { head: (document.querySelector(".mlegend p") || {}).textContent || "",
-      items: [].map.call(document.querySelectorAll(".mlegend li"), function (li) { var i = li.querySelector("i"); return [getComputedStyle(i).backgroundColor, li.textContent, i.classList.contains("hatch")]; }) }; });
+  var drawLegend = function (ctx, P, box, u, shot) {  // the map's HTML legend, redrawn above the map, with its unit
+    var lgEl = inShot(shot, ".mlegend");
+    var lg = withLight(function () { return { head: (lgEl.querySelector("p") || {}).textContent || "",
+      items: [].map.call(lgEl.querySelectorAll("li"), function (li) { var i = li.querySelector("i"); return [getComputedStyle(i).backgroundColor, li.textContent, i.classList.contains("hatch")]; }) }; });
     var fs = 22 * u, x = box.x, y = box.y + fs, sw = fs * 0.9;
     font(ctx, 400, fs); ctx.fillStyle = P.muted; ctx.fillText(lg.head, x, y); y += fs * 1.7;
     lg.items.forEach(function (it) {
@@ -694,27 +817,27 @@ COMMON_JS = r"""
       // a story keeps clear of Instagram's own top bar (~220 px) and reply bar (~250 px)
       var colW = land ? Math.round(W * 0.34) : W - 2 * pad, y = tall ? 220 * u : pad, foot = tall ? 250 * u : pad;
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-      var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
+      var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW, true).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
       put("IndiaInCharts", 700, 32 * u, P.ink, true, 1, 1);
-      y += 30 * u; put(sb.dataset.title, 700, 60 * u, P.ink, true, 1.02, 4);
-      y += 8 * u; put(sb.dataset.sub, 400, 26 * u, P.ink2, false, 1.35, 4);
+      y += 30 * u; put(ds(sb, "title"), 700, 60 * u, P.ink, true, 1.02, 4);
+      y += 8 * u; put(ds(sb, "sub"), 400, 26 * u, P.ink2, false, 1.35, 4);
       var link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
       while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }
       y += 10 * u; put(link, 600, as, P.ink, false, 1.3, 1);  // the address sits right under the title, sized to fit
-      var credit = "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base." + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart: IndiaInCharts, CC BY 4.0";
+      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiaInCharts,\u00A0CC\u00A0BY\u00A04.0";
       font(ctx, 400, 21 * u); var fl = wrap(ctx, credit, colW), lh = 21 * u * 1.4, fy = H - foot - (fl.length - 1) * lh;
       ctx.fillStyle = P.muted; fl.forEach(function (l, i) { ctx.fillText(l, pad, fy + i * lh); });
       ctx.fillStyle = P.line; ctx.fillRect(pad, fy - 21 * u - 18 * u, colW, 2 * u);
       var box = land ? { x: pad + colW + 56 * u, y: pad, w: W - pad * 2 - colW - 56 * u, h: H - pad * 2 }
                      : { x: pad, y: y + 44 * u, w: W - pad * 2, h: fy - 21 * u - 18 * u - 40 * u - (y + 44 * u), tall: tall };
-      if (fig === "table") return drawTable(ctx, P, box, u);
-      if (fig === "rank") return drawBars(ctx, P, box, u);
-      if (fig === "map" && document.querySelector(".mlegend")) { var lgh = drawLegend(ctx, P, box, u) + 18 * u; box.y += lgh; box.h -= lgh; }
+      if (fig === "table") return drawTable(ctx, P, box, u, shot);
+      if (fig === "rank") return drawBars(ctx, P, box, u, shot);
+      if (fig === "map" && inShot(shot, ".mlegend")) { var lgh = drawLegend(ctx, P, box, u, shot) + 18 * u; box.y += lgh; box.h -= lgh; }
       return drawSvg(ctx, pick(shot, box), box, css, fig === "map" || land || tall);
     }).then(function () { return new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(new Error("toBlob")); }, "image/png"); }); });
   };
   var make = function (sb, size) {
-    var k = sb.dataset.fig + "|" + size;
+    var k = cacheKey(sb, size);
     if (!made[k]) made[k] = drawImage(sb, size).then(function (b) { blobs[k] = b; return b; }, function (err) { delete made[k]; throw err; });
     return made[k];
   };
@@ -722,10 +845,10 @@ COMMON_JS = r"""
   var fname = function (sb, size) { return canon.replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "").replace(/\//g, "-") + "-" + sb.dataset.fig + "-" + size + ".png"; };
   var save = function (blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
   var shareFile = function (sb, size) {
-    var k = sb.dataset.fig + "|" + size;
+    var k = cacheKey(sb, size);
     var go = function (b) {
       var f = new File([b], fname(sb, size), { type: "image/png" });
-      navigator.share({ files: [f], title: sb.dataset.title, text: sb.dataset.title + " " + linkOf(sb) }).catch(function (err) {
+      navigator.share({ files: [f], title: ds(sb, "title"), text: ds(sb, "title") + " " + linkOf(sb) }).catch(function (err) {
         if (err && err.name === "NotAllowedError") toast("The picture is ready: tap the icon again to share it");
       });
     };
@@ -733,12 +856,14 @@ COMMON_JS = r"""
   };
   // ---- the menu: one per picture, filled for "download" or for the Instagram note ----
   var tpl = document.getElementById("share-tpl"), openBtn = null;
-  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts)
+  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts) or an in-content ad is below
     m.classList.remove("up");
     var anc = document.querySelector(".ad.anchor"), ah = anc && getComputedStyle(anc).display !== "none" ? anc.offsetHeight : 0;
-    var r = btn.getBoundingClientRect(), h = m.offsetHeight;
-    if (r.bottom + 6 + h > innerHeight - ah && r.top - 6 - h > 0) m.classList.add("up");
-    else if (r.bottom + 6 + h > innerHeight - ah) m.scrollIntoView({ block: "nearest" });
+    var r = btn.getBoundingClientRect(), h = m.offsetHeight, d = r.bottom + 6, u = r.top - 6 - h;
+    var ad = function (a, z) { return [].some.call(document.querySelectorAll(".ad.in"), function (x) { var q = x.getBoundingClientRect(); return q.top < z && q.bottom > a; }); };
+    var hide = ad(d, d + h);
+    if ((d + h > innerHeight - ah || hide) && !ad(u, u + h) && (u > 0 || hide)) { m.classList.add("up"); if (u < 0) scrollBy(0, u - 8); }
+    else if (d + h > innerHeight - ah) m.scrollIntoView({ block: "nearest" });
   };
   var closeMenu = function (refocus) {
     if (!openBtn) return;
@@ -782,7 +907,7 @@ COMMON_JS = r"""
     if (si) {
       var sb = si.closest(".sfoot"), net = si.dataset.net, was = openBtn;
       if ((net === "wa" || net === "ig") && phone && canFiles) { ev.preventDefault(); closeMenu(); shareFile(sb, net === "ig" ? "1080x1350" : "1200x675"); return; }
-      var enc = encodeURIComponent, lk = linkOf(sb), ti = sb.dataset.title;
+      var enc = encodeURIComponent, lk = linkOf(sb), ti = ds(sb, "title");
       var web = { wa: "https://wa.me/?text=" + enc(ti + " " + lk), li: "https://www.linkedin.com/sharing/share-offsite/?url=" + enc(lk),
                   x: "https://x.com/intent/post?text=" + enc(ti) + "&url=" + enc(lk) }[net];
       if (web) { closeMenu(); window.open(web, "_blank", "noopener"); return; }
@@ -840,7 +965,16 @@ COMMON_JS = r"""
 """
 
 
-def head(title_suffix, fonts_href, css, theme_color, extra=""):
+def gdp_meta():
+    t = f"GDP of {STATE} {latest}: ₹{facts['gsdp_latest_lc']} lakh crore"
+    return dict(title=t, description=f"{STATE} GDP (GSDP) is ₹{facts['gsdp_latest_lc']} lakh crore in {latest}. Trend since {first}, real growth, rank among states and income per person, from MoSPI data.",
+                path=URL_PATH, og_title=t, og_description=f"{STATE} GSDP, trend since {first}, rank among states and income per person. Data: MoSPI.",
+                og_image=OG_IMAGE, og_alt=f"GDP of {STATE} {latest}: ₹{facts['gsdp_latest_lc']} lakh crore at current prices", jsonld=jsonld)
+
+
+def head(title_suffix, fonts_href, css, theme_color, extra="", meta=None):
+    """meta: dict(title, description, path, og_title, og_description, og_image, og_alt, jsonld); None = the GDP page."""
+    m = meta or gdp_meta()
     fonts = (f'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
              f'<link rel="stylesheet" href="{fonts_href}">' if fonts_href else "")
     return f'''<!DOCTYPE html>
@@ -850,17 +984,17 @@ def head(title_suffix, fonts_href, css, theme_color, extra=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="{theme_color}">
-<title>GDP of {e(STATE)} {latest}: ₹{facts["gsdp_latest_lc"]} lakh crore{title_suffix}</title>
-<meta name="description" content="{e(STATE)} GDP (GSDP) is ₹{facts["gsdp_latest_lc"]} lakh crore in {latest}. Trend since {first}, real growth, rank among states and income per person, from MoSPI data.">
-<link rel="canonical" href="https://indiaincharts.com{URL_PATH}">
-<meta property="og:type" content="website"><meta property="og:url" content="https://indiaincharts.com{URL_PATH}">
-<meta property="og:title" content="GDP of {e(STATE)} {latest}: ₹{facts["gsdp_latest_lc"]} lakh crore">
-<meta property="og:description" content="{e(STATE)} GSDP, trend since {first}, rank among states and income per person. Data: MoSPI.">
-<meta property="og:image" content="{OG_IMAGE}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
-<meta property="og:image:alt" content="GDP of {e(STATE)} {latest}: ₹{facts["gsdp_latest_lc"]} lakh crore at current prices">
+<title>{e(m["title"])}{title_suffix}</title>
+<meta name="description" content="{e(m["description"])}">
+<link rel="canonical" href="https://indiaincharts.com{m["path"]}">
+<meta property="og:type" content="website"><meta property="og:url" content="https://indiaincharts.com{m["path"]}">
+<meta property="og:title" content="{e(m["og_title"])}">
+<meta property="og:description" content="{e(m["og_description"])}">
+<meta property="og:image" content="{m["og_image"]}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
+<meta property="og:image:alt" content="{e(m["og_alt"])}">
 <meta name="twitter:card" content="summary_large_image">
 {fonts}{extra}
-<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
+<script type="application/ld+json">{json.dumps(m["jsonld"], ensure_ascii=False)}</script>
 <style>{css}</style>
 </head>'''
 
@@ -875,12 +1009,15 @@ def proto_bar(name, cls="proto"):
             f'buttons are placeholders. <a href="index.html">All options</a></div>')
 
 
-def tail(js_file=None):
-    """js_file: write the page script to this file (cached once for every page) instead of inlining it."""
+def tail(js_file=None, csv=None, extra_js=()):
+    """js_file: write the page script to this file (cached once for every page) instead of inlining it.
+    csv: text for window.IIC_CSV (default: the GDP table). extra_js: more script file names, each loaded with defer."""
+    csv_json = json.dumps(csv_text if csv is None else csv)
+    extra = "".join(f'<script src="{f}" defer></script>' for f in extra_js)
     if js_file:
         open(os.path.join(OUT_DIR, js_file), "w").write(COMMON_JS)
-        return f'<script>window.IIC_CSV = {json.dumps(csv_text)};</script><script src="{js_file}" defer></script>\n</body>\n</html>\n'
-    return f"<script>window.IIC_CSV = {json.dumps(csv_text)};{COMMON_JS}</script>\n</body>\n</html>\n"
+        return f'<script>window.IIC_CSV = {csv_json};</script><script src="{js_file}" defer></script>{extra}\n</body>\n</html>\n'
+    return f"<script>window.IIC_CSV = {csv_json};{COMMON_JS}</script>{extra}\n</body>\n</html>\n"
 
 
 def write(fname, page):

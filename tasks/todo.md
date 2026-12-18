@@ -1,5 +1,48 @@
 # Todo
 
+## Cluster 1, wave 1: build plan (approved 2026-12-17)
+
+Goal: about 69 pages live on staging, every one passing the quality gate, then promoted to production after the owner's review. Pages: 4 rankings (richest state, poorest state, state-wise GDP, state-wise per capita income), 32 × GDP of {state}, 32 × per capita income of {state}, and the inflation calculator. Build order inside the wave follows the teardown: rankings, then per capita income, then GDP, then the calculator.
+
+### A. Close Phase 0
+- [x] Update `docs/design-system.md` with the Atlas decisions: ink and one red, share strip, one ₹ figure per image, findings as headings, self-hosted font, ad slots
+- [x] Prototype the two new templates for owner review: the ranking page ("richest state in India", with the poorest-state variant showing per capita income plus MPI as a labelled second measure) and the calculator page
+- [ ] Owner merges PR #1 into `staging`
+
+### B. Owner inputs (can run in parallel)
+- [ ] Review the four prototype pages in the artifact (GDP of Maharashtra, richest state, poorest state, inflation calculator)
+- [ ] Decide the ad set-up for Phase 1 (`docs/decisions.md`, 2026-12-18): fixed-size in-content units; anchor via Auto ads overlay only; sidebar non-sticky or Google side rail; in-content slots on ranking (2) and calculator (1) pages
+- [ ] Approve committing the wave 1 page-design work
+- [x] Storage: start without R2; media on `media.indiaincharts.com` (second Pages project) from day one; R2 later by re-pointing that hostname (owner, 2026-12-17)
+- [ ] Download the NITI Aayog MPI report into `pipeline/manual/niti/` and paste the site's copyright text (the site blocks automated access)
+- [ ] Confirm the domain is registered and the Cloudflare account exists, with two-factor authentication on GitHub, Cloudflare and the registrar
+
+### C. Foundation (CLAUDE.md §11: environments and CI first)
+- [ ] Repo layout: `/pipeline` (Python, uv, Polars/DuckDB, pytest) and `/site` (Astro, TypeScript, pnpm); pinned versions; Dependabot and secret scanning
+- [ ] Environments: Cloudflare Pages for staging (Cloudflare Access, noindex header, disallow-all robots.txt) and production; branch protection on `main` and `staging`; failure alerts by email
+- [ ] CI checks: unit tests, data validation, summary number-match, link checker, structured-data check, performance budget, staging-is-noindex, production-has-no-staging-URLs
+- [ ] Geography master: LGD codes for the 36 states and UTs, with aliases across sources (incl. "Keralam", "Jammu & Kashmir"); unmatched names fail the run
+
+### D. Data pipeline (snapshot → validate → normalise)
+- [ ] MoSPI NAS fetcher (GSDP, per capita NSDP and growth rates; codes 23, 25, 26, 28) with raw snapshots and release records
+- [ ] RBI Handbook parser for Assam and Haryana; test that values shared with MoSPI match exactly (435/435 today); label the source on those pages
+- [ ] NITI Aayog MPI (manual upload): state headcount ratios, checked against the PDF
+- [ ] Calculator series: MoSPI CPI (from 2013), CPI-AL/RL (from 1999), CPI-IW (Labour Bureau, credit), WPI (from 1953-54, labelled wholesale); base-year linking documented and tested
+- [ ] Validation: schema, units, completeness by year, jumps beyond thresholds flagged for review
+
+### E. Site
+- [ ] Astro skeleton: layout, header, footer, legal pages (About, Contact, Privacy, Terms, Methodology, Corrections)
+- [ ] Port the Atlas template from the Python prototype: build-time SVG charts and map, the share strip, `iic.js`, ad slots
+- [ ] Templates: state metric page (GDP, per capita income), ranking page, calculator tool page
+- [ ] Summaries from computed facts with the number-match test; at least 3 page-specific facts per page
+- [ ] Build-time share card (1200×675) per page as og:image
+- [ ] JSON-LD (Dataset, BreadcrumbList, Organization), sitemaps by type, canonical URLs, llms.txt, robots.txt allowing AI crawlers
+- [ ] Quality gate per page and a weekly review list `docs/review/<date>.md`
+
+### F. Verify and launch
+- [ ] All wave 1 pages build on staging; CI green; Lighthouse on sample pages within budget (LCP < 1.8 s, CLS < 0.05, JS < 50 KB)
+- [ ] Owner reviews the pages on staging, then promotion to production; Search Console and Bing Webmaster Tools set up; IndexNow
+
 ## Prototype page: design options (started 2026-12-16)
 
 Goal: give the owner 4 clearly different design directions for the same "GDP of Maharashtra" page, all built from the same real data, all meeting the page anatomy (CLAUDE.md §6.2) and the performance budget, so the owner can pick one (or mix) before `docs/design-system.md` is written.
@@ -38,7 +81,7 @@ Owner: fix P1 + P2; HTML only where possible; one share/download control per pic
 - [x] Table on phones: frozen year column, edge fade, visible sort marks (F9); 44 px touch targets; small theme icon (F13, F14); even x-axis ticks; no duplicate legend (F17, F18); one term "income per person" (F19); `text-wrap: pretty` (F25)
 - [x] Verify: build, phone + desktop light/dark screenshots, overflow/console/tooltip/sort, detector re-run, page weight ≤ 100 KB; update the artifact
 - [x] Proposal for the owner: how share images are made (build time vs in the browser) and stored — zero cost
-- [ ] After owner approval of the look: `docs/design-system.md` tokens and components; self-host Anek (F22)
+- [x] After owner approval of the look: `docs/design-system.md` tokens and components; self-host Anek (F22)
 - [ ] **Owner:** review the page, share logos and ad placements on the prototype (share images: hybrid, decided 2026-12-17)
 - [ ] Phase 1 template: data-driven variety per state ("what stands out" facts, charts that appear only when they say something, state-specific data-gap notes) + a uniqueness check in the quality gate
 
@@ -132,3 +175,10 @@ Verification: every quoted term matches the saved evidence copy word for word; a
 - Records: `docs/licences/state-budgets.md`, `rbi.md`, `labour-bureau.md`. Evidence in `docs/licences/evidence/2026-12-15/` (checksums verified); full copies of pages whose terms restrict reproduction kept in `data/raw/licence-evidence/2026-12-15/`.
 - Verified by me against saved copies: every state's reuse wording (WB "Kolkata" heading is an HTML comment, not page content), RBI reproduction and linking clauses, Labour Bureau old and new wording, MoSPI CPI 2024=100 base and linking factor 0.5267.
 - Not verified: WPI data.gov.in resource IDs and years; the five state GSDP figures that rely on PRS; the DBIE disclaimer (needs a browser screenshot).
+
+### Review (2026-12-18, wave 1 page designs, subagent-driven)
+- Built: ranking pages (richest, poorest; two-measure map/bars switch), inflation calculator (MoSPI CPI Jan 2013–Dec 2025; Python model + calc.js with shared test cases), professional text standard on the GDP page, shared page shell, browser checks that fail loudly, `docs/design-system.md` rewritten from the built pages.
+- 11 tasks, each with its own review and fix rounds; final whole-branch review (15 findings) fixed in one wave and re-reviewed clean.
+- Tests: 59 Python + 5 node, all pass; `check_pages.py` exits 0 on all four pages. Sizes: GDP 99,335 B (665 B headroom), richest 86,801 B, poorest 87,687 B, calculator 41,885 B; JS 32.7 KB.
+- Notable catches: JS/Python rounding mismatch (₹0.01) and a sign bug on negative rates; stale result sentence; layout shift in the calculator; two ₹ results in one share image; false "not published" wording for Assam/Haryana; CSVs without credit; ads 32–40 px under share strips (now ≥48 px).
+- Rulings R1–R26 in the SDD ledger (`.superpowers/sdd/2026-12-17-wave1-page-designs/progress.md`, git-ignored until the commit).

@@ -50,6 +50,14 @@ def pct(v, sign=True):
     return (f"{v:+.1f}" if sign else f"{v:.1f}").replace("-", "−") + "%"
 
 
+ALL_UNITS = [  # 28 states + 8 UTs, MoSPI spellings where MoSPI reports
+    "Andaman & Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
+    "Dadra & Nagar Haveli and Daman & Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu & Kashmir",
+    "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal"]
+
+
 # ---------- data ----------
 def series(code, state, field):
     rows = [r for r in D[code] if r["state"] == state]
@@ -111,7 +119,7 @@ facts = {
 direct_answer = (
     f"{STATE}'s GDP (Gross State Domestic Product) was <strong>₹{facts['gsdp_latest_lc']} lakh crore</strong> "
     f"in {latest} at current prices, "
-    + (f"the largest of any state or UT" if my_rank == 1 else f"{facts['rank']} among states and UTs")
+    + (f"the largest of any state or UT in {rank_year}" if my_rank == 1 else f"{facts['rank']} among states and UTs in {rank_year}")
     + f" (MoSPI, 2011-12 base)."
 )
 
@@ -121,18 +129,19 @@ summary_paras = [
     f"Since {first}, the economy has grown {facts['nominal_multiple']} times at current prices and "
     f"{facts['real_multiple']} times after adjusting for prices, an average real growth of {facts['real_cagr']}% a year."
     + (f" The only year of real contraction was {', '.join(contractions)} ({pct(growth_real[contractions[0]])})." if len(contractions) == 1 else ""),
-    (f"In {rank_year}, the latest year with figures for all {n_rank} reporting states and UTs, {STATE} ranked "
+    (f"In {rank_year}, the latest year with a figure for every reporting state and UT ({n_rank} of {len(ALL_UNITS)}), {STATE} ranked "
      f"<strong>{facts['rank']}</strong> by GSDP"
      + (f", {facts['ratio_next']} times the size of second-placed {facts['runner_up']} (₹{facts['runner_up_lc']} lakh crore)." if my_rank == 1 else ".")),
-    f"Income per person tells a different story. {STATE}'s income per person (per-capita net state domestic product) was ₹{facts['pc_latest']} in {latest}, "
+    f"{STATE}'s income per person (per-capita net state domestic product) was ₹{facts['pc_latest']} in {latest}, "
     f"and in {rank_year} it ranked <strong>{facts['pc_rank']}</strong> of {n_rank}.",
 ]
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "options"))
+from textstd import source_line, csv_credit  # noqa: E402
+credit = source_line("MoSPI", "National Accounts Statistics, state series", "2011-12 base", f"fetched {FETCHED}")
 csv_text = "year,gsdp_current_crore,gsdp_2011_12_prices_crore,real_growth_pct,per_capita_nsdp_current_rupees\n" + "".join(
     f"{y},{gsdp_cur[y]:.0f},{gsdp_con[y]:.0f},{growth_real.get(y) if growth_real.get(y) is not None else ''},{pc_cur.get(y) or ''}\n"
-    for y in years)
-credit = (f"Source: Ministry of Statistics and Programme Implementation (MoSPI), eSankhyiki: National Accounts Statistics, "
-          f"State GSDP (2011-12 base), fetched {FETCHED}. Visualised by IndiaInCharts. Not endorsed by MoSPI.")
+    for y in years) + csv_credit([credit], URL_PATH)
 embed = (f'<iframe src="https://indiaincharts.com/embed{URL_PATH}" width="100%" height="420" '
          f'style="border:0" loading="lazy" title="GDP of {STATE}"></iframe>\n'
          f'<p>Chart: <a href="https://indiaincharts.com{URL_PATH}">IndiaInCharts</a> (CC BY 4.0). Data: MoSPI.</p>')
@@ -159,7 +168,7 @@ jsonld = {
 others = [s for _, s in gsdp_rank if s != STATE][:4]
 related_q = [
     (f"What is the per capita income of {STATE}?", f"₹{facts['pc_latest']} in {latest}: income per person, measured as per-capita NSDP at current prices.", f"/economy/per-capita-income/{SLUG}/"),
-    ("Which is the richest state in India?", f"By total GSDP in {rank_year}: {gsdp_rank[0][1]}. By income per person: {pc_rank[0][1]}.", "/economy/gsdp/ranking/"),
+    ("Which is the richest state in India?", f"By total GSDP in {rank_year}: {gsdp_rank[0][1]}. By income per person: {pc_rank[0][1]}.", "/economy/richest-state/"),
     (f"How fast is {STATE}'s economy growing?", f"{facts['growth_real_latest']}% in real terms in {latest}.", f"#trend"),
     (f"Why are {STATE}'s figures on the 2011-12 base?", "MoSPI has moved national GDP to a 2022-23 base, but state series on the new base are not yet published.", "#method"),
 ]

@@ -15,8 +15,8 @@
 | Data inventory (MoSPI, PPAC, TradeStat, data.gov.in, original portals) | ✅ Done | `docs/data-inventory.md` |
 | Licence records | ✅ Done | `docs/licences/` |
 | Keyword candidates → Planner export → preliminary scores | ✅ Done | `keywords/2026-10/` |
-| First cluster (state economy, ~80 pages + inflation calculator) | ⏳ **Waiting for owner approval** | `docs/decisions.md` |
-| Page template / design system | ⏳ Prototype under owner review; `docs/design-system.md` not yet written | `site/prototype/` |
+| First cluster (state economy) | ✅ Wave 1 approved 2026-12-17 (~69 pages: 4 rankings, 32 per capita income, 32 GDP, inflation calculator); wave 2 to plan later | `docs/decisions.md` |
+| Page template / design system | ⏳ Four wave 1 prototype pages built and reviewed 2026-12-18 (GDP, richest, poorest, inflation calculator); `docs/design-system.md` written; owner review pending | `site/prototype/`, `docs/design-system.md` |
 
 **SEO opportunity check (2026-12-14):** page-one check of 78 sample queries in 34 families → `docs/seo-opportunity.md` (proposes changes to the first cluster, a second cluster on population and literacy from the Census, and a decision on daily food prices). Round-2 keywords done (`keywords/2026-12/volumes.csv`): biggest new families are "how many districts in {state}" (~370K/mo), national population and "census 2027", and "{state} economy" hubs; adding years or units to a query gets almost no searches; district probe weak.
 
@@ -26,15 +26,15 @@
 
 **Decided 2026-12-15:** budget projections as a labelled, unranked card · RBI Handbook as second source for Assam/Haryana · CPI-IW licence check · not saving the mandi feed yet (see `docs/decisions.md`). **Licence checks done 2026-12-16:** RBI usable with conditions; state budget figures and CPI-IW usable with credit, no permission emails (owner decision 2026-12-16, extending the 2026-10-07 rule). **RBI Handbook 2025-26 received 2026-12-16** (`pipeline/manual/rbi/`, PDF git-ignored): Assam and Haryana GSDP run 2011-12 to 2024-25 (no 2025-26). Shared values match MoSPI exactly (435/435). Kerala was renamed "Keralam" on 25 Aug 2026, so the geography aliases need it.
 
-**Waiting on the owner:** Google India check: Cluster 1 done (8 queries); still open are "inflation calculator rupee" and the mandi queries 9–15 · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve first cluster (incl. proposed changes in `docs/seo-opportunity.md`) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · feedback on prototype page (incl. desktop sidebar choice) · storage choice (start without R2 or with R2) · merge PR #1.
+**Waiting on the owner:** Google India check: Cluster 1 done (8 queries); still open are "inflation calculator rupee" and the mandi queries 9–15 · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · merge PR #1 · download the NITI Aayog MPI report · confirm domain + Cloudflare account (project account) with two-factor login.
 
 **Design chosen (2026-12-16):** Atlas (option A) as house style + Poster card (option C) as the share image (`site/prototype/options/`). Real India map done: Survey of India state boundaries via a mirror copy (the SoI portal download failed), approved by the owner for the live site on 2026-12-16 (`docs/licences/india-boundaries.md`). Palette chosen 2026-12-17: "Ink and one red" (red only for the page's own state); critique fixes, a share control on every picture and a trial ad plan (3 in-content + desktop sidebar) are on the prototype for the owner's review. Share images decided 2026-12-17: hybrid (one 1200×675 card per page built; other sizes drawn in the browser), platform logos on every picture; ads now show at first sight (phone anchor ad, desktop sidebar from the top). Critique fix pass done 2026-12-17: a share strip under every picture (4 logos + download menu), one ₹ figure per shared image, link previews option C (map/ranking → ranking page), findings as headlines, cite box, self-hosted font; the review artifact now shows only the Atlas page. Waiting for owner review.
 
-**Next up:** finalise page template → write `docs/design-system.md` → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
+**Next up:** owner reviews the four prototype pages and the AdSense set-up (`docs/decisions.md`, 2026-12-18) → commit → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
 
 **Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API back up since 2026-12-14 (catalogue snapshot + live series in `docs/data-inventory.md` B7); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
 
-**Data location today:** raw snapshots only on the owner's Mac in `data/raw/` (git-ignored, **no backup yet**) — see storage decision.
+**Data location today:** raw snapshots only on the owner's Mac in `data/raw/` (git-ignored, **no backup yet**). Storage decided 2026-12-17: they move to dated GitHub Releases in Phase 1.
 
 ---
 
@@ -79,6 +79,7 @@ Think *Visual Capitalist × Worldometer × Our World in Data*, focused on India,
 | Secondary | **RBI** (Handbook of Statistics on Indian States; State Finances) | Download (Handbook PDF is CAPTCHA-gated → owner downloads into `/pipeline/manual/rbi/`) | Reproduce "accurately and without modification" with acknowledgement; deep links need RBI permission, so print URLs as text (checked 2026-12-16; `docs/licences/rbi.md`). |
 | Secondary | **State budget documents** (budget-year GSDP projections only) | Manual download per state | Usable with credit for all ten states (owner decision 2026-12-16; terms checked 2026-12-16 in `docs/licences/state-budgets.md`). Read each figure from the state's own document. Shown only as a labelled, unranked card. |
 | Secondary | **Labour Bureau** (CPI-IW from labourbureau.gov.in) | Download | Usable with credit (owner decision 2026-12-16), although the terms ask for permission (`docs/licences/labour-bureau.md`). CPI-AL/RL via the MoSPI API. |
+| Secondary | **NITI Aayog** reports (aggregate figures only, e.g. Multidimensional Poverty Index) | Manual download (site blocks automated fetches) | Usable with citation of the official report (owner decision 2026-12-17; `docs/licences/niti-aayog.md`). |
 | Excluded | API Setu | — | Credentialed, internal/approved use only |
 | Excluded | ULIP (goulip.in) | — | Use-case review + NDA required; transactional logistics data, not publishable statistics |
 | Excluded | Unit-level microdata (microdata.gov.in) | — | Login-gated; commercial use governed by MoSPI pricing policy |
@@ -118,11 +119,11 @@ Use it for **discovery only**. The production pipeline calls `api.mospi.gov.in` 
 **Chosen stack (defaults — propose changes with reasons)**
 - **Site:** Astro (static output, zero JS by default; small interactive "islands" only where needed). TypeScript.
 - **Data pipeline:** Python with Polars/DuckDB, run on **GitHub Actions** schedules. No always-on server.
-- **Storage:** processed data as Parquet/JSON in the repo or **Cloudflare R2** (free tier, no egress fees). Raw snapshots in R2.
-- **Hosting:** Cloudflare Pages for HTML; infographic PNGs, CSVs and chart-data JSON on R2 under versioned keys; one shared embed page. Free plan caps a deployment at **20,000 files** — at ~15,000 switch to a Worker serving from R2 or Workers Paid ($5/mo, owner approval). See `docs/decisions.md` (2026-10-07).
+- **Storage (decided 2026-12-17):** start **without R2**. Processed data as compressed CSV/Parquet in the repo; raw snapshots on dated GitHub Releases. Move media to R2 at ~15,000 files (see Hosting).
+- **Hosting:** Cloudflare Pages for HTML (one project: production + staging branch). Infographic PNGs, CSVs and chart-data JSON live at **`media.indiaincharts.com`** from day one, under versioned, immutable file names, served by a second free Pages project. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
 - **Preview URLs:** `*.pages.dev` hosts are 301-redirected (production) or behind Cloudflare Access (previews), and send `noindex`; CI checks this.
 - **Charts:** rendered to SVG at build time (fast, crawlable, no layout shift); hydrate only the interactive ones.
-- **Infographics:** generated at build time (HTML/SVG template → PNG), stored in R2.
+- **Infographics:** one 1200×675 share card per page generated at build time (HTML/SVG template → PNG) on the media host; other sizes drawn in the visitor's browser.
 - **Site search:** Pagefind (static index, no server).
 - **Analytics:** Cloudflare Web Analytics (free, cookieless) + Google Search Console + Bing Webmaster Tools.
 

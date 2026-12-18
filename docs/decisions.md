@@ -4,7 +4,7 @@ Newest first. Each entry: date, decision, reason, status. Owner approval require
 
 ---
 
-## 2026-10-10 — Data storage: start without R2? (pending owner)
+## 2026-10-10 — Data storage: start without R2? (decided 2026-12-17: yes, see below)
 
 **Proposal:** Phase 1 runs without R2. Processed data (small, e.g. state GDP = 1,740 rows ≈ 100 KB) lives in the repo as compressed CSV/Parquet; raw snapshots are attached to dated GitHub Releases (free, public like the data itself); infographics and CSV downloads ship inside the Pages build. Move images/CSVs to R2 behind Cloudflare cache when the deploy approaches the file limit (see hosting decision, 2026-10-07).
 
@@ -35,7 +35,7 @@ Newest first. Each entry: date, decision, reason, status. Owner approval require
 
 **Status:** pending owner feedback.
 
-## 2026-10-09 — First cluster: state economy (pending owner)
+## 2026-10-09 — First cluster: state economy (superseded 2026-12-17: wave 1 approved, see below)
 
 **Proposal:** ~80 pages — 36 × "GDP of {state}", 36 × "per capita income of {state}", ~5 rankings (richest state, state-wise GDP, highest/lowest per-capita income, state-wise per-capita income), ~4 comparisons with demand — plus the inflation calculator tool.
 
@@ -226,6 +226,31 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 
 **Reason:** Owner decisions of 2026-12-17 after the second design critique (score 24/40): keep sharing everywhere but make it friendlier and distinctive; say something the AI Overview and Wikipedia table don't; never let a shared picture show two different GDP figures for one state.
 
+## 2026-12-17 — Cluster 1, wave 1 approved; NITI Aayog figures usable with citation (owner decision)
+
+**Decision:** Build wave 1 of Cluster 1 (state economy) first, about 69 pages:
+- 4 ranking pages: richest state, poorest state, state-wise GDP, and state-wise per capita income (which also answers "highest/lowest per capita income state");
+- 32 "per capita income of {state}" pages;
+- 32 "GDP of {state}" pages (30 states/UTs from MoSPI plus Assam and Haryana from the RBI Handbook);
+- the inflation calculator, aimed at "inflation calculator rupee".
+
+Wave 2 (unemployment rate by state from PLFS, about 36 pages, and 32 "{state} economy" hubs) is to be decided and planned after wave 1. Dropped from the October proposal: state-vs-state comparisons and year or unit variant pages (no demand). Nagaland, Ladakh, Lakshadweep, and Dadra & Nagar Haveli and Daman & Diu have no figure, so they get no page and show as "no data" on maps.
+
+**NITI Aayog:** aggregate numbers (e.g. the Multidimensional Poverty Index) may be used, citing the official report (owner, 2026-12-17; `docs/licences/niti-aayog.md`). The "poorest state" page ranks by per capita income (MoSPI) and shows MPI beside it as a separately labelled measure.
+
+**Reason:** wave 1 matches the 50–100-page first launch; rankings and per capita pages have the weakest page-one competition (teardown 2026-12-15).
+
+## 2026-12-17 — Storage: start without R2; media on its own hostname from day one (owner decision)
+
+**Decision:**
+- Start without R2. Processed data lives in the repo; raw snapshots go to dated GitHub Releases.
+- Images, CSV downloads and chart-data JSON live at `media.indiaincharts.com` from day one, served by a second free Cloudflare Pages project. File names include the data release, so a file never changes once published.
+- Every media address in the code comes from one setting (`MEDIA_BASE`).
+- When the media project nears ~15,000 files, point `media.indiaincharts.com` at an R2 bucket instead. The move is about a day of work and changes no address.
+- Cloudflare, the registrar, Search Console and Bing use the project's own account (the same identity as its GitHub account), with two-factor login. AdSense follows the payee's own Google account.
+
+**Reason:** Wave 1 needs only a few MB of media. Pages cannot send a bill, while R2 bills automatically past its free tier (and may ask for a payment card). Changing media addresses later would break previews in posts already shared and disturb Google Images; a separate hostname makes the later move invisible. One account holds up to 100 Pages projects; we need two.
+
 ## Open items to decide later (not yet decisions)
 
 - Data model additions: breakdown dimensions, series/base year, unit scale, Census-2011↔LGD crosswalk, sample size / SE fields.
@@ -233,3 +258,34 @@ Plus a CI test that requests the `pages.dev` host and fails unless it redirects.
 - Tooling: uv + ruff + pytest (pipeline); pnpm + vitest + prettier (site); satori + resvg for infographics.
 - Quality-gate thresholds per page type.
 - Slim CLAUDE.md into rules + pointers to `docs/`.
+
+## 2026-12-18 — AdSense check: ad sizes, anchor ads, sticky sidebar, spacing (finding; owner decisions open)
+
+**What:** Read the current AdSense help pages on 2026-12-18 to check the trial ad plan (2026-12-17) against Google's own rules.
+
+**Pages read:** Guide to ad sizes (support.google.com/adsense/answer/6002621); How to modify your responsive ad code (/9183363); Guidelines for fixed-sized display ad units (/9185043); About Auto ads (/7478040); About anchor ads (/15484692); Auto ads settings (/9305577); Ad placement policies (/1346295). No AdSense page on custom sticky ads was found.
+
+**Findings:**
+- **Sizes are standard.** "Top performing ad sizes" lists 300×250 (medium rectangle), 336×280 (large rectangle), 728×90, 300×600 ("half page") and 320×100. Our slots fit: desktop sidebar 300×600; in-content 280 px high fits 336×280 and 300×250.
+- **In-content height can be fixed.** Fixed-sized units "don't dynamically change their size". A responsive unit may also be given a fixed height with inline CSS (Google's example: `width:100%;height:90px`, with `data-ad-format="auto"` and `data-full-width-responsive` removed). Sizing through an external stylesheet "is not officially supported". Size limits: only one side over 450 px, minimum 120 × 50, nothing over 1200 px.
+- **Anchor ads are an Auto ads overlay format.** Overlay ads are "placed over a page's content without affecting its layout". Overlay formats (anchor, vignette, side rail) have their own toggles, separate from in-page formats. Google sets the anchor's size ("dynamic anchors automatically adapt their size"); there is no height setting. Position can be top, bottom or both, and desktop anchors (over 1000 px) are an opt-in checkbox. The pages do not state whether overlay formats run with in-page Auto ads switched off; the separate toggles suggest they do.
+- **Sticky sidebar: not covered.** No help page addresses a publisher's own fixed-position sidebar ad. Google's equivalent is the Auto ads "side rail" overlay ("ads that stick to the sides of your pages ... on widescreen devices").
+- **Spacing near buttons:** no minimum distance is stated. The policy bans encouraging clicks and asks for care with "download buttons, navigation buttons ... near ads". Our 48 px rule (R25, `docs/design-system.md`) is our own standard and stays.
+- **Ads per page:** no numeric limit in the policy. Auto ads has its own "maximum number of ads" and "minimum distance" sliders.
+
+**Consequences for Phase 1 (proposed, owner to confirm):**
+1. In-content: fixed-size units, 336×280 from 760 px and 300×250 on phones, inside the 280 px reserved slot. This avoids any height change.
+2. Phones: turn on Auto ads overlay formats only (anchor at the bottom; vignette off; side rail off), in-page Auto ads off. Keep the 84 px bottom padding so the anchor never covers the last line of the page.
+3. Desktop sidebar: either (a) a non-sticky 300×600 at the top of the rail, which is clearly within policy, or (b) Google's side-rail overlay instead of our own sticky ad. Our own sticky 300×600 is not documented by Google, so it should not ship until it is confirmed.
+4. This replaces the earlier wording "No Auto ads at launch": in-page Auto ads off; overlay anchor on.
+
+## 2026-12-18 — Ad set-up follows Google's documentation; ad count follows content (owner decisions)
+
+**Decision:**
+1. **Ad count varies with content.** There is no fixed number of in-content ads per page. A slot may follow a section or a chart where the page carries enough content; the rules that stay fixed are spacing (at least 48 px below any share strip), reserved heights and nothing above the answer.
+2. **Only AdSense-documented set-ups.** Every ad unit and setting must match AdSense help documentation, so implementation and approval raise no problems:
+   - in-content: fixed-size display units, 336×280 from 760 px and 300×250 on phones, inside the 280 px slot;
+   - phones: Auto ads with only the anchor overlay on (bottom); in-page formats, vignette and side rail off;
+   - desktop sidebar: a 300×600 fixed-size unit that scrolls with the page. The prototype's sticky sidebar is removed, because a publisher's own sticky ad is not documented by AdSense. Google's side rail can be trialled later as a documented alternative.
+
+**Reason:** owner, 2026-12-18: "It should be as per google standard documentation otherwise we may face problem during implementation." Supersedes the sticky-sidebar and "no Auto ads at launch" parts of the 2026-12-17 ad entries.

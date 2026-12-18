@@ -47,3 +47,13 @@
 
 - **What happened:** the critique suggested replacing four share bars with one on the card. The owner wants sharing on every picture and asked for something friendlier instead.
 - **Rule:** when a review says a feature the owner asked for is too heavy, offer lighter and more distinctive versions of it first, and propose removing it only as one option among those.
+
+## 2026-12-17: Captions, sources and method notes in the professional register
+
+- **What happened:** the owner asked that captions, citations and method text read like the best data publishers (Our World in Data, ONS, FT, Reuters graphics), not like an AI explaining itself. The Atlas page had chatty helper text: "Figures you may see", conversational asides, long "why" paragraphs, prototype notes in the body.
+- **Rules:**
+  - A source line has a fixed form: "Source: {publisher}, {dataset} ({base/edition}), {release}." A note line: "Note: {fact}." No adjectives, no reassurance, no "we".
+  - Captions name what is shown, the unit and the period, nothing else.
+  - Method text is short labelled facts: Coverage, Base year, Prices, Revisions. The full methodology lives on one methodology page and is linked.
+  - Citation uses a standard format (author, year, title, URL, accessed date), with no surrounding explanation.
+  - Before showing a page, read every caption and note aloud; cut anything a statistics office would not print.

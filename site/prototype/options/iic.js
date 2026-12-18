@@ -43,6 +43,9 @@
   var canon = (document.querySelector('link[rel="canonical"]') || location).href.split("#")[0];
   var addr = canon.replace(/^https?:\/\//, "");
   var linkOf = function (sb) { return sb.dataset.link || canon + "#" + sb.dataset.fig; };
+  // a picture whose text depends on the checked measure switch (ranking pages) has data-title-g, data-sub-p ...; others use data-title
+  var cacheKey = function (sb, size) { var c = document.querySelector("input[name=m]:checked"); return sb.dataset.fig + "|" + size + "|" + (c ? c.id : ""); };  // a finished picture depends on the checked measure
+  var ds = function (sb, k) { var c = document.querySelector("input[name=m]:checked"); return (c && sb.dataset[k + c.id.slice(2).toUpperCase()]) || sb.dataset[k]; };
   var copy = function (text, ok) {  // confirm only when the copy really happened
     var fail = function () { toast("Couldn’t copy. Select and copy this instead: " + text, 9000); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(ok); }, fail);
@@ -57,10 +60,16 @@
     return { bg: g("--bg"), ink: g("--ink"), ink2: g("--ink2"), muted: g("--muted"), line: g("--line"), nd: g("--nd") }; }); };
   var FF = getComputedStyle(document.body).fontFamily;
   var font = function (ctx, w, px, cond) { ctx.font = w + " " + Math.round(px) + "px " + FF; if ("fontStretch" in ctx) ctx.fontStretch = cond ? "condensed" : "normal"; };
-  var wrap = function (ctx, txt, maxW) {
+  var wrap = function (ctx, txt, maxW, balance) {  // a non-breaking space (U+00A0) keeps words together; balance: never leave one word alone on the last line
     var out = [], line = "";
     txt.split(" ").forEach(function (w) { var t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
-    if (line) out.push(line); return out;
+    if (line) out.push(line);
+    var n = out.length;
+    if (balance && n > 1 && out[n - 1].indexOf(" ") < 0) {
+      var prev = out[n - 2].split(" ");
+      if (prev.length > 2 && ctx.measureText(prev[prev.length - 1] + " " + out[n - 1]).width <= maxW) { out[n - 1] = prev.pop() + " " + out[n - 1]; out[n - 2] = prev.join(" "); }
+    }
+    return out;
   };
   var fontFaces = function () {  // the page's own font files, embedded so text inside the pictures keeps the typeface
     if (fontCss) return fontCss;
@@ -110,16 +119,18 @@
     });
     return best;
   };
-  var drawTable = function (ctx, P, box, u) {
-    var t = document.getElementById("data-table"), heads = [].map.call(t.tHead.rows[0].cells, function (c) { return c.textContent; });
-    var rows = [].map.call(t.tBodies[0].rows, function (r) { return [].map.call(r.cells, function (c) { return c.textContent; }); })
-      .sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
-    var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * 2.6, room = box.h - hh - fs * 1.6;
+  var visible = function (el) { return el.offsetParent !== null && !el.closest("[hidden]"); };  // not hidden, not display:none (a hidden bar list or table is never drawn)
+  var inShot = function (shot, sel) { return [].filter.call(shot.querySelectorAll(sel), visible)[0] || null; };
+  var drawTable = function (ctx, P, box, u, shot) {
+    var t = inShot(shot, "table"), heads = [].map.call(t.tHead.rows[0].cells, function (c) { return c.textContent; }), asis = t.hasAttribute("data-asis");
+    var rows = [].map.call(t.tBodies[0].rows, function (r) { return [].map.call(r.cells, function (c) { return c.textContent; }); });
+    if (!asis) rows.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });  // year tables: latest year first
+    var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
-    var cw0 = box.w * 0.17, cw = (box.w - cw0) / (heads.length - 1);
+    var cw0 = box.w * (asis ? 0.29 : 0.17), cw = (box.w - cw0) / (heads.length - 1);
     var xr = function (j) { return j === 0 ? box.x : box.x + cw0 + cw * j - 4; };
     font(ctx, 600, fs * 0.86); ctx.fillStyle = P.muted;
-    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
+    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
     ctx.fillStyle = P.ink; ctx.fillRect(box.x, box.y + hh, box.w, 2);
     rows.slice(0, n).forEach(function (r, i) {
       var y = box.y + hh + rh * (i + 1) - rh * 0.32;
@@ -127,13 +138,14 @@
       ctx.fillStyle = P.line; ctx.fillRect(box.x, box.y + hh + rh * (i + 1), box.w, 1);
     });
     ctx.textAlign = "left";
-    if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText("Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
+    if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText(asis ? "First " + n + " of " + rows.length + " states and UTs. Every one at the address above." : "Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
   };
-  var drawBars = function (ctx, P, box, u) {
-    var items = [].map.call(document.querySelectorAll(".hbars li"), function (li) {
+  var drawBars = function (ctx, P, box, u, shot) {
+    var items = [].map.call(inShot(shot, ".hbars").querySelectorAll("li"), function (li) {
       return [li.querySelector(".hn").textContent, li.querySelector("b").textContent, parseFloat(li.querySelector("i").style.getPropertyValue("--w")) / 100, li.classList.contains("mine")]; });
     var hl = withLight(function () { return getComputedStyle(root).getPropertyValue("--hl").trim(); }), bar = withLight(function () { return getComputedStyle(root).getPropertyValue("--bar").trim(); });
     var rh = Math.min(box.h / items.length, (box.tall ? 104 : 64) * u), fs = Math.max(16, Math.min((box.tall ? 34 : 26) * u, rh * 0.42)), lw = box.w * 0.3, vw = fs * 4;
+    font(ctx, 700, fs); items.forEach(function (it) { vw = Math.max(vw, ctx.measureText(it[1]).width + 6 * u); });  // the widest value label always fits
     var y0 = box.tall ? box.y + (box.h - rh * items.length) / 2 : box.y;  // a story centres the bars in the free space
     items.forEach(function (it, i) {
       var y = y0 + i * rh, bw = Math.max(2, (box.w - lw - vw - 16 * u) * it[2]);
@@ -142,9 +154,10 @@
       font(ctx, it[3] ? 700 : 500, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.fillText(it[1], box.x + lw + bw + 8 * u, y + rh / 2 + fs * 0.35);
     });
   };
-  var drawLegend = function (ctx, P, box, u) {  // the map's HTML legend, redrawn above the map, with its unit
-    var lg = withLight(function () { return { head: (document.querySelector(".mlegend p") || {}).textContent || "",
-      items: [].map.call(document.querySelectorAll(".mlegend li"), function (li) { var i = li.querySelector("i"); return [getComputedStyle(i).backgroundColor, li.textContent, i.classList.contains("hatch")]; }) }; });
+  var drawLegend = function (ctx, P, box, u, shot) {  // the map's HTML legend, redrawn above the map, with its unit
+    var lgEl = inShot(shot, ".mlegend");
+    var lg = withLight(function () { return { head: (lgEl.querySelector("p") || {}).textContent || "",
+      items: [].map.call(lgEl.querySelectorAll("li"), function (li) { var i = li.querySelector("i"); return [getComputedStyle(i).backgroundColor, li.textContent, i.classList.contains("hatch")]; }) }; });
     var fs = 22 * u, x = box.x, y = box.y + fs, sw = fs * 0.9;
     font(ctx, 400, fs); ctx.fillStyle = P.muted; ctx.fillText(lg.head, x, y); y += fs * 1.7;
     lg.items.forEach(function (it) {
@@ -173,27 +186,27 @@
       // a story keeps clear of Instagram's own top bar (~220 px) and reply bar (~250 px)
       var colW = land ? Math.round(W * 0.34) : W - 2 * pad, y = tall ? 220 * u : pad, foot = tall ? 250 * u : pad;
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-      var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
+      var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW, true).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
       put("IndiaInCharts", 700, 32 * u, P.ink, true, 1, 1);
-      y += 30 * u; put(sb.dataset.title, 700, 60 * u, P.ink, true, 1.02, 4);
-      y += 8 * u; put(sb.dataset.sub, 400, 26 * u, P.ink2, false, 1.35, 4);
+      y += 30 * u; put(ds(sb, "title"), 700, 60 * u, P.ink, true, 1.02, 4);
+      y += 8 * u; put(ds(sb, "sub"), 400, 26 * u, P.ink2, false, 1.35, 4);
       var link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
       while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }
       y += 10 * u; put(link, 600, as, P.ink, false, 1.3, 1);  // the address sits right under the title, sized to fit
-      var credit = "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base." + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart: IndiaInCharts, CC BY 4.0";
+      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiaInCharts,\u00A0CC\u00A0BY\u00A04.0";
       font(ctx, 400, 21 * u); var fl = wrap(ctx, credit, colW), lh = 21 * u * 1.4, fy = H - foot - (fl.length - 1) * lh;
       ctx.fillStyle = P.muted; fl.forEach(function (l, i) { ctx.fillText(l, pad, fy + i * lh); });
       ctx.fillStyle = P.line; ctx.fillRect(pad, fy - 21 * u - 18 * u, colW, 2 * u);
       var box = land ? { x: pad + colW + 56 * u, y: pad, w: W - pad * 2 - colW - 56 * u, h: H - pad * 2 }
                      : { x: pad, y: y + 44 * u, w: W - pad * 2, h: fy - 21 * u - 18 * u - 40 * u - (y + 44 * u), tall: tall };
-      if (fig === "table") return drawTable(ctx, P, box, u);
-      if (fig === "rank") return drawBars(ctx, P, box, u);
-      if (fig === "map" && document.querySelector(".mlegend")) { var lgh = drawLegend(ctx, P, box, u) + 18 * u; box.y += lgh; box.h -= lgh; }
+      if (fig === "table") return drawTable(ctx, P, box, u, shot);
+      if (fig === "rank") return drawBars(ctx, P, box, u, shot);
+      if (fig === "map" && inShot(shot, ".mlegend")) { var lgh = drawLegend(ctx, P, box, u, shot) + 18 * u; box.y += lgh; box.h -= lgh; }
       return drawSvg(ctx, pick(shot, box), box, css, fig === "map" || land || tall);
     }).then(function () { return new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(new Error("toBlob")); }, "image/png"); }); });
   };
   var make = function (sb, size) {
-    var k = sb.dataset.fig + "|" + size;
+    var k = cacheKey(sb, size);
     if (!made[k]) made[k] = drawImage(sb, size).then(function (b) { blobs[k] = b; return b; }, function (err) { delete made[k]; throw err; });
     return made[k];
   };
@@ -201,10 +214,10 @@
   var fname = function (sb, size) { return canon.replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "").replace(/\//g, "-") + "-" + sb.dataset.fig + "-" + size + ".png"; };
   var save = function (blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
   var shareFile = function (sb, size) {
-    var k = sb.dataset.fig + "|" + size;
+    var k = cacheKey(sb, size);
     var go = function (b) {
       var f = new File([b], fname(sb, size), { type: "image/png" });
-      navigator.share({ files: [f], title: sb.dataset.title, text: sb.dataset.title + " " + linkOf(sb) }).catch(function (err) {
+      navigator.share({ files: [f], title: ds(sb, "title"), text: ds(sb, "title") + " " + linkOf(sb) }).catch(function (err) {
         if (err && err.name === "NotAllowedError") toast("The picture is ready: tap the icon again to share it");
       });
     };
@@ -212,12 +225,14 @@
   };
   // ---- the menu: one per picture, filled for "download" or for the Instagram note ----
   var tpl = document.getElementById("share-tpl"), openBtn = null;
-  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts)
+  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts) or an in-content ad is below
     m.classList.remove("up");
     var anc = document.querySelector(".ad.anchor"), ah = anc && getComputedStyle(anc).display !== "none" ? anc.offsetHeight : 0;
-    var r = btn.getBoundingClientRect(), h = m.offsetHeight;
-    if (r.bottom + 6 + h > innerHeight - ah && r.top - 6 - h > 0) m.classList.add("up");
-    else if (r.bottom + 6 + h > innerHeight - ah) m.scrollIntoView({ block: "nearest" });
+    var r = btn.getBoundingClientRect(), h = m.offsetHeight, d = r.bottom + 6, u = r.top - 6 - h;
+    var ad = function (a, z) { return [].some.call(document.querySelectorAll(".ad.in"), function (x) { var q = x.getBoundingClientRect(); return q.top < z && q.bottom > a; }); };
+    var hide = ad(d, d + h);
+    if ((d + h > innerHeight - ah || hide) && !ad(u, u + h) && (u > 0 || hide)) { m.classList.add("up"); if (u < 0) scrollBy(0, u - 8); }
+    else if (d + h > innerHeight - ah) m.scrollIntoView({ block: "nearest" });
   };
   var closeMenu = function (refocus) {
     if (!openBtn) return;
@@ -261,7 +276,7 @@
     if (si) {
       var sb = si.closest(".sfoot"), net = si.dataset.net, was = openBtn;
       if ((net === "wa" || net === "ig") && phone && canFiles) { ev.preventDefault(); closeMenu(); shareFile(sb, net === "ig" ? "1080x1350" : "1200x675"); return; }
-      var enc = encodeURIComponent, lk = linkOf(sb), ti = sb.dataset.title;
+      var enc = encodeURIComponent, lk = linkOf(sb), ti = ds(sb, "title");
       var web = { wa: "https://wa.me/?text=" + enc(ti + " " + lk), li: "https://www.linkedin.com/sharing/share-offsite/?url=" + enc(lk),
                   x: "https://x.com/intent/post?text=" + enc(ti) + "&url=" + enc(lk) }[net];
       if (web) { closeMenu(); window.open(web, "_blank", "noopener"); return; }
