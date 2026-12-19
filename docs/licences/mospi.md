@@ -23,7 +23,7 @@
 
 ## Credit line (use everywhere)
 
-> Source: Ministry of Statistics and Programme Implementation (MoSPI), eSankhyiki — {Dataset name}, {indicator}, {reference period}, released {dd Mon yyyy}. {source URL}. Visualised by IndiaInCharts. Not endorsed by MoSPI.
+> Source: Ministry of Statistics and Programme Implementation (MoSPI), eSankhyiki — {Dataset name}, {indicator}, {reference period}, released {dd Mon yyyy}. {source URL}. Visualised by IndiCharts. Not endorsed by MoSPI.
 
 Never use the MoSPI logo, the State Emblem, or wording like "official" in our branding.
 
@@ -34,7 +34,7 @@ Never use the MoSPI logo, the State Emblem, or wording like "official" in our br
 
 > Dear Sir/Madam,
 >
-> I am building IndiaInCharts (indiaincharts.com), a free public website that presents published aggregate statistics from the eSankhyiki API as charts, tables and short factual summaries, so that citizens, students and journalists can find and understand them easily.
+> I am building IndiCharts (indicharts.com), a free public website that presents published aggregate statistics from the eSankhyiki API as charts, tables and short factual summaries, so that citizens, students and journalists can find and understand them easily.
 >
 > Every page will credit MoSPI and eSankhyiki with the dataset name, reference period, release date and a link to the original source, and will state that the site is not endorsed by MoSPI. We will use published aggregate data only (no unit-level data), will not resell data, and will not use the Ministry's name, logo or emblem in our branding. The site will be free to use and supported by display advertising.
 >
@@ -44,6 +44,6 @@ Never use the MoSPI logo, the State Emblem, or wording like "official" in our br
 >
 > Regards,
 > Prasenjit Sharma
-> IndiaInCharts
+> IndiCharts
 
 Record the reply (date, sender, text) in this file and save it under `evidence/`.

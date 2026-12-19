@@ -1,0 +1,5 @@
+Excerpt from the live labourbureau.gov.in site bundle (the site is a JavaScript app; its policy text ships in this file).
+File: index-wEk_DIGv.js, fetched 2026-12-15, SHA-256 e6f9e6d258229aa10dbbe6f08c79f4a95faa414dd905d25fc6bd384ebce2a9a4
+Full file kept off the public repo at data/raw/licence-evidence/2026-12-15/ (Labour Bureau's policy restricts reproduction).
+
+Copyright Policy: Contents of this website may not be reproduced partially or fully, without due permission from the Labour Bureau, Ministry of Labour and Employment. If referred to as a part of another website, the source must be appropriately acknowledged. The contents of this website cannot be used in any misleading or objectionable context.
