@@ -1,0 +1,7 @@
+/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/*.csv
+  X-Robots-Tag: noindex
+/*.json
+  X-Robots-Tag: noindex

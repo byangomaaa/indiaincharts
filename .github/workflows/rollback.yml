@@ -1,0 +1,32 @@
+name: rollback
+on:
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: "Worker to roll back to its previous version"
+        required: true
+        type: choice
+        options: [indicharts-staging, indicharts, indicharts-media]
+      reason:
+        description: "Why (kept in the Cloudflare deployment message)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  rollback:
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
+      - run: npm ci
+        working-directory: site
+      - name: Roll back
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER: ${{ inputs.worker }}
+          REASON: ${{ inputs.reason }}
+        run: npx wrangler rollback --name "$WORKER" --message "$REASON"

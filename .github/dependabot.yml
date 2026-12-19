@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /site
+    target-branch: staging
+    schedule: { interval: weekly }
+    groups: { site: { patterns: ["*"] } }
+  - package-ecosystem: uv
+    directory: /pipeline
+    target-branch: staging
+    schedule: { interval: weekly }
+    groups: { pipeline: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
