@@ -1,1 +1,1 @@
-ok
+ok name="indicharts-build" (media)

@@ -35,10 +35,16 @@ Steps the owner does by hand. Claude walks through each one in chat. Never paste
    - No IP filter, no expiry.
 
    Copy the token once. It is shown only one time.
-7. **GitHub secrets.** github.com/byangomaaa/indiaincharts → Settings → Secrets and variables → Actions → New repository secret:
+7. **GitHub secrets, in two environments, never at repo level.** Claude first creates the environments `staging` (usable only from the `staging` branch) and `production` (only from `main`). Then, in github.com/byangomaaa/indiaincharts → Settings → Environments, open each environment → Add environment secret, and add the same two secrets to both:
    - `CLOUDFLARE_API_TOKEN`: the token;
    - `CLOUDFLARE_ACCOUNT_ID`: Cloudflare → Account home → the Account ID.
+
+   With the secrets inside the environments, a workflow pushed to any other branch can't read them.
 8. **Workers subdomain.** Cloudflare → Workers & Pages → the right-hand panel shows the account's `*.workers.dev` subdomain. Tell Claude the part before `.workers.dev`. It isn't a secret.
+
+## Deploy order
+
+A production deploy sends the media host first, then the site. If the site deploy fails, media files are already live. That is harmless, because media names are versioned and nothing points to the new ones yet. Re-run the workflow.
 
 ## Rolling back a deploy
 

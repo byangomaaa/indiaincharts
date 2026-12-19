@@ -45,8 +45,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - name: Robot PRs may change data/ only
+        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: git diff --name-only "$BASE...$HEAD" | node infra/scripts/data_only.mjs "$BRANCH"
+        run: git diff --name-only --no-renames "$BASE...$HEAD" | node infra/scripts/data_only.mjs "$BRANCH"
