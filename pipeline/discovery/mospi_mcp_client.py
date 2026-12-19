@@ -1,6 +1,6 @@
 import json, sys, urllib.request
 URL="https://mcp.mospi.gov.in/"
-H={"Content-Type":"application/json","Accept":"application/json, text/event-stream","User-Agent":"IndiaInCharts-discovery/0.1"}
+H={"Content-Type":"application/json","Accept":"application/json, text/event-stream","User-Agent":"IndiCharts-discovery/0.1"}
 def rpc(method, params, i=[1]):
     i[0]+=1
     body=json.dumps({"jsonrpc":"2.0","id":i[0],"method":method,"params":params}).encode()

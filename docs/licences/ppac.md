@@ -22,4 +22,4 @@ Governed by Indian law; exclusive jurisdiction of Indian courts.
 
 ## Credit line
 
-> Source: Petroleum Planning & Analysis Cell (PPAC), Ministry of Petroleum & Natural Gas — {table name}, {period}, accessed {dd Mon yyyy}. {URL}. Visualised by IndiaInCharts. Not endorsed by PPAC.
+> Source: Petroleum Planning & Analysis Cell (PPAC), Ministry of Petroleum & Natural Gas — {table name}, {period}, accessed {dd Mon yyyy}. {URL}. Visualised by IndiCharts. Not endorsed by PPAC.

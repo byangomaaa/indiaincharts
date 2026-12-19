@@ -12,7 +12,7 @@ def source_line(publisher, dataset, edition, release):
 
 def csv_credit(sources, path):
     """Credit rows for the end of a CSV download (a CSV travels without its page). Each row is one quoted field."""
-    rows = [*sources, f"Compiled by IndiaInCharts, CC BY 4.0, https://indiaincharts.com{path}"]
+    rows = [*sources, f"Compiled by IndiCharts, CC BY 4.0, https://indicharts.com{path}"]
     return "".join('"' + r.replace('"', '""') + '"\n' for r in rows)
 
 
@@ -31,7 +31,7 @@ def method_html(rows):
 
 
 def citation(title, path, year, accessed, data_publisher):
-    return f"IndiaInCharts ({year}). {title}. https://indiaincharts.com{path} (accessed {accessed}). Data: {data_publisher}."
+    return f"IndiCharts ({year}). {title}. https://indicharts.com{path} (accessed {accessed}). Data: {data_publisher}."
 
 
 def banned_phrases(page_html):

@@ -106,7 +106,7 @@ def build(kind):
                 f"and the share of people in multidimensional poverty (NITI Aayog).")
     for x in ms:
         x["lead"] = x.get("lead", "max")
-    url = f"https://indiaincharts.com{path}"
+    url = f"https://indicharts.com{path}"
     updated = BUILT.strftime("%-d %B %Y")
     notes = [f"Ranks use {year}, the latest year with figures for every reporting state.",
              ("No figure is published for Nagaland, Ladakh, Lakshadweep, and Dadra & Nagar Haveli and Daman & Diu." if rich else
@@ -155,7 +155,7 @@ def build(kind):
                       title=map_title, sub=map_sub, source=src)
     map_caps = "".join(f'<p class="mcredit" data-m="{x["key"]}">Data: {e(x["year"])}. Source: {e(x["src"])}. Boundaries: Survey of India.</p>' for x in ms)
     bar_caps = ('<div class="capline">' + "".join(f'<p class="cap" data-m="{x["key"]}">Data: {e(x["year"])}. Source: {e(x["src"])}.</p>' for x in ms)
-                + '<span class="wm" aria-hidden="true">IndiaInCharts</span></div>')
+                + '<span class="wm" aria-hidden="true">IndiCharts</span></div>')
     hero_html = f'''  <div class="hero">
     <div class="htext">
       %%CRUMBS%%
@@ -269,7 +269,7 @@ def build(kind):
     <section aria-labelledby="h-method" id="method">
       <h2 id="h-method">Source and method</h2>
       {method_html(method)}
-      <p class="credit">{e(credit_line)} Chart: IndiaInCharts, CC BY 4.0.</p>
+      <p class="credit">{e(credit_line)} Chart: IndiCharts, CC BY 4.0.</p>
       <div class="cite"><p class="cl">Cite</p><p>{e(cite)}</p>
         <div><button type="button" class="tl" data-act="copy" data-text="{e(cite)}">Copy citation</button></div></div>
     </section>
@@ -286,11 +286,11 @@ def build(kind):
          "spatialCoverage": {"@type": "Place", "name": "India"}, "isAccessibleForFree": True,
          "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{url}data.csv"}},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indiaincharts.com/"},
-            {"@type": "ListItem", "position": 2, "name": "Economy", "item": "https://indiaincharts.com/economy/"},
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indicharts.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Economy", "item": "https://indicharts.com/economy/"},
             {"@type": "ListItem", "position": 3, "name": h1, "item": url}]}]}
     meta = dict(title=title, description=desc, path=path, og_title=title, og_description=desc,
-                og_image=f"https://media.indiaincharts.com{path}card-1200x675.png", og_alt=answer, jsonld=jsonld)
+                og_image=f"https://media.indicharts.com{path}card-1200x675.png", og_alt=answer, jsonld=jsonld)
     banner = (f"Prototype for review: ranking page ({kind}). MoSPI data fetched {FETCHED}. "
               + "All-India per capita figure not shown (not available through the MoSPI API). "
               "Assam and Haryana: figures from the RBI Handbook are not yet loaded in this prototype."

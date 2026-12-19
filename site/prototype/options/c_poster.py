@@ -109,7 +109,7 @@ def page():
 {proto_bar("C, Poster")}
 <div class="poster">
   <div class="pin">
-    <div class="ptop"><a class="brand" href="#">IndiaInCharts</a>
+    <div class="ptop"><a class="brand" href="#">IndiCharts</a>
       <nav aria-label="Topics"><a href="#" aria-current="page">Economy</a><a href="#">Jobs</a><a href="#">Prices</a><a href="#">Education</a><a href="#">Trade</a></nav></div>
     <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a> / <a href="#">Economy</a> / <a href="#">State GDP</a></nav>
     <div class="card">
@@ -121,7 +121,7 @@ def page():
       </div>
       {mini_bars()}
     </div>
-    <div class="pfoot"><span>Source: MoSPI, state accounts, 2011-12 base</span><span class="url">indiaincharts.com{URL_PATH}</span></div>
+    <div class="pfoot"><span>Source: MoSPI, state accounts, 2011-12 base</span><span class="url">indicharts.com{URL_PATH}</span></div>
     <div class="pbtns"><button class="btn" type="button">Download this card</button><button class="btn ghost" type="button">Share on LinkedIn</button><button class="btn ghost" type="button">Share on X</button></div>
   </div>
 </div>
@@ -193,7 +193,7 @@ def page():
   </section>
 </main>
 
-<footer><div><span>IndiaInCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
+<footer><div><span>IndiCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
 ''' + tail()
 
 

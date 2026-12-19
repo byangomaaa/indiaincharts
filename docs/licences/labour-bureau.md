@@ -93,7 +93,7 @@ Bases and dates for 1982 (Oct 1988) and 2001 (Jan 2006) come from the Economic S
   3. **WPI 1953-54 → today** via data.gov.in (GODL) and the MoSPI API. This gives the longest licensed history, but it is a *wholesale* index and must be labelled as such, never as "inflation" without qualification.
   4. **CPI-IW 1993-94 → 2025-26** from the RBI Handbook, Table 34, depends on the pending RBI terms check. Pre-1993 annual values (RBI Handbook old editions, Economic Survey appendices) are PDF-only and also need that check.
 - **On every chart:** draw a visible **join marker** at each series change (CPI-IW 1982→2001 at Jan 2006, 2001→2016 at Sep 2020; CPI 2012→2024 at Jan 2025; CPI-IW→CPI Combined wherever we splice; WPI 2011-12→2022-23). Never draw one unbroken line without the marker.
-- **On every page:** name each series, its **base year**, the **linking factor** used and its source document, and say that linked values are derived by us ("linked by IndiaInCharts using the official linking factor"). Splicing CPI-IW onto CPI Combined is **our** methodology, not an official series. Say so plainly and store it as a methodology note.
+- **On every page:** name each series, its **base year**, the **linking factor** used and its source document, and say that linked values are derived by us ("linked by IndiCharts using the official linking factor"). Splicing CPI-IW onto CPI Combined is **our** methodology, not an official series. Say so plainly and store it as a methodology note.
 - Store linking factors as data, with their source URL, not as constants in code. CPI-AL/RL factor direction (9.69 / 9.78) must be confirmed from the Labour Bureau base-revision note before use.
 - No Labour Bureau, Ministry or State Emblem logos. Add "Not endorsed by the Labour Bureau".
 - The hyperlinking clause ("prior permission … before hyperlinks are directed") is NIC boilerplate and is commonly ignored (inferred). Cover it in the same permission request.
@@ -105,21 +105,21 @@ Bases and dates for 1982 (Oct 1988) and 2001 (Jan 2006) come from the Economic S
 
 > Dear Sir/Madam,
 >
-> I run IndiaInCharts (indiaincharts.com), a free public website that presents published Indian government statistics as charts, tables and short factual summaries. We plan an inflation calculator ("value of ₹100 in a given year today") that uses the all-India Consumer Price Index for Industrial Workers (general index, annual and monthly averages, all base years) and CPI for Agricultural and Rural Labourers.
+> I run IndiCharts (indicharts.com), a free public website that presents published Indian government statistics as charts, tables and short factual summaries. We plan an inflation calculator ("value of ₹100 in a given year today") that uses the all-India Consumer Price Index for Industrial Workers (general index, annual and monthly averages, all base years) and CPI for Agricultural and Rural Labourers.
 >
 > We request permission to reproduce these published index numbers and the official linking factors, and to link to your website. Each page will credit "Labour Bureau, Ministry of Labour & Employment" with the series name, base year and a link to the source, will state that values on older bases are linked using the official linking factors, and will state that the site is not endorsed by the Labour Bureau. We will not use the Bureau's or Ministry's name, logo or emblem in our branding, and will reproduce figures accurately and in a neutral context. The site is free to use and supported by display advertising.
 >
 > Kindly confirm whether this use is permitted, and any conditions you would like us to follow.
 >
 > Regards,
-> {Owner name}, IndiaInCharts
+> {Owner name}, IndiCharts
 
 ## Credit line
 
-> Source: Labour Bureau, Ministry of Labour & Employment — Consumer Price Index for Industrial Workers (base 2016=100), accessed {dd Mon yyyy}. {URL}. Visualised by IndiaInCharts. Not endorsed by the Labour Bureau.
+> Source: Labour Bureau, Ministry of Labour & Employment — Consumer Price Index for Industrial Workers (base 2016=100), accessed {dd Mon yyyy}. {URL}. Visualised by IndiCharts. Not endorsed by the Labour Bureau.
 
 Linked series (add to the credit line):
 
-> Earlier years converted to base 2016=100 using the Labour Bureau's linking factors (2.88 for 2001=100; 4.63 for 1982=100; 4.93 for 1960=100). Linking by IndiaInCharts.
+> Earlier years converted to base 2016=100 using the Labour Bureau's linking factors (2.88 for 2001=100; 4.63 for 1982=100; 4.93 for 1960=100). Linking by IndiCharts.
 
 Use only after permission is granted. Until then, credit whichever route supplies the data (MoSPI, data.gov.in/GODL, or RBI), naming the Labour Bureau as the original compiler.

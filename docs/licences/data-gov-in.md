@@ -26,7 +26,7 @@
 
 Our form:
 
-> Source: {Provider}, {year}, {dataset}, Open Government Data Platform India, {dd/mm}, {dataset URL}. Published under Government Open Data License – India: https://data.gov.in/government-open-data-license-india. Visualised by IndiaInCharts. Not endorsed by {Provider}.
+> Source: {Provider}, {year}, {dataset}, Open Government Data Platform India, {dd/mm}, {dataset URL}. Published under Government Open Data License – India: https://data.gov.in/government-open-data-license-india. Visualised by IndiCharts. Not endorsed by {Provider}.
 
 ## Notes
 

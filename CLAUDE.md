@@ -1,4 +1,4 @@
-# CLAUDE.md — IndiaInCharts
+# CLAUDE.md — IndiCharts
 
 > Project brief and standing rules for Claude Code. Read this fully before any work.
 > Owner: Prasenjit Sharma (side project).
@@ -26,11 +26,11 @@
 
 **Decided 2026-12-15:** budget projections as a labelled, unranked card · RBI Handbook as second source for Assam/Haryana · CPI-IW licence check · not saving the mandi feed yet (see `docs/decisions.md`). **Licence checks done 2026-12-16:** RBI usable with conditions; state budget figures and CPI-IW usable with credit, no permission emails (owner decision 2026-12-16, extending the 2026-10-07 rule). **RBI Handbook 2025-26 received 2026-12-16** (`pipeline/manual/rbi/`, PDF git-ignored): Assam and Haryana GSDP run 2011-12 to 2024-25 (no 2025-26). Shared values match MoSPI exactly (435/435). Kerala was renamed "Keralam" on 25 Aug 2026, so the geography aliases need it.
 
-**Waiting on the owner:** Google India check: Cluster 1 done (8 queries); still open are "inflation calculator rupee" and the mandi queries 9–15 · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · merge PR #1 · download the NITI Aayog MPI report · confirm domain + Cloudflare account (project account) with two-factor login.
+**Waiting on the owner:** Google India check: Cluster 1 done (8 queries); still open are "inflation calculator rupee" and the mandi queries 9–15 · decide on the daily mandi pipeline · confirm the round-2 export location (probably All locations) · approve the licence checks for Census 2011 + projections, SRS and RBI state finances (LGD is covered: GODL via data.gov.in) · merge PR #1 · download the NITI Aayog MPI report · two-factor login on Cloudflare and GitHub · confirm the brand name for the new domain. **Domain bought 2026-12-19: indicharts.com** on Cloudflare Registrar (project account); .com only, no .in (`docs/decisions.md`).
 
 **Design chosen (2026-12-16):** Atlas (option A) as house style + Poster card (option C) as the share image (`site/prototype/options/`). Real India map done: Survey of India state boundaries via a mirror copy (the SoI portal download failed), approved by the owner for the live site on 2026-12-16 (`docs/licences/india-boundaries.md`). Palette chosen 2026-12-17: "Ink and one red" (red only for the page's own state); critique fixes, a share control on every picture and a trial ad plan (3 in-content + desktop sidebar) are on the prototype for the owner's review. Share images decided 2026-12-17: hybrid (one 1200×675 card per page built; other sizes drawn in the browser), platform logos on every picture; ads now show at first sight (phone anchor ad, desktop sidebar from the top). Critique fix pass done 2026-12-17: a share strip under every picture (4 logos + download menu), one ₹ figure per shared image, link previews option C (map/ranking → ranking page), findings as headlines, cite box, self-hosted font; the review artifact now shows only the Atlas page. Waiting for owner review.
 
-**Next up:** owner reviews the four prototype pages and the AdSense set-up (`docs/decisions.md`, 2026-12-18) → commit → close Phase 0 → Phase 1 (environments, CI, pipeline for NAS state data, Astro skeleton).
+**Next up:** first release = 35 pages from the four approved designs + site pages + AdSense set-up (owner, 2026-12-19) → Phase 1 spec and plan scoped to that release (environments, CI, pipeline for MoSPI/RBI/NITI/CPI, Astro templates) → owner approval → build. Brand renamed IndiCharts; domain indicharts.com (`docs/decisions.md`, 2026-12-19).
 
 **Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API back up since 2026-12-14 (catalogue snapshot + live series in `docs/data-inventory.md` B7); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
 
@@ -40,7 +40,7 @@
 
 ## 1. What we are building
 
-**IndiaInCharts** (indiaincharts.com / .in) is a free, fast, static website that turns published Indian government statistics into clear, shareable answers — one page per search question.
+**IndiCharts** (indicharts.com; renamed from IndiCharts on 2026-12-19, see `docs/decisions.md`) is a free, fast, static website that turns published Indian government statistics into clear, shareable answers — one page per search question.
 
 Think *Visual Capitalist × Worldometer × Our World in Data*, focused on India, down to state and district level.
 
@@ -96,7 +96,7 @@ The ingestion method never changes the licence: scraped or uploaded data needs t
 **Rules**
 - Use **published aggregate data only**. Never microdata.
 - Every page, infographic, chart embed and CSV download carries a credit line, e.g.
-  `Source: MoSPI (eSankhyiki) — Periodic Labour Force Survey, released 15 Sep 2026. Visualised by IndiaInCharts.`
+  `Source: MoSPI (eSankhyiki) — Periodic Labour Force Survey, released 15 Sep 2026. Visualised by IndiCharts.`
 - Never use government emblems, ministry logos, or wording like "official", "Govt of India" in our branding.
 - Add a new source only after a **licence check**, recorded in `docs/licences/<source>.md` (URL of terms, date checked, screenshot path, summary).
 - Keep raw snapshots of everything we fetch — sources can change or disappear.
@@ -120,7 +120,7 @@ Use it for **discovery only**. The production pipeline calls `api.mospi.gov.in` 
 - **Site:** Astro (static output, zero JS by default; small interactive "islands" only where needed). TypeScript.
 - **Data pipeline:** Python with Polars/DuckDB, run on **GitHub Actions** schedules. No always-on server.
 - **Storage (decided 2026-12-17):** start **without R2**. Processed data as compressed CSV/Parquet in the repo; raw snapshots on dated GitHub Releases. Move media to R2 at ~15,000 files (see Hosting).
-- **Hosting:** Cloudflare Pages for HTML (one project: production + staging branch). Infographic PNGs, CSVs and chart-data JSON live at **`media.indiaincharts.com`** from day one, under versioned, immutable file names, served by a second free Pages project. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
+- **Hosting:** Cloudflare Pages for HTML (one project: production + staging branch). Infographic PNGs, CSVs and chart-data JSON live at **`media.indicharts.com`** from day one, under versioned, immutable file names, served by a second free Pages project. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
 - **Preview URLs:** `*.pages.dev` hosts are 301-redirected (production) or behind Cloudflare Access (previews), and send `noindex`; CI checks this.
 - **Charts:** rendered to SVG at build time (fast, crawlable, no layout shift); hydrate only the interactive ones.
 - **Infographics:** one 1200×675 share card per page generated at build time (HTML/SVG template → PNG) on the media host; other sizes drawn in the visitor's browser.
@@ -203,7 +203,7 @@ Mandatory: 1, 3, 4, 5, 6, 7. Ad slots: after 3 and after 6, with fixed reserved 
 ## 7. Infographic and visual standards
 
 - **Two sizes per page:** 1080×1350 (LinkedIn/Instagram portrait) and 1200×675 (X / link preview; also used as OG image).
-- Every infographic shows: headline answer, the key number(s), one simple visual, data period, **source credit**, **indiaincharts.com/page-url**, brand mark.
+- Every infographic shows: headline answer, the key number(s), one simple visual, data period, **source credit**, **indicharts.com/page-url**, brand mark.
 - Readable at phone size: large numbers, max ~25 words of text, high contrast, colour-blind-safe palette.
 - Consistent design system (colours, type, spacing tokens) documented in `docs/design-system.md`. Use the UI/UX skills for review passes.
 - Descriptive alt text and file names (help Google Images ranking).
@@ -267,7 +267,7 @@ Pages are unlimited in principle; this workflow only decides **order**.
 | | Development | Staging | Production |
 |---|---|---|---|
 | Git branch | `feature/*` (short-lived) | `staging` | `main` |
-| URL | local + Cloudflare per-branch preview URLs | `staging.indiaincharts.com` | `indiaincharts.com` (+ `.in` redirect) |
+| URL | local + Cloudflare per-branch preview URLs | `staging.indicharts.com` | `indicharts.com` |
 | Data store | dev bucket/folder (sample data, disposable) | staging bucket (full real data) | production bucket |
 | Search engines / AI crawlers | blocked | **blocked**: Cloudflare Access (password) + `noindex` header + disallow-all robots.txt | allowed |
 | Ads, analytics | off | off | on |
@@ -294,9 +294,9 @@ Pages are unlimited in principle; this workflow only decides **order**.
 
 **Accounts and continuity**
 - Two-factor authentication on GitHub, Cloudflare, domain registrar and Google (Search Console/AdSense). Remind the owner if not confirmed.
-- Domain: auto-renew on, registrar lock on; `.in` and `.com` both held.
+- Domain: auto-renew on, registrar lock on; `indicharts.com` held at Cloudflare Registrar (bought 2026-12-19); no `.in` for now.
 - Monthly off-platform backup of the repo and data snapshots (outside Cloudflare/GitHub). Document the restore steps in `docs/runbook.md`.
-- Before heavy brand investment, the owner checks the Indian trademark registry for "IndiaInCharts" and considers filing.
+- Before heavy brand investment, the owner checks the Indian trademark registry for "IndiCharts" and considers filing.
 
 **Statistical honesty**
 - Survey-based estimates (NFHS, NSS, PLFS) at state/district level: show sample size, standard error or reliability notes where the source provides them.

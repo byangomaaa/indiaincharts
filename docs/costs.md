@@ -9,8 +9,8 @@ Limits last checked: **2026-10-07** (re-check quarterly; providers change them).
 
 | Item | Cost | Notes |
 |---|---|---|
-| `indiaincharts.com` | ~₹900–1,200/yr (estimate) | Cloudflare Registrar sells .com at cost |
-| `indiaincharts.in` | ~₹600–1,000/yr (estimate) | Cloudflare Registrar may not support .in; use another registrar, point DNS to Cloudflare |
+| `indicharts.com` | $11.17/yr (Cloudflare Registrar, at cost; bought 2026-12-19, renews 19 Dec) | Auto-renew on |
+| `indicharts.in` | not bought | Optional later: ~₹599 first year, ₹899 after (GoDaddy, 2026-12-19) |
 
 ## Free tiers in use
 

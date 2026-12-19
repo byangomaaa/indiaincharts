@@ -14,7 +14,7 @@ import urllib.request
 
 API = ("https://api.mospi.gov.in/api/cpi/getCPIIndex?base_year=2012&series=Current"
        "&year={year}&state_code=99&sector_code=3&group_code=0&limit=50&Format=JSON")
-UA = "IndiaInCharts-prototype"
+UA = "IndiCharts-prototype"
 YEARS = range(2013, 2027)
 MONTHS = {m: i for i, m in enumerate(
     ["January", "February", "March", "April", "May", "June", "July",

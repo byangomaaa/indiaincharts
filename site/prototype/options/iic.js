@@ -196,13 +196,13 @@
       var colW = land ? Math.round(W * 0.34) : W - 2 * pad, y = tall ? 220 * u : pad, foot = tall ? 250 * u : pad;
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
       var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW, true).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
-      put("IndiaInCharts", 700, 32 * u, P.ink, true, 1, 1);
+      put("IndiCharts", 700, 32 * u, P.ink, true, 1, 1);
       y += 30 * u; put(ds(sb, "title"), 700, 60 * u, P.ink, true, 1.02, 4);
       y += 8 * u; put(ds(sb, "sub"), 400, 26 * u, P.ink2, false, 1.35, 4);
       var link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
       while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }
       y += 10 * u; put(link, 600, as, P.ink, false, 1.3, 1);  // the address sits right under the title, sized to fit
-      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiaInCharts,\u00A0CC\u00A0BY\u00A04.0";
+      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiCharts,\u00A0CC\u00A0BY\u00A04.0";
       font(ctx, 400, 21 * u); var fl = wrap(ctx, credit, colW), lh = 21 * u * 1.4, fy = H - foot - (fl.length - 1) * lh;
       ctx.fillStyle = P.muted; fl.forEach(function (l, i) { ctx.fillText(l, pad, fy + i * lh); });
       ctx.fillStyle = P.line; ctx.fillRect(pad, fy - 21 * u - 18 * u, colW, 2 * u);

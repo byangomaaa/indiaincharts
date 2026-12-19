@@ -64,7 +64,7 @@ From https://rbi.org.in/Scripts/Disclaimer.aspx, checked 2026-12-15:
 
 - ✅ **Allowed:** reproducing the RBI table values in our tables, charts and CSVs, with the RBI acknowledged as the source. The terms neither permit nor forbid commercial use. As with PPAC, we read "no restriction" as permitted (inferred). **The owner should confirm this reading.**
 - ⚠ **"Accurately and without modification"** is a condition of the licence. Values must match the RBI table exactly, with the same units, years and base, and no rounding that changes them.
-  - Ranks, growth rates, "% of national average" and similar figures are **our own derived analysis**. Label them as computed by IndiaInCharts, never as RBI figures.
+  - Ranks, growth rates, "% of national average" and similar figures are **our own derived analysis**. Label them as computed by IndiCharts, never as RBI figures.
   - The number-match test covers this.
 - ⚠ **Mostly third-party data:** the state-accounts series are NSO/MoSPI figures ("Source : National Statistics Office (NSO)"). Credit NSO/MoSPI as the original producer and the RBI as the publication we took them from.
   - MoSPI reuse is already covered by the owner decision of 2026-10-07 (`mospi.md`).
@@ -97,13 +97,13 @@ From https://rbi.org.in/Scripts/Disclaimer.aspx, checked 2026-12-15:
 ## Credit line
 
 Handbook of Statistics on Indian States (state accounts):
-> Source: National Statistics Office (MoSPI), as published in Reserve Bank of India — Handbook of Statistics on Indian States {edition}, Table {n}, accessed {dd Mon yyyy}. {URL as plain text}. Visualised by IndiaInCharts. Not endorsed by the RBI.
+> Source: National Statistics Office (MoSPI), as published in Reserve Bank of India — Handbook of Statistics on Indian States {edition}, Table {n}, accessed {dd Mon yyyy}. {URL as plain text}. Visualised by IndiCharts. Not endorsed by the RBI.
 
 Handbook of Statistics on the Indian Economy (fallback):
-> Source: National Statistics Office (MoSPI), as published in Reserve Bank of India — Handbook of Statistics on the Indian Economy {edition}, Table {n} (dated {dd Mon yyyy}), accessed {dd Mon yyyy}. {URL as plain text}. Visualised by IndiaInCharts. Not endorsed by the RBI.
+> Source: National Statistics Office (MoSPI), as published in Reserve Bank of India — Handbook of Statistics on the Indian Economy {edition}, Table {n} (dated {dd Mon yyyy}), accessed {dd Mon yyyy}. {URL as plain text}. Visualised by IndiCharts. Not endorsed by the RBI.
 
 Add for Assam/Haryana rows:
 > MoSPI data as on 01 Aug 2025 (not in MoSPI's 15 Apr 2026 release), per RBI note.
 
 State Finances:
-> Source: Reserve Bank of India — State Finances: A Study of Budgets of {year}, Statement {n}, accessed {dd Mon yyyy}. {URL as plain text}. RE = revised estimates, BE = budget estimates. Visualised by IndiaInCharts. Not endorsed by the RBI.
+> Source: Reserve Bank of India — State Finances: A Study of Budgets of {year}, Statement {n}, accessed {dd Mon yyyy}. {URL as plain text}. RE = revised estimates, BE = budget estimates. Visualised by IndiCharts. Not endorsed by the RBI.

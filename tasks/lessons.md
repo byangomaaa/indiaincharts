@@ -63,3 +63,7 @@
 - **Rule:** a caption under a chart carries only the data period ("Data: 2025-26") and the short source ("Source: MoSPI"; map: "Boundaries: Survey of India"). The full citation, the update date, the next update and the licence go once, in the page's source-and-method block, and in the share image's credit line.
 - **Rule:** the brand sits inside every chart and map (in free space), not only in the share images, so a screenshot or a crop still carries it.
 - **Rule:** no horizontal scrolling for tables of up to ~6 columns on phones; merge the rank into the value cell before allowing a scroller.
+
+## 2026-12-19 — Check the domain before the brand goes on anything
+
+The working name "IndiaInCharts" was on every prototype page and share image, but indiaincharts.com was already taken and indiaincharts.in is blocked by the .in registry. Rule: before a name appears in designs, check with an RDAP/WHOIS lookup that the .com (and any planned country domain) is free, and record the result in `docs/decisions.md`.

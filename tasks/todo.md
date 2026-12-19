@@ -2,7 +2,7 @@
 
 ## Owner review of the four pages: fix plan (2026-12-18, approved, done)
 - [x] Short captions on all four pages: chart and map captions keep only "Data: {period}" and "Source: {short name}" (map adds "Boundaries: Survey of India"); full citation, updated date, next update and licence move to the source-and-method block (once per page)
-- [x] Brand inside every chart: "IndiaInCharts" in small muted type in free space inside the map, trend, bars and calculator chart SVGs, so screenshots and crops keep it
+- [x] Brand inside every chart: "IndiCharts" in small muted type in free space inside the map, trend, bars and calculator chart SVGs, so screenshots and crops keep it
 - [x] Ranking tables without horizontal scroll: rank shown inside the value cell (e.g. "46.22 · 1"), so the table has 3 columns at 360 px
 - [x] Calculator both ways: From and To accept any two dates; when To is earlier, the result is the value in the earlier year's prices ("₹100 in Dec 2025 = ₹55.57 in 2013"); same-date still an error; Python and JS parity tests updated
 - [x] Checks: unit tests, number-match, browser checks (no table overflow at 360/390), look at every share image; GDP page stays under 100 KB
@@ -33,7 +33,7 @@ Goal: about 69 pages live on staging, every one passing the quality gate, then p
 - [ ] Review the four prototype pages in the artifact (GDP of Maharashtra, richest state, poorest state, inflation calculator)
 - [ ] Decide the ad set-up for Phase 1 (`docs/decisions.md`, 2026-12-18): fixed-size in-content units; anchor via Auto ads overlay only; sidebar non-sticky or Google side rail; in-content slots on ranking (2) and calculator (1) pages
 - [ ] Approve committing the wave 1 page-design work
-- [x] Storage: start without R2; media on `media.indiaincharts.com` (second Pages project) from day one; R2 later by re-pointing that hostname (owner, 2026-12-17)
+- [x] Storage: start without R2; media on `media.indicharts.com` (second Pages project) from day one; R2 later by re-pointing that hostname (owner, 2026-12-17)
 - [ ] Download the NITI Aayog MPI report into `pipeline/manual/niti/` and paste the site's copyright text (the site blocks automated access)
 - [ ] Confirm the domain is registered and the Cloudflare account exists, with two-factor authentication on GitHub, Cloudflare and the registrar
 

@@ -27,7 +27,7 @@ with sync_playwright() as p:
                      const vis = Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0)); return [a.className, b.height ? Math.round(100 * vis / b.height) : 0]; }).filter(x => x[1] > 0)"""),
                  "page_height": pg.evaluate("document.documentElement.scrollHeight")}
             if th == "light":
-                r["strips"] = pg.evaluate("""() => [...document.querySelectorAll('.sfoot')].map(s => { const b = s.getBoundingClientRect(); return [s.dataset.fig, s.querySelectorAll('.si').length, Math.round(b.left) >= 0 && Math.round(b.right) <= innerWidth, s.dataset.link.replace('https://indiaincharts.com', '')]; })""")
+                r["strips"] = pg.evaluate("""() => [...document.querySelectorAll('.sfoot')].map(s => { const b = s.getBoundingClientRect(); return [s.dataset.fig, s.querySelectorAll('.si').length, Math.round(b.left) >= 0 && Math.round(b.right) <= innerWidth, s.dataset.link.replace('https://indicharts.com', '')]; })""")
                 r["targets_min"] = pg.evaluate("Math.min(...[...document.querySelectorAll('.si,.tl')].filter(e => e.offsetParent).map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)))")
                 sel = ".chartbox.m .hit" if name == "phone" else ".chartbox.d .hit"
                 if pg.locator(sel).count() > 5:

@@ -51,8 +51,8 @@ None of the wording says "commercial" or "non-commercial". Every version require
 - ❌ **No state emblems, logos or seals** on cards, infographics or OG images. No wording that implies endorsement ("official", "Government of X data partner").
 - Framing: Karnataka, Rajasthan and Gujarat say pages must not be loaded in frames on other sites. We link to PDFs, never iframe them.
 
-**Permission email (draft for the owner):** "IndiaInCharts (indiaincharts.com) is a free, ad-supported statistics website. We would like to show the GSDP projection for 2026-27 stated in [document], as a single figure with the credit 'Source: Government of [State], Finance Department — Budget 2026-27, [document]' and a link to your PDF. The figure would be reproduced exactly, clearly labelled as a budget estimate, and shown without any government logo or suggestion of endorsement. May we have your permission under your website's copyright policy?"
+**Permission email (draft for the owner):** "IndiCharts (indicharts.com) is a free, ad-supported statistics website. We would like to show the GSDP projection for 2026-27 stated in [document], as a single figure with the credit 'Source: Government of [State], Finance Department — Budget 2026-27, [document]' and a link to your PDF. The figure would be reproduced exactly, clearly labelled as a budget estimate, and shown without any government logo or suggestion of endorsement. May we have your permission under your website's copyright policy?"
 
 ## Credit line
 
-> Source: Government of {State}, Finance Department — Budget {yyyy-yy}, {document, e.g. "Medium Term Fiscal Policy Statement"}, p.{n}, accessed {dd Mon yyyy}. {URL}. Budget estimate, not a statistical estimate. Visualised by IndiaInCharts. Not endorsed by the Government of {State}.
+> Source: Government of {State}, Finance Department — Budget {yyyy-yy}, {document, e.g. "Medium Term Fiscal Policy Statement"}, p.{n}, accessed {dd Mon yyyy}. {URL}. Budget estimate, not a statistical estimate. Visualised by IndiCharts. Not endorsed by the Government of {State}.

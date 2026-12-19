@@ -289,3 +289,17 @@ Wave 2 (unemployment rate by state from PLFS, about 36 pages, and 32 "{state} ec
    - desktop sidebar: a 300×600 fixed-size unit that scrolls with the page. The prototype's sticky sidebar is removed, because a publisher's own sticky ad is not documented by AdSense. Google's side rail can be trialled later as a documented alternative.
 
 **Reason:** owner, 2026-12-18: "It should be as per google standard documentation otherwise we may face problem during implementation." Supersedes the sticky-sidebar and "no Auto ads at launch" parts of the 2026-12-17 ad entries.
+
+## 2026-12-19 — Domain: indicharts.com only (owner decision)
+
+**Decision:** The site's domain is **indicharts.com**, registered by the owner on Cloudflare Registrar on 19 Dec 2026 (project account; expires 19 Dec 2027; auto-renew on; transfer lock on; Cloudflare nameservers). One domain only: no .in for now. Buy indicharts.in later (about ₹599 first year, ₹899 after, GoDaddy) if the brand starts to draw traffic and the name is still free.
+
+**Reason:** indiaincharts.com is held by someone else (Namecheap, registered 2025-01-08). indiaincharts.in cannot be registered: the .in registry answers "Restricted by Registry Policy", as it did for other names containing "india" that were tested. indicharts was the only close name free in both .com and .in. One domain keeps registrar, DNS, hosting and renewals in one Cloudflare account at cost price. A domain name gives little or no ranking benefit, so the .in would only have protected the name.
+
+**Brand:** renamed to **IndiCharts** to match the domain (owner, 2026-12-19). Living files (CLAUDE.md, design system, costs, licence notes, pipeline user agents, prototype code and pages) now say IndiCharts and indicharts.com. Dated records (earlier entries in this file, competition notes, keyword files, past plans and specs, lessons) keep the old name as written. The GitHub repository keeps its name.
+
+## 2026-12-19 — First release: the 35 pages with approved designs (owner decision)
+
+**Decision:** The first public release has the 35 content pages built from the four approved designs: 32 "GDP of {state}" pages (30 states/UTs from MoSPI, Assam and Haryana from the RBI Handbook), "Richest state in India", "Poorest state in India", and the inflation calculator. The required site pages go with it (home, About, Contact, Privacy, Terms, Methodology, Corrections), plus AdSense set-up (ads.txt, a privacy policy that covers Google's ad cookies, and Google's consent message for EEA/UK/Swiss visitors). The remaining wave 1 pages (32 per capita income pages, two state-wise ranking tables) come after, before wave 2.
+
+**Reason:** owner, 2026-12-19: "release 35 pages first". Only designs the owner has reviewed go live; ads earn from day one of approval.

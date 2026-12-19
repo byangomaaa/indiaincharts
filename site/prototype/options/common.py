@@ -222,7 +222,7 @@ def india_map(marker_below_px2=60, mine_word="outlined"):
                                 STATE if mine_word != "outlined" else None)  # shown in red: the label is on the red fill
     return (f'<svg viewBox="0 0 {W} {H}" class="indiamap" data-lf="{ML.SIZES}" role="img" aria-label="Map of India by state and UT, shaded by GSDP in '
             f'{rank_year}, darker is larger. {e(STATE)} is {mine_word}. Hatched: no figure in the MoSPI state series.">'
-            + hatch + "".join(shapes) + mine + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
+            + hatch + "".join(shapes) + mine + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiCharts</text></svg>')
 
 
 def map_legend():
@@ -285,7 +285,7 @@ def measure_map(measures, aria, marker_below_px2=60):
     labels = "".join(ML.label_markup(sh, m["key"], {s: ML.fmt_label(m["key"], v) for s, v in m["values"].items()},
                                      bins[m["key"]], lead_of[m["key"]], f' data-m="{m["key"]}"')[0] for m in measures)
     return (f'<svg viewBox="0 0 {W} {H}" class="indiamap mm" data-lf="{ML.SIZES}" role="img" aria-label="{e(aria)}">'
-            + _HATCH + "".join(shapes) + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiaInCharts</text></svg>')
+            + _HATCH + "".join(shapes) + "".join(marks) + labels + f'<text class="wm" x="0" y="{H - 6}">IndiCharts</text></svg>')
 
 
 def measure_css(measures):
@@ -335,7 +335,7 @@ def rank_bars(m, top=10, mark=None, all_rows=False):
     return f'<ol class="hbars" data-m="{m["key"]}" aria-label="{e(m["label"])} by state and UT, {e(m["year"])}">{li}</ol>'
 
 
-MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiaInCharts."
+MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiCharts."
 
 
 def hero_map(mine_word="outlined"):
@@ -402,7 +402,7 @@ def line_chart(W=720, H=340, L=56, R=128, T=24, B=40, every=2, fs=13, idp="d"):
 <title id="tt-{idp}">{e(STATE)} GSDP, {first} to {latest}</title>
 <desc id="td-{idp}">Line chart in lakh crore rupees. At current prices GSDP rose from {lakh_crore(gsdp_cur[first])} to {facts["gsdp_latest_lc"]}; at 2011-12 prices from {lakh_crore(gsdp_con[first])} to {lakh_crore(gsdp_con[latest])}.</desc>
 {grid}<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>{xt}
-<text class="unit" x="{L}" y="{T - 8}">₹ lakh crore</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiaInCharts</text>
+<text class="unit" x="{L}" y="{T - 8}">₹ lakh crore</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiCharts</text>
 <path class="ln s1" d="{path(cur)}"/><path class="ln s2" d="{path(con)}"/>
 <circle class="dot s1f" cx="{xe:.1f}" cy="{yv(cur[-1]):.1f}" r="4"/><circle class="dot s2f" cx="{xe:.1f}" cy="{yv(con[-1]):.1f}" r="4"/>
 {end_labels}{dip}
@@ -481,9 +481,9 @@ def infographic(c):
 <text x="66" y="446" font-size="26" font-weight="600" fill="{c["accent"]}" font-family="{c["body"]}">Real growth {facts["growth_real_latest"]}% in {latest}</text>
 <text x="680" y="272" font-size="20" fill="{c["muted"]}" font-family="{c["body"]}">Top 5 by GSDP, {rank_year}, ₹ lakh crore</text>
 {bars}
-<text x="64" y="612" font-size="18" fill="{c["muted"]}" font-family="{c["body"]}">Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base. Chart: IndiaInCharts, CC BY 4.0</text>
-<text x="64" y="644" font-size="20" font-weight="600" fill="{c["ink"]}" font-family="{c["body"]}">indiaincharts.com{URL_PATH}</text>
-<text x="1136" y="644" font-size="24" font-weight="700" fill="{c["accent"]}" text-anchor="end" font-family="{c["display"]}">IndiaInCharts</text>
+<text x="64" y="612" font-size="18" fill="{c["muted"]}" font-family="{c["body"]}">Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base. Chart: IndiCharts, CC BY 4.0</text>
+<text x="64" y="644" font-size="20" font-weight="600" fill="{c["ink"]}" font-family="{c["body"]}">indicharts.com{URL_PATH}</text>
+<text x="1136" y="644" font-size="24" font-weight="700" fill="{c["accent"]}" text-anchor="end" font-family="{c["display"]}">IndiCharts</text>
 </svg>'''
 
 
@@ -516,7 +516,7 @@ def poster_card(orient, c):
            t(m, T["title"][0], T["title"][1], f"GDP of {e(STATE)}, {latest}", c["on2"], 600),
            t(m - 6, T["num"][0], T["num"][1], f"₹{facts['gsdp_latest_lc']}", c["on"], 700, stretch="75%"),
            t(m, T["unit"][0], T["unit"][1], "lakh crore at current prices", c["on"]),
-           t(m, T["url"][0], T["url"][1], f"indiaincharts.com{URL_PATH}", c["on2"], 600)]
+           t(m, T["url"][0], T["url"][1], f"indicharts.com{URL_PATH}", c["on2"], 600)]
     y0, size, lh = T["claim"]
     line, y = "", y0
     for k, (txt, hi) in enumerate(claim):  # a highlighted phrase starts a line and carries on with the next part
@@ -537,7 +537,7 @@ def poster_card(orient, c):
                    + t(bx + w + 12, yy + bh / 2 + fs * .36, fs, ordinal(my_rank) if me else lakh_crore(v, 1), c["on" if me else "on2"], 700 if me else 400))
     fy, fs1, fs2 = T["foot"]
     src = "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base."
-    lic = "Chart: IndiaInCharts, CC BY 4.0"
+    lic = "Chart: IndiCharts, CC BY 4.0"
     if orient == "land":
         out.append(f'<line x1="{m}" x2="{W - m}" y1="{fy - fs2 - 14}" y2="{fy - fs2 - 14}" stroke="{c["bar"]}" stroke-width="1.5"/>')
         out.append(t(m, fy, fs1, f"{src} {lic}", c["on2"]))
@@ -545,7 +545,7 @@ def poster_card(orient, c):
         out.append(f'<line x1="{m}" x2="{W - m}" y1="{fy - 2 * fs1 - 34}" y2="{fy - 2 * fs1 - 34}" stroke="{c["bar"]}" stroke-width="1.5"/>')
         out.append(t(m, fy - fs1 - 10, fs1, src, c["on2"]))
         out.append(t(m, fy, fs1, lic, c["on2"]))
-    out.append(t(W - m, fy, fs2, "IndiaInCharts", c["on"], 700, "end", "75%"))
+    out.append(t(W - m, fy, fs2, "IndiCharts", c["on"], 700, "end", "75%"))
     label = (f"Share card: GDP of {e(STATE)} {latest}, ₹{facts['gsdp_latest_lc']} lakh crore at current prices. "
              + (f"India’s largest state economy, {facts['ratio_next']} times the size of {e(facts['runner_up'])} in {rank_year}." if my_rank == 1 else ""))
     return f'<svg viewBox="0 0 {W} {H}" class="card {orient}" role="img" aria-label="{label}" font-family="{f}">' + "".join(out) + "</svg>"
@@ -610,7 +610,7 @@ def share_bar(fig, what, title, sub, extras=(), credit="", link_path=None, sourc
     source: this picture's own source line for the downloaded image (data-source); empty means the page's default.
     link_path: where the link shares point (option C, 2026-12-17): the map and the ranking share the ranking page,
     whose own card is the right preview; everything else shares this page, opened at the picture."""
-    url = f"https://indiaincharts.com{link_path}" if link_path else f"https://indiaincharts.com{URL_PATH}#{fig}"
+    url = f"https://indicharts.com{link_path}" if link_path else f"https://indicharts.com{URL_PATH}#{fig}"
     acts = [f'<button type="button" class="tl" data-act="copy" aria-label="Copy link"><svg aria-hidden="true"><use href="#i-link"/></svg>'
             f'<span class="addr">{e(url[8:])}</span><span class="short">Copy link</span></button>']
     if "embed" in extras:
@@ -639,9 +639,9 @@ def share_template():
 
 def ad_slot(kind="in"):
     """Reserved ad space with a fixed height (no layout shift), labelled as AdSense requires. kind: 'in' (reading
-    column), 'side' (desktop sidebar, 300 x 600, sticky) or 'anchor' (phones: AdSense's overlay format at the
+    column), 'side' (desktop sidebar, 300 x 600, scrolls with the page) or 'anchor' (phones: AdSense's overlay format at the
     bottom of the screen, which the reader can close; it covers no content because the page leaves room for it)."""
-    box = {"in": "Ad slot: responsive, reserved 280 px", "side": "Ad slot: 300 × 600, stays on screen while scrolling",
+    box = {"in": "Ad slot: 336 × 280 (300 × 250 on phones), reserved 280 px", "side": "Ad slot: 300 × 600, scrolls with the page",
            "anchor": "Anchor ad (phones): AdSense overlay format, the reader can close it"}[kind]
     return f'<div class="ad {kind}"><span class="adl">Advertisement</span><div class="adbox" aria-hidden="true">{box}</div></div>'
 
@@ -893,13 +893,13 @@ COMMON_JS = r"""
       var colW = land ? Math.round(W * 0.34) : W - 2 * pad, y = tall ? 220 * u : pad, foot = tall ? 250 * u : pad;
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
       var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW, true).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
-      put("IndiaInCharts", 700, 32 * u, P.ink, true, 1, 1);
+      put("IndiCharts", 700, 32 * u, P.ink, true, 1, 1);
       y += 30 * u; put(ds(sb, "title"), 700, 60 * u, P.ink, true, 1.02, 4);
       y += 8 * u; put(ds(sb, "sub"), 400, 26 * u, P.ink2, false, 1.35, 4);
       var link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
       while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }
       y += 10 * u; put(link, 600, as, P.ink, false, 1.3, 1);  // the address sits right under the title, sized to fit
-      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiaInCharts,\u00A0CC\u00A0BY\u00A04.0";
+      var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiCharts,\u00A0CC\u00A0BY\u00A04.0";
       font(ctx, 400, 21 * u); var fl = wrap(ctx, credit, colW), lh = 21 * u * 1.4, fy = H - foot - (fl.length - 1) * lh;
       ctx.fillStyle = P.muted; fl.forEach(function (l, i) { ctx.fillText(l, pad, fy + i * lh); });
       ctx.fillStyle = P.line; ctx.fillRect(pad, fy - 21 * u - 18 * u, colW, 2 * u);
@@ -1063,8 +1063,8 @@ def head(title_suffix, fonts_href, css, theme_color, extra="", meta=None):
 <meta name="theme-color" content="{theme_color}">
 <title>{e(m["title"])}{title_suffix}</title>
 <meta name="description" content="{e(m["description"])}">
-<link rel="canonical" href="https://indiaincharts.com{m["path"]}">
-<meta property="og:type" content="website"><meta property="og:url" content="https://indiaincharts.com{m["path"]}">
+<link rel="canonical" href="https://indicharts.com{m["path"]}">
+<meta property="og:type" content="website"><meta property="og:url" content="https://indicharts.com{m["path"]}">
 <meta property="og:title" content="{e(m["og_title"])}">
 <meta property="og:description" content="{e(m["og_description"])}">
 <meta property="og:image" content="{m["og_image"]}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
@@ -1077,7 +1077,7 @@ def head(title_suffix, fonts_href, css, theme_color, extra="", meta=None):
 
 
 # Hybrid share images (decision 2026-12-17): the 1200 x 675 card is the one image made at build time, stored on R2.
-OG_IMAGE = f"https://media.indiaincharts.com{URL_PATH}card-1200x675.png"
+OG_IMAGE = f"https://media.indicharts.com{URL_PATH}card-1200x675.png"
 RANKING_PATH = "/economy/gsdp/ranking/"
 
 

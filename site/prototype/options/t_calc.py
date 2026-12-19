@@ -73,7 +73,7 @@ def value_chart(points, W, H, L, R, T, B, fs, idp):
             f'<title id="tt-{idp}">Value of ₹100 from {points[0][0]}, by year</title>'
             f'<desc id="td-{idp}">Line chart in rupees. ₹100 in {points[0][0]} equals ₹{inr(last)} in {points[-1][0]} prices.</desc>'
             f'{grid}<line class="axis" x1="{L}" x2="{W - R}" y1="{H - B}" y2="{H - B}"/>{xt}'
-            f'<text class="unit" x="{L}" y="{T - 8}">₹, annual average prices</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiaInCharts</text>'
+            f'<text class="unit" x="{L}" y="{T - 8}">₹, annual average prices</text><text class="wm" x="{L + 10}" y="{T + 18}">IndiCharts</text>'
             f'<path class="ln s1" d="{path}"/><circle class="dot s1f" cx="{xe:.1f}" cy="{yv(last):.1f}" r="4"/>'
             f'<text class="lbl" x="{xe + 10:.1f}" y="{yv(last) + 4:.1f}"><tspan class="lv">₹{inr(last, 0)}</tspan></text></svg>')
 
@@ -140,7 +140,7 @@ def build():
               ("Averages", "An annual figure is the average of the twelve monthly indices. A year with fewer than twelve months is not offered."),
               ("Updated", updated), ("Next update", "Each new month is added after MoSPI publishes it.")]
     cite = citation("Inflation calculator", PATH, BUILT.year, updated, "MoSPI")
-    credit_line = f"{src} Chart: IndiaInCharts, CC BY 4.0."
+    credit_line = f"{src} Chart: IndiCharts, CC BY 4.0."
 
     main_html = f'''    <section aria-labelledby="h-chart" id="chart">
       <h2 id="h-chart">Value of ₹100 from {first_year}, by year</h2>
@@ -169,18 +169,18 @@ def build():
     title = f"Inflation calculator (rupee): value of money from {first_year} to {lm}"
     desc = (f"Convert an amount in rupees between any two dates from {first_year} to {lm}, using the all-India Consumer Price Index "
             f"from MoSPI. ₹100 in {first_year} equals ₹{inr(r['value'])} in {lm}.")
-    url = f"https://indiaincharts.com{PATH}"
+    url = f"https://indicharts.com{PATH}"
     jsonld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Dataset", "name": title, "description": desc,
          "creator": {"@type": "Organization", "name": "Ministry of Statistics and Programme Implementation (MoSPI)"},
          "spatialCoverage": {"@type": "Place", "name": "India"}, "isAccessibleForFree": True,
          "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{url}data.csv"}},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indiaincharts.com/"},
-            {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://indiaincharts.com/tools/"},
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indicharts.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://indicharts.com/tools/"},
             {"@type": "ListItem", "position": 3, "name": "Inflation calculator", "item": url}]}]}
     meta = dict(title=title, description=desc, path=PATH, og_title=title, og_description=desc,
-                og_image=f"https://media.indiaincharts.com{PATH}card-1200x675.png", og_alt=ctitle, jsonld=jsonld)
+                og_image=f"https://media.indicharts.com{PATH}card-1200x675.png", og_alt=ctitle, jsonld=jsonld)
     banner = (f"Prototype for review: inflation calculator. MoSPI data fetched {fetched}. "
               f"Latest month is {lml}: the 2024=100 series is not served by the MoSPI API (to be solved in the data pipeline). "
               "Results before 2013 need the CPI-IW series (Labour Bureau), not yet loaded in this prototype. "

@@ -11,7 +11,7 @@
 **Checked 2026-10-07 (TradeStat):** robots.txt allows all crawling. The site's disclaimer says the data "do not have any legal sanctity and is for general refrence only" and points users to DGCI&S publications; it names DGCI&S, Kolkata as the data source. No reuse restriction appears on TradeStat itself (the copyright reservation noted earlier comes from DGCI&S publications/site). Evidence: `evidence/2026-10-07/tradestat-home-with-disclaimer.html`.
 
 **Credit line:**
-> Source: Directorate General of Commercial Intelligence and Statistics (DGCI&S), Kolkata, via TradeStat (Department of Commerce) — {report}, {period}, accessed {dd Mon yyyy}. Visualised by IndiaInCharts. Not endorsed by DGCI&S or the Department of Commerce.
+> Source: Directorate General of Commercial Intelligence and Statistics (DGCI&S), Kolkata, via TradeStat (Department of Commerce) — {report}, {period}, accessed {dd Mon yyyy}. Visualised by IndiCharts. Not endorsed by DGCI&S or the Department of Commerce.
 
 ⚠ **Data quality:** see `docs/data-inventory.md` §B2 (India→USA 2023-24 anomaly). Validate every trade series before publishing.
 
@@ -22,7 +22,7 @@
 
 > Dear Sir/Madam,
 >
-> I am building IndiaInCharts (indiaincharts.com), a free public website that presents published Indian statistics as charts, tables and short factual summaries for citizens, students and journalists.
+> I am building IndiCharts (indicharts.com), a free public website that presents published Indian statistics as charts, tables and short factual summaries for citizens, students and journalists.
 >
 > I would like to include India's foreign trade statistics as published on TradeStat (tradestat.commerce.gov.in) and the Trade Analytics portal: aggregate exports and imports by commodity (HS 2/4-digit), by country, and by state, as monthly and annual series.
 >
@@ -39,6 +39,6 @@
 >
 > Regards,
 > Prasenjit Sharma
-> IndiaInCharts
+> IndiCharts
 
 Record the reply (date, sender, text, any conditions) here and save it under `evidence/`.

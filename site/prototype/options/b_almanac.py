@@ -100,7 +100,7 @@ def page():
     return head("", FONTS, CSS, "#ffffff") + f'''
 <body>
 {proto_bar("B, Almanac")}
-<header class="site"><div class="hbar"><a class="brand" href="#">IndiaInCharts</a>
+<header class="site"><div class="hbar"><a class="brand" href="#">IndiCharts</a>
 <nav class="top" aria-label="Topics"><a href="#" aria-current="page">Economy</a><a href="#">Jobs</a><a href="#">Prices</a><a href="#">Education</a><a href="#">Trade</a></nav></div></header>
 
 <div class="layout">
@@ -178,7 +178,7 @@ def page():
   </article>
 </div>
 
-<footer><div class="hbar"><span>IndiaInCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
+<footer><div class="hbar"><span>IndiCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
 ''' + tail()
 
 

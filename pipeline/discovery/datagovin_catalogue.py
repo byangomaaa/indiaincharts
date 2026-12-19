@@ -23,7 +23,7 @@ EXCLUDE_PARLIAMENT = "--all" not in sys.argv
 KEY = os.environ["DATA_GOV_IN_API_KEY"]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "data", "raw", "data-gov-in", "catalogue", date.today().isoformat())
-UA = "IndiaInCharts-data-pipeline/0.1 (catalogue discovery)"
+UA = "IndiCharts-data-pipeline/0.1 (catalogue discovery)"
 LIMIT, PAUSE = 1000, 2.0
 
 

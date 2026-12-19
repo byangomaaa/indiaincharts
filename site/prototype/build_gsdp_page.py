@@ -112,9 +112,9 @@ def infographic():
 <text x="70" y="452" font-size="26" fill="#f2b544" font-weight="600" font-family="IBM Plex Sans, sans-serif">Real growth {facts["growth_real_latest"]}% in {latest}</text>
 <text x="660" y="280" font-size="20" fill="#b9c0e6" font-family="IBM Plex Sans, sans-serif">Top 5 by GSDP, {rank_year}</text>
 {bars}
-<text x="64" y="612" font-size="18" fill="#b9c0e6" font-family="IBM Plex Sans, sans-serif">Source: MoSPI (eSankhyiki), State GSDP, 2011-12 base · Visualised by IndiaInCharts · CC BY 4.0</text>
-<text x="64" y="644" font-size="20" font-weight="600" fill="#ffffff" font-family="IBM Plex Mono, monospace">indiaincharts.com{URL_PATH}</text>
-<text x="1136" y="644" font-size="22" font-weight="800" fill="#f2b544" text-anchor="end" font-family="Bricolage Grotesque, sans-serif">IndiaInCharts</text>
+<text x="64" y="612" font-size="18" fill="#b9c0e6" font-family="IBM Plex Sans, sans-serif">Source: MoSPI (eSankhyiki), State GSDP, 2011-12 base · Visualised by IndiCharts · CC BY 4.0</text>
+<text x="64" y="644" font-size="20" font-weight="600" fill="#ffffff" font-family="IBM Plex Mono, monospace">indicharts.com{URL_PATH}</text>
+<text x="1136" y="644" font-size="22" font-weight="800" fill="#f2b544" text-anchor="end" font-family="Bricolage Grotesque, sans-serif">IndiCharts</text>
 </svg>'''
 
 
@@ -129,7 +129,7 @@ table_rows = "".join(
 # ---------- page ----------
 page = f'''<title>GDP of {e(STATE)}</title>
 <meta name="description" content="{e(STATE)} GDP (GSDP) is ₹{facts["gsdp_latest_lc"]} lakh crore in {latest}. Trend since {first}, real growth, rank among states and per-capita income, from MoSPI data.">
-<link rel="canonical" href="https://indiaincharts.com{URL_PATH}">
+<link rel="canonical" href="https://indicharts.com{URL_PATH}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
@@ -333,7 +333,7 @@ footer .wrap {{ display:grid; gap:6px }}
 </main>
 
 <footer><div class="wrap">
-  <span><strong>IndiaInCharts</strong> turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span>
+  <span><strong>IndiCharts</strong> turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span>
   <span>Charts, infographics and text: CC BY 4.0. Underlying data keeps its original licence. <a href="#">Corrections</a> · <a href="#">Methodology</a> · <a href="#">About</a></span>
 </div></footer>
 

@@ -142,9 +142,9 @@ credit = source_line("MoSPI", "National Accounts Statistics, state series", "201
 csv_text = "year,gsdp_current_crore,gsdp_2011_12_prices_crore,real_growth_pct,per_capita_nsdp_current_rupees\n" + "".join(
     f"{y},{gsdp_cur[y]:.0f},{gsdp_con[y]:.0f},{growth_real.get(y) if growth_real.get(y) is not None else ''},{pc_cur.get(y) or ''}\n"
     for y in years) + csv_credit([credit], URL_PATH)
-embed = (f'<iframe src="https://indiaincharts.com/embed{URL_PATH}" width="100%" height="420" '
+embed = (f'<iframe src="https://indicharts.com/embed{URL_PATH}" width="100%" height="420" '
          f'style="border:0" loading="lazy" title="GDP of {STATE}"></iframe>\n'
-         f'<p>Chart: <a href="https://indiaincharts.com{URL_PATH}">IndiaInCharts</a> (CC BY 4.0). Data: MoSPI.</p>')
+         f'<p>Chart: <a href="https://indicharts.com{URL_PATH}">IndiCharts</a> (CC BY 4.0). Data: MoSPI.</p>')
 
 jsonld = {
     "@context": "https://schema.org",
@@ -155,13 +155,13 @@ jsonld = {
          "temporalCoverage": f"{first[:4]}/{int(latest[:4]) + 1}",
          "spatialCoverage": {"@type": "Place", "name": f"{STATE}, India"},
          "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv",
-                          "contentUrl": f"https://indiaincharts.com{URL_PATH}data.csv"},
+                          "contentUrl": f"https://indicharts.com{URL_PATH}data.csv"},
          "isAccessibleForFree": True},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indiaincharts.com/"},
-            {"@type": "ListItem", "position": 2, "name": "Economy", "item": "https://indiaincharts.com/economy/"},
-            {"@type": "ListItem", "position": 3, "name": "State GDP", "item": "https://indiaincharts.com/economy/gsdp/ranking/"},
-            {"@type": "ListItem", "position": 4, "name": STATE, "item": f"https://indiaincharts.com{URL_PATH}"}]},
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://indicharts.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Economy", "item": "https://indicharts.com/economy/"},
+            {"@type": "ListItem", "position": 3, "name": "State GDP", "item": "https://indicharts.com/economy/gsdp/ranking/"},
+            {"@type": "ListItem", "position": 4, "name": STATE, "item": f"https://indicharts.com{URL_PATH}"}]},
     ],
 }
 

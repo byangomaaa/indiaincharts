@@ -17,7 +17,7 @@ MARGIN = 2.5        # clear space between the text box and the boundary, in map 
 STEP = 2.0          # grid step of the distance field, in map units (1.0 for shapes whose bounding box is under SMALL_BBOX)
 SMALL_BBOX = 4000
 MARKER_CLEAR = 7.0  # keep this far from the centre of a small-unit marker (dot 3.5 plus outline plus air)
-BRAND = (0.0, 26.0)  # the in-map "IndiaInCharts": from x=0, this tall above the bottom edge (it is about 125 units wide)
+BRAND = (0.0, 26.0)  # the in-map "IndiCharts": from x=0, this tall above the bottom edge (it is about 125 units wide)
 BRAND_W = 130.0
 # (CSS class of the group, font size in map units); rendered size is about 10.5 px at the widths in LABEL_CSS
 LEVELS = (("", 21.0), ("x2", 19.0), ("x3", 13.7))

@@ -4,7 +4,7 @@ Type: Anek Latin (Ek Type, Mumbai; has a Devanagari sibling for /hi/), condensed
 Colour: ink on cool newsprint grey; red is kept for one thing only, the page's own state (map, bar, share card).
 Order (phone): answer and map, where the state stands, ad, share card, trend, ranking, table, ad, summary,
 ad, source, related; an anchor ad at the bottom of the phone screen. On desktop the
-sidebar starts at the top of the page: contents list, then a 300 x 600 ad that stays on screen.
+sidebar starts at the top of the page: contents list, then a 300 x 600 ad that scrolls with the page.
 Every picture carries platform logos at its top-right corner (share_bar).
 """
 from common import *  # noqa: F403
@@ -75,7 +75,7 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
     <section aria-labelledby="h-rank" id="rank">
       <h2 id="h-rank">{e(rank_t)}</h2>
       <p class="lede">GSDP at current prices, ₹ lakh crore, {rank_year}. The {RANK_TOP} largest of {n_rank} states and UTs with a figure. <a href="#">All {n_rank} ranked</a></p>
-      <figure class="shot">{html_bars()}<div class="capline"><p class="cap">Data: {rank_year}. Source: MoSPI.</p><span class="wm" aria-hidden="true">IndiaInCharts</span></div>
+      <figure class="shot">{html_bars()}<div class="capline"><p class="cap">Data: {rank_year}. Source: MoSPI.</p><span class="wm" aria-hidden="true">IndiCharts</span></div>
       {share_bar("rank", "this chart", f"{rank_t}, {rank_year}", f"GSDP at current prices, ₹ lakh crore. The {RANK_TOP} largest state economies.", link_path=RANKING_PATH)}</figure>
     </section>
 
@@ -100,7 +100,7 @@ def page(p=INK, proto_label="Atlas, ink and one red"):
     <section aria-labelledby="h-method" id="method">
       <h2 id="h-method">Source and method</h2>
       {method_html(method_rows + [("Updated", updated), ("Next update", "On MoSPI revision of state estimates.")])}
-      <p class="credit">{e(credit)} Chart: IndiaInCharts, CC BY 4.0.</p>
+      <p class="credit">{e(credit)} Chart: IndiCharts, CC BY 4.0.</p>
       <div class="cite"><p class="cl">Cite</p><p>{e(cite)}</p>
         <div><button type="button" class="tl" data-act="copy" data-text="{e(cite)}">Copy citation</button></div></div>
     </section>

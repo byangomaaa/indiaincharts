@@ -97,7 +97,7 @@ def page():
 <body>
 {proto_bar("D, Pocket")}
 <header class="site">
-  <div class="hrow"><a class="brand" href="#">IndiaInCharts</a><button type="button" id="theme-toggle">Dark theme</button></div>
+  <div class="hrow"><a class="brand" href="#">IndiCharts</a><button type="button" id="theme-toggle">Dark theme</button></div>
   <nav class="chips" aria-label="Topics"><a href="#" aria-current="page">Economy</a><a href="#">Jobs</a><a href="#">Prices</a><a href="#">Education</a><a href="#">Energy</a><a href="#">Trade</a></nav>
 </header>
 
@@ -170,7 +170,7 @@ def page():
   </section>
 </main>
 
-<footer><span>IndiaInCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts and text: CC BY 4.0. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></footer>
+<footer><span>IndiCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts and text: CC BY 4.0. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></footer>
 
 <div class="dock" role="toolbar" aria-label="Share"><button class="btn primary" type="button">Share</button><button class="btn" type="button">Image</button><button class="btn" type="button">CSV</button></div>
 ''' + tail()

@@ -113,7 +113,7 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 | Calculator card | One panel: 1 px `--line` border, 8 px radius, 16 px padding. Inputs 44 px high, 6 px radius. Two columns on phones, four from 760 px. The result area sits under a 1 px rule with a **reserved height** (6.5rem; 5.2rem from 760 px), so an empty rate line or an error does not move the layout. Errors: `role="alert"`, ink bold, in the result area. No Calculate button; the result updates as the user types. **Two-way:** From and To take any two different dates and share one option list; a 44 px swap button (`aria-label="Swap dates"`) sits between them. Earlier-to-later gives what the amount buys then; later-to-earlier gives what today's amount was worth then (₹100 in Dec 2025 = ₹55.57 in 2013). Same dates show "Choose two different dates." The rate is positive when prices rose, in both directions. The card's height does not change between states. The address keeps `amount`, `from` and `to` |
 | Notes list | At most three lines under a table, each "Note: {fact}." and a full sentence ending in ".". .875rem, `--muted`. Prototype status never appears here |
 | Method block | Definition list: label (8rem column, `--muted`) and fact, one line each: Coverage, Base year or Base, Prices, Revisions or Averages, Gaps, Sources. Then a link to `/methodology/` |
-| Credit line | `{source lines} Chart: IndiaInCharts, CC BY 4.0.` .95rem |
+| Credit line | `{source lines} Chart: IndiCharts, CC BY 4.0.` .95rem |
 | Citation | Box on `--surface`, 1 px border, 6 px radius: label "Cite", the citation, a "Copy citation" button. No explanation |
 | Related | `details` per question (answer, then a "More" link), then sibling links in a row |
 | Budget projection | Labelled, unranked line (state page only). Never in a table, rank or CSV |
@@ -122,7 +122,7 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 
 **Captions under a chart or map are short.** Data period and short source only: `Data: 2024-25. Source: MoSPI.` Under a map add `Boundaries: Survey of India.` Poverty share: `Source: NITI Aayog.` No update date, next-update date, dataset name, base year, licence or fetch date under a picture. These appear once, in Source and method, and the full credit line stays in the share image.
 
-**The brand is inside every chart and map.** "IndiaInCharts" in `--muted`, 600 weight, in free space: map, bottom left of the sea; trend and calculator charts, top left of the plot; the HTML bar lists, bottom right below the bars (`.capline`). The share-image maker removes the in-SVG brand when it draws its own, so the brand appears once per image. A screenshot or a crop of the picture alone still carries it.
+**The brand is inside every chart and map.** "IndiCharts" in `--muted`, 600 weight, in free space: map, bottom left of the sea; trend and calculator charts, top left of the plot; the HTML bar lists, bottom right below the bars (`.capline`). The share-image maker removes the in-SVG brand when it draws its own, so the brand appears once per image. A screenshot or a crop of the picture alone still carries it.
 
 **Real data only.** The poverty share is NITI Aayog's National Multidimensional Poverty Index 2023, headcount ratio (NFHS-5, 2019-21), 36 states and UTs plus the all-India figure (14.96%), loaded from `pipeline/manual/niti/mpi-2023-states.csv` and checked against the report. Long source: "NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023 (NFHS-5, 2019-21)". Short form: "NITI Aayog". An unmatched state name stops the build.
 
@@ -143,7 +143,7 @@ One ₹ figure per state per image. Comparisons use rank or a ratio, with the ye
 
 | Image | Made | Where |
 |---|---|---|
-| 1200 × 675 card, one per page | Build time, PNG, `media.indiaincharts.com`; the `og:image` | Link previews, Google Images |
+| 1200 × 675 card, one per page | Build time, PNG, `media.indicharts.com`; the `og:image` | Link previews, Google Images |
 | Every other image: map, trend, ranking, table, the card in other sizes | In the visitor's browser (canvas), from the page's SVG and table; nothing stored | Download menu and share icons |
 
 Sizes: portrait 1080 × 1350 (LinkedIn, Instagram), landscape 1200 × 675 (X, WhatsApp, link previews), story 1080 × 1920 (Instagram, WhatsApp status).
@@ -152,14 +152,14 @@ Sizes: portrait 1080 × 1350 (LinkedIn, Instagram), landscape 1200 × 675 (X, Wh
 
 **Share buttons.** LinkedIn, X and Facebook are share links. WhatsApp and Instagram use the phone's share sheet with the picture when files are supported; on computers WhatsApp opens with the link and Instagram saves the 1080 × 1350 picture.
 
-**Browser-drawn layout.** Page-colour field. Top to bottom: "IndiaInCharts" (32 px at 1080 width), title (60 px, up to four lines), sub-title (26 px), the page address (26 px, shrinks to fit), the picture, a rule, the credit (21 px). Landscape puts the text in a 34% left column and the picture on the right.
+**Browser-drawn layout.** Page-colour field. Top to bottom: "IndiCharts" (32 px at 1080 width), title (60 px, up to four lines), sub-title (26 px), the page address (26 px, shrinks to fit), the picture, a rule, the credit (21 px). Landscape puts the text in a 34% left column and the picture on the right.
 
 - **Story safe zones:** 220 px clear at the top, 250 px clear at the bottom (Instagram's bars). The bars are centred in the free space.
-- **Text rules:** a headline never leaves a single word alone on its last line (it pulls the previous word down). The credit "Chart: IndiaInCharts, CC BY 4.0" never breaks across lines (non-breaking spaces).
-- **Credit:** each picture's own `data-source` replaces the default source line; "Chart: IndiaInCharts, CC BY 4.0" is always appended.
+- **Text rules:** a headline never leaves a single word alone on its last line (it pulls the previous word down). The credit "Chart: IndiCharts, CC BY 4.0" never breaks across lines (non-breaking spaces).
+- **Credit:** each picture's own `data-source` replaces the default source line; "Chart: IndiCharts, CC BY 4.0" is always appended.
 - The page address sits next to the key number, so cropping it off also crops the figure.
 
-**Build-time card (state page).** Field `#141414`, text `#f1f1ef`, secondary text `#a9a9a6`, the state in red (`#e54f3d`, the dark-theme red, readable on ink); other bars `#343434` (not a token; Phase 1 to add one). Top to bottom: "GDP of {State}, {year}"; the number with its unit; the page address; one claim with its year, the ratio in red; the five largest economies, the state's own bar labelled by rank ("1st"); source, "Chart: IndiaInCharts, CC BY 4.0", brand. Anek Latin throughout. Ranking and calculator cards are not yet designed.
+**Build-time card (state page).** Field `#141414`, text `#f1f1ef`, secondary text `#a9a9a6`, the state in red (`#e54f3d`, the dark-theme red, readable on ink); other bars `#343434` (not a token; Phase 1 to add one). Top to bottom: "GDP of {State}, {year}"; the number with its unit; the page address; one claim with its year, the ratio in red; the five largest economies, the state's own bar labelled by rank ("1st"); source, "Chart: IndiCharts, CC BY 4.0", brand. Anek Latin throughout. Ranking and calculator cards are not yet designed.
 
 ## Text standard
 
@@ -171,8 +171,8 @@ Text reads like a statistics office or a leading data publisher: minimal, factua
 | Note line | `Note: {fact}.` One fact per note, at most three. | Note: 2025-26 figures are advance estimates for 15 states. |
 | Caption | What is shown, unit, period. | Gross state domestic product, current prices, ₹ lakh crore, 2011-12 to 2025-26 |
 | Method block | Short labelled facts: Coverage, Base year, Prices, Revisions, Gaps. One line each. Links to `/methodology/`. | Base year: 2011-12. State series on the 2022-23 base are not yet published. |
-| Citation | `IndiaInCharts ({year}). {Title}. {URL} (accessed {date}). Data: {publisher}.` with a copy button, no explanation around it. | |
-| Credit on images | `Source: {publisher}. Chart: IndiaInCharts, CC BY 4.0` | |
+| Citation | `IndiCharts ({year}). {Title}. {URL} (accessed {date}). Data: {publisher}.` with a copy button, no explanation around it. | |
+| Credit on images | `Source: {publisher}. Chart: IndiCharts, CC BY 4.0` | |
 
 Rules: no "we", no adjectives, no reassurance, no rhetorical questions, no prototype notes in the page body (the prototype banner is the only place for them). `textstd.banned_phrases` checks pages for: we, our, you may see, don't worry, simply, just, amazing, and "?" (visible text outside `summary` and `label` elements and scripts). Notes are full sentences ending in ".". Budget projections stay a labelled, unranked line.
 

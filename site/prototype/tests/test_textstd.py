@@ -22,7 +22,7 @@ class TextStd(unittest.TestCase):
 
     def test_citation(self):
         self.assertEqual(citation("GDP of Maharashtra", "/economy/gsdp/maharashtra/", 2026, "17 December 2026", "MoSPI"),
-                         "IndiaInCharts (2026). GDP of Maharashtra. https://indiaincharts.com/economy/gsdp/maharashtra/ (accessed 17 December 2026). Data: MoSPI.")
+                         "IndiCharts (2026). GDP of Maharashtra. https://indicharts.com/economy/gsdp/maharashtra/ (accessed 17 December 2026). Data: MoSPI.")
 
     def test_banned(self):
         self.assertEqual(banned_phrases("<p>Figures you may see</p>"), ["you may see"])

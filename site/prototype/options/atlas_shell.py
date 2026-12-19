@@ -203,7 +203,7 @@ def page_shell(*, meta, css, banner, crumbs, main_html, hero_html, toc, js_files
 <body>
 <div class="proto" role="note">{banner}</div>
 <header class="site"><div class="bar">
-  <a class="brand" href="#">IndiaInCharts</a>
+  <a class="brand" href="#">IndiCharts</a>
   <nav class="top" aria-label="Topics">{nav}</nav>
   <button type="button" id="theme-toggle" data-icon="1" aria-label="Switch theme">{THEME_ICON}</button>
 </div></header>
@@ -221,5 +221,5 @@ def page_shell(*, meta, css, banner, crumbs, main_html, hero_html, toc, js_files
   </aside>
   {ad_slot("anchor")}
 </div>
-<footer><div class="bar"><span>IndiaInCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
+<footer><div class="bar"><span>IndiCharts turns published government statistics into clear answers. Not affiliated with or endorsed by any government body.</span><span>Charts, infographics and text: CC BY 4.0. Data keeps its original licence. <a href="#">Corrections</a>, <a href="#">Methodology</a>, <a href="#">About</a></span></div></footer>
 ''' + icon_sprite() + share_template() + tail(js_files[0], csv=csv, extra_js=js_files[1:])
