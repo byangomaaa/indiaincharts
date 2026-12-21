@@ -61,6 +61,7 @@ Think *Visual Capitalist × Worldometer × Our World in Data*, focused on India,
 - **Plan conceptually first.** For architecture or data-model decisions, discuss concepts and schemas before writing code.
 - **Never add a paid service, database server, or backend** without asking. Free tiers only.
 - **Ask before** anything irreversible: deleting data snapshots, changing URL structures of live pages, buying anything.
+- **Merges:** Claude merges pull requests into `staging` once every check passes. Merges into `main` (the live site) are always the owner's (2026-12-21).
 - The owner reviews new pages weekly (~30 min) and supplies a Google Keyword Planner export quarterly. Make both tasks easy: produce a review list and a keyword upload file.
 - Keep this file up to date when decisions change. Record decisions in `docs/decisions.md` (date, decision, reason).
 - Useful skills/plugins, **if installed**: `superpowers` (planning/TDD workflow), `find-skills`, `ui-ux-pro-max` and `impeccable` (UI/UX quality). Use them for design and review passes; don't depend on them.

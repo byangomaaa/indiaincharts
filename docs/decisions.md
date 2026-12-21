@@ -336,3 +336,9 @@ Spec: `docs/superpowers/specs/2026-12-19-phase1-foundation-design.md`.
 - The Free plan costs $0 for up to 50 users; a charge would only come with more users or a paid plan, which needs the owner's approval.
 - A card on file was the only way to activate it, and Access needs no code of ours.
 - A narrow token limits what a leaked token could do.
+
+## 2026-12-21 — Claude merges into staging; main stays the owner's (owner decision)
+
+**Decision:** Claude merges pull requests into `staging` once every required check passes. Merges into `main`, which publish the live site, are always done by the owner.
+
+**Reason:** Staging is locked behind the owner's email code, so a mistake there reaches no one else, and it saves a click per change. The owner's click on `main` stays the review gate before anything goes public.
