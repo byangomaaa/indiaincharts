@@ -89,3 +89,25 @@ test("config with a Worker script (main) fails", () => {
   assert.ok(checkConfigs([cfg({ name: "x", main: "w.js", workers_dev: false, preview_urls: false, assets: { directory: "d" } })])
     .some((p) => /main/.test(p)));
 });
+
+test("both environments need the CSP and HSTS headers on /*", () => {
+  for (const env of ["staging", "production"]) {
+    const d = site(env);
+    writeFileSync(join(d, "_headers"), env === "staging" ? "/*\n  X-Robots-Tag: noindex\n" : "/*\n  X-Content-Type-Options: nosniff\n");
+    const problems = checkBuild(d, env);
+    assert.ok(problems.some((p) => /Content-Security-Policy/.test(p)), `${env}: CSP`);
+    assert.ok(problems.some((p) => /Strict-Transport-Security/.test(p)), `${env}: HSTS`);
+  }
+});
+
+test("production scans .csv, .map and .htm files too", () => {
+  for (const f of ["data/x.csv", "a.js.map", "old.htm"]) {
+    const d = site("production", { [f]: "see https://staging.indicharts.com/" });
+    assert.ok(checkBuild(d, "production").some((p) => p.startsWith(f)), f);
+  }
+});
+
+test("production build linking a workers.dev address fails", () => {
+  const d = site("production", { "a/index.html": '<a href="https://indicharts.byangomaaa.workers.dev/">x</a>' });
+  assert.ok(checkBuild(d, "production").some((p) => /workers\.dev/.test(p)));
+});
