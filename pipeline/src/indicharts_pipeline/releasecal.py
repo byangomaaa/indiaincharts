@@ -28,12 +28,12 @@ NEXT = {"mospi-cpi-2024": _cpi_next, "rbi-handbook-states": _rbi_next,
 
 
 def mark_received(store: Store, dataset_id: str, reference: str, release_id: str, today: date) -> None:
-    rows = store.table("release_calendar.csv")
-    hit = [r for r in rows if r["dataset_id"] == dataset_id and r["reference"] == reference]
     done = {"status": "received", "received_on": today.isoformat(), "release_id": release_id}
-    if hit:
-        hit[0].update(done)
-    else:
+    rows = store.table("release_calendar.csv")
+    for r in rows:  # this release also covers any earlier period still waiting (e.g. two CPI months in one run)
+        if r["dataset_id"] == dataset_id and r["status"] == "waiting" and r["reference"] <= reference:
+            r.update(done)
+    if not any(r["dataset_id"] == dataset_id and r["reference"] == reference for r in rows):
         rows.append({"dataset_id": dataset_id, "expected": "", "expected_basis": "", "reference": reference,
                      "arrives": ARRIVES[dataset_id], **done})
     if dataset_id in NEXT:
