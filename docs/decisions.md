@@ -303,3 +303,42 @@ Wave 2 (unemployment rate by state from PLFS, about 36 pages, and 32 "{state} ec
 **Decision:** The first public release has the 35 content pages built from the four approved designs: 32 "GDP of {state}" pages (30 states/UTs from MoSPI, Assam and Haryana from the RBI Handbook), "Richest state in India", "Poorest state in India", and the inflation calculator. The required site pages go with it (home, About, Contact, Privacy, Terms, Methodology, Corrections), plus AdSense set-up (ads.txt, a privacy policy that covers Google's ad cookies, and Google's consent message for EEA/UK/Swiss visitors). The remaining wave 1 pages (32 per capita income pages, two state-wise ranking tables) come after, before wave 2.
 
 **Reason:** owner, 2026-12-19: "release 35 pages first". Only designs the owner has reviewed go live; ads earn from day one of approval.
+
+## 2026-12-19 — Phase 1 foundation: Workers static assets, Access, production locked until launch (owner decisions)
+
+**Decision:**
+- **Phase 1 is split into four parts**, each with its own spec and plan: Foundation, Data pipeline, Site, Launch.
+- **Hosting:** Cloudflare **Workers with static assets**, in three projects:
+  - `indicharts` for production;
+  - `indicharts-staging` for staging;
+  - `indicharts-media` for media.
+
+  This replaces Cloudflare Pages. `workers.dev` and preview addresses are off. Deploys run only from GitHub Actions after the checks pass.
+- **Staging** is locked with **Cloudflare Access** (email code). If the free Zero Trust sign-up asks for a card, the owner decides then; the fallback is a password check in our own Worker.
+- **Production** stays locked with Access until Launch (part 4), and the lock is removed as a reviewed step.
+- **Data updates:** new figures for existing pages go live automatically once every check passes. New pages wait for the owner's weekly review. The data robot may merge only pull requests that change `/data` alone.
+- **Storage:** old values are kept as new rows, never overwritten. A snapshot is stored only when the source changed.
+
+Spec: `docs/superpowers/specs/2026-12-19-phase1-foundation-design.md`.
+
+**Reason:**
+- Cloudflare now steers new projects to Workers, and its unused addresses can be switched off.
+- Access needs no shared password and no code of ours.
+- A locked production proves the deploy route without exposing a half-built site.
+- Automatic updates keep release-day speed. The checks and one-click rollback are the safety net.
+- History costs well under 1 MB a year in data, and a few dozen MB a year in snapshots on GitHub Releases, so everything stays free.
+
+## 2026-12-21 — Zero Trust Free with a card on file (owner decision)
+
+**Decision:** The owner activated Cloudflare Zero Trust on the Free plan (team name `indicharts`) and accepted the card already on the account. Only one user (the owner) signs in. The deploy token has two permissions: Workers Scripts: Edit on the account, and Workers Routes: Edit on indicharts.com only. It doesn't expire and is stored only in the GitHub `staging` and `production` environments.
+
+**Reason:**
+- The Free plan costs $0 for up to 50 users; a charge would only come with more users or a paid plan, which needs the owner's approval.
+- A card on file was the only way to activate it, and Access needs no code of ours.
+- A narrow token limits what a leaked token could do.
+
+## 2026-12-21 — Claude merges into staging; main stays the owner's (owner decision)
+
+**Decision:** Claude merges pull requests into `staging` once every required check passes. Merges into `main`, which publish the live site, are always done by the owner.
+
+**Reason:** Staging is locked behind the owner's email code, so a mistake there reaches no one else, and it saves a click per change. The owner's click on `main` stays the review gate before anything goes public.

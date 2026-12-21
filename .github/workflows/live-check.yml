@@ -1,0 +1,27 @@
+name: live-check
+on:
+  workflow_run:
+    workflows: [deploy-staging, deploy-production]
+    types: [completed]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      production_locked:
+        description: "Expect production to be locked (true until Launch)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc }
+      - name: Live checks
+        env:
+          PRODUCTION_LOCKED: ${{ inputs.production_locked || vars.PRODUCTION_LOCKED }}
+          WORKERS_SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+        run: node infra/scripts/live_check.mjs

@@ -1,0 +1,62 @@
+// Checks a built site for its environment's rules, and the Wrangler configs for disabled spare addresses.
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { join, relative, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ENVS } from "./finalize.mjs";
+
+const TEXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".svg", ".webmanifest", ""]);
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* walk(p);
+    else yield p;
+  }
+}
+
+export function checkBuild(distDir, env) {
+  if (!ENVS.includes(env)) throw new Error(`unknown environment: "${env}"`);
+  const problems = [];
+  const headersPath = join(distDir, "_headers");
+  const robotsPath = join(distDir, "robots.txt");
+  const headers = existsSync(headersPath) ? readFileSync(headersPath, "utf8") : null;
+  const robots = existsSync(robotsPath) ? readFileSync(robotsPath, "utf8") : null;
+  if (headers === null) problems.push("_headers is missing");
+  if (robots === null) problems.push("robots.txt is missing");
+
+  if (env === "staging") {
+    if (headers !== null && !/^\/\*\n(?:[ \t].*\n)*?[ \t]+X-Robots-Tag: noindex$/m.test(headers))
+      problems.push("_headers: staging must send 'X-Robots-Tag: noindex' on /*");
+    if (robots !== null && !/^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: staging must 'Disallow: /'");
+  } else {
+    if (robots !== null && /^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: production must not 'Disallow: /'");
+    for (const file of walk(distDir)) {
+      if (!TEXT.has(extname(file))) continue;
+      const body = readFileSync(file, "utf8");
+      const rel = relative(distDir, file);
+      if (/noindex/i.test(body)) problems.push(`${rel}: production contains 'noindex'`);
+      if (/staging\.indicharts\.com/i.test(body)) problems.push(`${rel}: production contains 'staging.indicharts.com'`);
+    }
+  }
+  return problems;
+}
+
+export function checkConfigs(paths) {
+  const problems = [];
+  for (const p of paths) {
+    const c = JSON.parse(readFileSync(p, "utf8"));
+    if (c.workers_dev !== false) problems.push(`${p}: workers_dev must be false`);
+    if (c.preview_urls !== false) problems.push(`${p}: preview_urls must be false`);
+    if ("main" in c) problems.push(`${p}: no Worker script allowed (remove "main")`);
+    if (!c.assets || !c.assets.directory) problems.push(`${p}: assets.directory is required`);
+  }
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [mode, ...args] = process.argv.slice(2);
+  const problems = mode === "build" ? checkBuild(args[0], args[1]) : mode === "configs" ? checkConfigs(args) : [`unknown mode: ${mode}`];
+  for (const p of problems) console.error(`env-guard: ${p}`);
+  if (problems.length) process.exit(1);
+  console.log(`env-guard: ${mode} OK`);
+}

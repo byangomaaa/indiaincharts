@@ -1,0 +1,53 @@
+name: ci
+on:
+  pull_request:
+    branches: [staging, main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Pipeline tests and lint
+        working-directory: pipeline
+        run: uv sync --locked && uv run ruff check src tests && uv run pytest
+      - name: Infra script tests
+        run: node --test infra/tests/
+      - name: Calculator tests (prototype)
+        run: node --test site/prototype/tests/calc.test.mjs
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        env: [staging, production]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - run: node infra/scripts/finalize.mjs site/dist ${{ matrix.env }}
+      - run: node infra/scripts/env_guard.mjs build site/dist ${{ matrix.env }}
+      - run: node infra/scripts/env_guard.mjs configs infra/wrangler.production.json infra/wrangler.staging.json infra/wrangler.media.json
+      - run: node infra/scripts/budget.mjs site/dist
+  data-only:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - name: Robot PRs may change data/ only
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: git diff --name-only --no-renames "$BASE...$HEAD" | node infra/scripts/data_only.mjs "$BRANCH"

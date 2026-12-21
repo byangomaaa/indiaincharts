@@ -67,3 +67,7 @@
 ## 2026-12-19 — Check the domain before the brand goes on anything
 
 The working name "IndiaInCharts" was on every prototype page and share image, but indiaincharts.com was already taken and indiaincharts.in is blocked by the .in registry. Rule: before a name appears in designs, check with an RDAP/WHOIS lookup that the .com (and any planned country domain) is free, and record the result in `docs/decisions.md`.
+
+## 2026-12-20 — Owner set-up guides: one step at a time, click by click
+
+The owner found the Cloudflare and GitHub set-up list too short to follow ("be more detailed in your guidelines"). Rule: when the owner does something in a dashboard, guide **one step at a time**. Say which button to click, what the next screen shows, what to type or choose, and how to tell the step is done. Then wait for the owner (or a screenshot) before the next step. Keep the short list only as a map, never as the instructions.
