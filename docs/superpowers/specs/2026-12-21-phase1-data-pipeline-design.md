@@ -75,7 +75,7 @@ Plain CSV, UTF-8, one header row, sorted by key, so diffs are stable. Every file
 
 ## 3. Pipeline package (`/pipeline`)
 
-Python 3.14, uv, pytest and ruff, as set in part 1. Standard library plus `httpx` for HTTP and `pypdf` for PDF text. No database.
+Python 3.14, uv, pytest and ruff, as set in part 1. Standard library plus `httpx` for HTTP and `pypdf` for PDF text. No database. Polars or DuckDB are adopted only when a dataset passes about 100,000 rows or pages need joins across large datasets (`docs/decisions.md`, 2026-12-21); the CSV format does not change.
 
 | Module | Does |
 |---|---|

@@ -361,4 +361,6 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 - CSV diffs let anyone read exactly which numbers changed.
 - Only `/data` can be changed by the robot (`data-only` check); code still needs the owner's merge into `main`.
 
+**Trigger for Polars/DuckDB:** the pipeline uses Python's standard library for tables. Adopt Polars or DuckDB when a dataset passes about 100,000 rows (e.g. a saved mandi feed or district pages) or pages need joins across large datasets. The CSV format in `/data` does not change; only `store.py`, `normalise.py` and parts of `checks.py` are rewritten, proven by the same tests.
+
 **Finding:** CPI 2024=100 is current on MoSPI's MCP server (Nov 2026 = 110.43) but the public API returns "No Data Found" for it; the plan's first data task resolves this, and the owner is asked before any production use of the MCP endpoint.
