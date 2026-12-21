@@ -5,6 +5,7 @@ on:
     types: [completed]
 permissions:
   contents: read
+  actions: read   # the job's own token reads the staging deploy result (promote_gate)
 concurrency:
   group: data-promote
   cancel-in-progress: false
@@ -33,7 +34,12 @@ jobs:
           id=$(gh api "/users/${SLUG}[bot]" --jq .id)
           git config user.name "${SLUG}[bot]"
           git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+          echo "ROBOT_NAME=${SLUG}[bot]" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc }
       - name: Promote
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          ACTIONS_TOKEN: ${{ github.token }}
+          OWNER_LOGIN: byangomaaa
         run: infra/scripts/robot_promote.sh

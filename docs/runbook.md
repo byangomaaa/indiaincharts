@@ -52,8 +52,8 @@ GitHub → Actions → rollback → Run workflow → pick the Worker and give a 
 
 ## Data robot
 
-- **Daily:** `data-refresh` runs at 06:30 India time from `staging`. No change → nothing. Change → snapshot Release, PR `data/refresh-…` into `staging`: **pass** merges itself; **hold** is labelled `needs-review` and assigned to the owner. While a held PR is open, no new data PR is opened (merge or close it to let updates flow again). **Fail** → red run, GitHub emails the owner.
-- **Promotion:** after the staging deploy's `live-check` passes, `data-promote` copies `/data` to `main` through `data/promote-…` (merges itself; `data-only` guards it).
+- **Daily:** `data-refresh` runs at 06:30 India time from `staging`. No change → nothing. Change → snapshot Release, PR `data/refresh-…` into `staging`: **pass** merges itself; **hold** is labelled `needs-review` and assigned to the owner. While any robot refresh PR is open, no new one is opened (merge or close it to let updates flow again). **Fail** → red run, GitHub emails the owner.
+- **Promotion:** after the staging deploy's `live-check` passes, `data-promote` copies `/data` to `main` through `data/promote-…` (merges itself; `data-only` guards it). Only the robot's own updates, and only when the staging deploy of that commit succeeded (`promote_gate.mjs`). Data loaded or merged by hand waits for the owner's staging → main merge; the robot opens a `reminder` issue saying so.
 - **Reminders:** issues labelled `reminder` (download due, or overdue > 14 days). Close the issue once the file is loaded.
 - **Hand-loaded sources:** drop the PDF and its `.meta.yml` in `pipeline/manual/<source>/`, then ask Claude to run `load-manual <source>`.
 - **Revoke the robot:** GitHub → Settings → Developer settings → GitHub Apps → indicharts-data-robot → Revoke all user tokens / Uninstall; delete the `data-robot` environment secret.

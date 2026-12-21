@@ -55,9 +55,20 @@ test("robot scripts only ever create data/ branches", () => {
   }
 });
 
-test("while a held data PR is open, the robot opens no new one (no daily duplicates)", () => {
+test("robot publish: one open refresh PR at a time; Releases only after the PR, never twice", () => {
   const s = read("infra/scripts/robot_publish.sh");
-  const guard = s.indexOf("--label needs-review");
-  assert.ok(guard > 0 && guard < s.indexOf("gh release create"));
+  const at = (t) => s.indexOf(t);
+  assert.ok(at('startswith("data/refresh-")') > 0 && at('startswith("data/refresh-")') < at("git push"));
+  assert.ok(at("gh pr create") < at("gh release create") && at("gh release create") < at("gh pr merge"));
+  assert.match(s, /gh release view "\$tag" >\/dev\/null 2>&1 \|\| gh release create/);
   assert.match(read(".github/workflows/data-refresh.yml"), /- name: Reminders\n\s+if: always\(\) && steps.app.outcome == 'success'/);
+});
+
+test("robot promote: the gate runs before anything is pushed, with Actions read access for the deploy check", () => {
+  const s = read("infra/scripts/robot_promote.sh");
+  assert.ok(s.indexOf("promote_gate.mjs") > 0 && s.indexOf("promote_gate.mjs") < s.indexOf("git push"));
+  const wf = read(".github/workflows/data-promote.yml");
+  assert.match(wf, /actions: read/);
+  assert.match(wf, /ACTIONS_TOKEN: \$\{\{ github.token \}\}/);
+  assert.match(wf, /actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/);
 });
