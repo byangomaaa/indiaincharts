@@ -1,0 +1,7 @@
+dataset_id,expected,expected_basis,reference,arrives,status,received_on,release_id
+mospi-cpi-2024,,,2026-11,api,received,2026-12-21,mospi-cpi-2024@2026-12-21T18:35:10Z
+mospi-cpi-2024,2027-01-12,estimated,2026-12,api,waiting,,
+niti-mpi,,,2023 report,manual,received,2026-12-21,niti-mpi@2026-12-21T18:35:17Z
+niti-mpi,,,next report,manual,waiting,,
+rbi-handbook-states,,,2025-26 edition,manual,received,2026-12-21,rbi-handbook-states@2026-12-21T18:35:17Z
+rbi-handbook-states,2027-11-30,estimated,2026-27 edition,manual,waiting,,
