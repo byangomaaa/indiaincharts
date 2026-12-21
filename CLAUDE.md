@@ -6,9 +6,11 @@
 
 ---
 
-## Current status (updated 2026-12-15)
+## Current status (updated 2026-12-21)
 
-**Phase 0 — Discovery: nearly done.** Work is on branch `feature/phase0-data-inventory` → PR #1 into `staging` (not yet merged).
+**Phase 1 part 1 — Foundation: done (2026-12-21).** Three Cloudflare Workers (static assets only) deploy from GitHub Actions after the checks pass: `indicharts.com` (locked with Access until launch), `staging.indicharts.com` (locked with Access), `media.indicharts.com` (public). Branch protection on `staging` and `main`; every check was made to fail once on purpose and a rollback was proven (`tasks/todo.md`). Claude merges into `staging`; the owner merges into `main`. **Next:** Phase 1 part 2, the Data pipeline spec.
+
+**Phase 0 — Discovery: done** (PRs #1 and #2 merged).
 
 | Phase 0 item | State | Where |
 |---|---|---|
@@ -30,7 +32,7 @@
 
 **Design chosen (2026-12-16):** Atlas (option A) as house style + Poster card (option C) as the share image (`site/prototype/options/`). Real India map done: Survey of India state boundaries via a mirror copy (the SoI portal download failed), approved by the owner for the live site on 2026-12-16 (`docs/licences/india-boundaries.md`). Palette chosen 2026-12-17: "Ink and one red" (red only for the page's own state); critique fixes, a share control on every picture and a trial ad plan (3 in-content + desktop sidebar) are on the prototype for the owner's review. Share images decided 2026-12-17: hybrid (one 1200×675 card per page built; other sizes drawn in the browser), platform logos on every picture; ads now show at first sight (phone anchor ad, desktop sidebar from the top). Critique fix pass done 2026-12-17: a share strip under every picture (4 logos + download menu), one ₹ figure per shared image, link previews option C (map/ranking → ranking page), findings as headlines, cite box, self-hosted font; the review artifact now shows only the Atlas page. Waiting for owner review.
 
-**Next up:** first release = 35 pages from the four approved designs + site pages + AdSense set-up (owner, 2026-12-19) → Phase 1 spec and plan scoped to that release (environments, CI, pipeline for MoSPI/RBI/NITI/CPI, Astro templates) → owner approval → build. Brand renamed IndiCharts; domain indicharts.com (`docs/decisions.md`, 2026-12-19).
+**First release (owner, 2026-12-19):** 35 pages from the four approved designs + site pages + AdSense set-up (owner, 2026-12-19) → Phase 1 spec and plan scoped to that release (environments, CI, pipeline for MoSPI/RBI/NITI/CPI, Astro templates) → owner approval → build. Brand renamed IndiCharts; domain indicharts.com (`docs/decisions.md`, 2026-12-19).
 
 **Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API back up since 2026-12-14 (catalogue snapshot + live series in `docs/data-inventory.md` B7); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
 
@@ -121,8 +123,8 @@ Use it for **discovery only**. The production pipeline calls `api.mospi.gov.in` 
 - **Site:** Astro (static output, zero JS by default; small interactive "islands" only where needed). TypeScript.
 - **Data pipeline:** Python with Polars/DuckDB, run on **GitHub Actions** schedules. No always-on server.
 - **Storage (decided 2026-12-17):** start **without R2**. Processed data as compressed CSV/Parquet in the repo; raw snapshots on dated GitHub Releases. Move media to R2 at ~15,000 files (see Hosting).
-- **Hosting:** Cloudflare Pages for HTML (one project: production + staging branch). Infographic PNGs, CSVs and chart-data JSON live at **`media.indicharts.com`** from day one, under versioned, immutable file names, served by a second free Pages project. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
-- **Preview URLs:** `*.pages.dev` hosts are 301-redirected (production) or behind Cloudflare Access (previews), and send `noindex`; CI checks this.
+- **Hosting (decided 2026-12-19):** Cloudflare **Workers static assets**, three projects: `indicharts` (indicharts.com), `indicharts-staging` (staging.indicharts.com) and `indicharts-media` (media.indicharts.com). GitHub Actions deploys them only after the checks pass. Infographic PNGs, CSVs and chart-data JSON live at **`media.indicharts.com`** from day one, under versioned, immutable file names. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
+- **Spare addresses:** `workers.dev` and preview URLs are switched off in each Worker's config, guarded by `env-guard` in CI and confirmed daily by `live-check`.
 - **Charts:** rendered to SVG at build time (fast, crawlable, no layout shift); hydrate only the interactive ones.
 - **Infographics:** one 1200×675 share card per page generated at build time (HTML/SVG template → PNG) on the media host; other sizes drawn in the visitor's browser.
 - **Site search:** Pagefind (static index, no server).
@@ -268,15 +270,16 @@ Pages are unlimited in principle; this workflow only decides **order**.
 | | Development | Staging | Production |
 |---|---|---|---|
 | Git branch | `feature/*` (short-lived) | `staging` | `main` |
-| URL | local + Cloudflare per-branch preview URLs | `staging.indicharts.com` | `indicharts.com` |
+| URL | local only | `staging.indicharts.com` | `indicharts.com` (locked with Cloudflare Access until launch) |
 | Data store | dev bucket/folder (sample data, disposable) | staging bucket (full real data) | production bucket |
-| Search engines / AI crawlers | blocked | **blocked**: Cloudflare Access (password) + `noindex` header + disallow-all robots.txt | allowed |
+| Search engines / AI crawlers | blocked | **blocked**: Cloudflare Access (email code) + `noindex` header + disallow-all robots.txt | allowed |
 | Ads, analytics | off | off | on |
-| Secrets | local `.env` | staging CI secrets | production CI secrets only |
+| Secrets | local `.env` | GitHub `staging` environment | GitHub `production` environment |
 
-**Code flow:** `feature/*` → PR into `staging` → CI checks + owner looks at staging → PR `staging` → `main` → production deploy. Branch protection: no direct pushes to `main` or `staging`; merges only via PR with green CI.
+**Code flow:** `feature/*` → PR into `staging` → CI checks + owner looks at staging → PR `staging` → `main` → production deploy. Branch protection: no direct pushes to `main` or `staging`; merges only via PR with green CI. Claude merges into `staging`; the owner merges into `main`.
 
-**CI checks (must pass to merge):** unit tests; data validation; summary number-match test; link checker; structured-data validation; performance budget (Lighthouse/CWV on sample pages); staging-must-be-noindex test; production build must NOT contain staging URLs or noindex; `pages.dev` host must redirect to the canonical domain.
+**CI checks (must pass to merge, in place since 2026-12-21):** `tests`, `build (staging)` and `build (production)` (each runs `env-guard`: staging must be noindex, production must not contain staging URLs or noindex, Worker configs must keep `workers.dev` and previews off; and `budget`: HTML+CSS < 100 KB, JS < 50 KB), and `data-only` (robot `data/*` branches may change `data/` only). After every deploy and daily, `live-check` confirms the Access locks, the www redirect, media cache headers and that `workers.dev` serves nothing of ours.
+**Still to add (later parts):** data validation; summary number-match test; link checker; structured-data validation; Lighthouse/CWV on sample pages.
 
 **Data flow:** pipeline always writes to **staging** first → validation → promotion to production.
 - Updates to **existing live pages** (new release values) that pass every check are **auto-promoted** (keeps release-day speed).
