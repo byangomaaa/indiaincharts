@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { finalize } from "../scripts/finalize.mjs";
+import { checkBuild, checkConfigs } from "../scripts/env_guard.mjs";
+
+function site(env, files = {}) {
+  const d = mkdtempSync(join(tmpdir(), "eg-"));
+  writeFileSync(join(d, "index.html"), '<html><head><meta name="indicharts-build" content="indicharts"></head></html>');
+  for (const [p, body] of Object.entries(files)) {
+    mkdirSync(join(d, p, ".."), { recursive: true });
+    writeFileSync(join(d, p), body);
+  }
+  if (env) finalize(d, env);
+  return d;
+}
+
+test("clean staging and production builds pass", () => {
+  assert.deepEqual(checkBuild(site("staging"), "staging"), []);
+  assert.deepEqual(checkBuild(site("production"), "production"), []);
+});
+
+test("staging build without noindex header fails", () => {
+  const d = site("staging");
+  writeFileSync(join(d, "_headers"), "/*\n  X-Content-Type-Options: nosniff\n");
+  assert.ok(checkBuild(d, "staging").some((p) => /noindex/.test(p)));
+});
+
+test("staging build without Disallow robots fails", () => {
+  const d = site("staging");
+  writeFileSync(join(d, "robots.txt"), "User-agent: *\nAllow: /\n");
+  assert.ok(checkBuild(d, "staging").some((p) => /robots/.test(p)));
+});
+
+test("missing _headers or robots.txt fails", () => {
+  const d = site(null);
+  const problems = checkBuild(d, "production");
+  assert.ok(problems.some((p) => /_headers/.test(p)));
+  assert.ok(problems.some((p) => /robots/.test(p)));
+});
+
+test("production build with noindex anywhere fails", () => {
+  const d = site("production", { "a/index.html": '<meta name="robots" content="noindex">' });
+  assert.ok(checkBuild(d, "production").some((p) => /noindex/.test(p) && /a\/index.html/.test(p)));
+});
+
+test("production build with staging URL inside a .js file fails", () => {
+  const d = site("production", { "js/app.js": 'fetch("https://staging.indicharts.com/x")' });
+  assert.ok(checkBuild(d, "production").some((p) => /staging\.indicharts\.com/.test(p)));
+});
+
+test("production robots that block everything fails", () => {
+  const d = site("production");
+  writeFileSync(join(d, "robots.txt"), "User-agent: *\nDisallow: /\n");
+  assert.ok(checkBuild(d, "production").some((p) => /robots/.test(p)));
+});
+
+test("binary files are not scanned", () => {
+  const d = site("production", { "img/x.png": Buffer.from("noindex staging.indicharts.com") });
+  assert.deepEqual(checkBuild(d, "production"), []);
+});
+
+test("unknown environment fails", () => {
+  assert.throws(() => checkBuild(site("staging"), "prod"), /unknown environment/);
+});
+
+function cfg(obj) {
+  const d = mkdtempSync(join(tmpdir(), "cfg-"));
+  const p = join(d, "wrangler.test.json");
+  writeFileSync(p, JSON.stringify(obj));
+  return p;
+}
+
+test("config with workers_dev and preview_urls false passes", () => {
+  assert.deepEqual(checkConfigs([cfg({ name: "x", workers_dev: false, preview_urls: false, assets: { directory: "d" } })]), []);
+});
+
+test("config with workers_dev true fails", () => {
+  assert.equal(checkConfigs([cfg({ name: "x", workers_dev: true, preview_urls: false, assets: { directory: "d" } })]).length, 1);
+});
+
+test("config missing preview_urls fails", () => {
+  assert.ok(checkConfigs([cfg({ name: "x", workers_dev: false, assets: { directory: "d" } })])[0].includes("preview_urls"));
+});
+
+test("config with a Worker script (main) fails", () => {
+  assert.ok(checkConfigs([cfg({ name: "x", main: "w.js", workers_dev: false, preview_urls: false, assets: { directory: "d" } })])
+    .some((p) => /main/.test(p)));
+});

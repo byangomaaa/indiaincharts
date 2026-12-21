@@ -1,0 +1,14 @@
+{
+  "name": "indicharts-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build"
+  },
+  "dependencies": {
+    "astro": "7.5.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

@@ -1,0 +1,204 @@
+# Todo
+
+## Owner review of the four pages: fix plan (2026-12-18, approved, done)
+- [x] Short captions on all four pages: chart and map captions keep only "Data: {period}" and "Source: {short name}" (map adds "Boundaries: Survey of India"); full citation, updated date, next update and licence move to the source-and-method block (once per page)
+- [x] Brand inside every chart: "IndiCharts" in small muted type in free space inside the map, trend, bars and calculator chart SVGs, so screenshots and crops keep it
+- [x] Ranking tables without horizontal scroll: rank shown inside the value cell (e.g. "46.22 · 1"), so the table has 3 columns at 360 px
+- [x] Calculator both ways: From and To accept any two dates; when To is earlier, the result is the value in the earlier year's prices ("₹100 in Dec 2025 = ₹55.57 in 2013"); same-date still an error; Python and JS parity tests updated
+- [x] Checks: unit tests, number-match, browser checks (no table overflow at 360/390), look at every share image; GDP page stays under 100 KB
+- [x] Update `docs/design-system.md` (caption rule, brand in charts, table rule, calculator), artifact, commit
+
+- [x] Real NITI Aayog MPI (2019-21, Table 1, 37/37 values checked against the PDF) replaces the sample values
+- [x] Owner question: figures inside large states on the map (approved 2026-12-18)
+
+## Map labels: one figure inside each state where it fits (approved 2026-12-18, done)
+- [x] Build-time fit test per state (largest clear area inside the shape vs label size at phone width); label only where it fits; desktop may show a few more
+- [x] Short numbers, unit in the legend (GDP "46.2", income "6.5L", poverty "33.8"); contrast by shade; highlighted state readable
+- [x] Ranking pages: labels switch with the measure (CSS only); share images show only the selected measure's labels
+- [x] Tests (fit, values match model, no overlap with markers or brand), browser checks, look at every map at 360/390/1280 light and dark; GDP page under 100 KB
+- [x] Design-system note, artifact, commit and push
+
+- [ ] Watch: GDP page is 98,840 B (1.2 KB under the 100 KB limit); the old colour-*.html option pages would exceed it if rebuilt with labels (not in the artifact)
+
+## Cluster 1, wave 1: build plan (approved 2026-12-17)
+
+Goal: about 69 pages live on staging, every one passing the quality gate, then promoted to production after the owner's review. Pages: 4 rankings (richest state, poorest state, state-wise GDP, state-wise per capita income), 32 × GDP of {state}, 32 × per capita income of {state}, and the inflation calculator. Build order inside the wave follows the teardown: rankings, then per capita income, then GDP, then the calculator.
+
+### A. Close Phase 0
+- [x] Update `docs/design-system.md` with the Atlas decisions: ink and one red, share strip, one ₹ figure per image, findings as headings, self-hosted font, ad slots
+- [x] Prototype the two new templates for owner review: the ranking page ("richest state in India", with the poorest-state variant showing per capita income plus MPI as a labelled second measure) and the calculator page
+- [ ] Owner merges PR #1 into `staging`
+
+### B. Owner inputs (can run in parallel)
+- [ ] Review the four prototype pages in the artifact (GDP of Maharashtra, richest state, poorest state, inflation calculator)
+- [ ] Decide the ad set-up for Phase 1 (`docs/decisions.md`, 2026-12-18): fixed-size in-content units; anchor via Auto ads overlay only; sidebar non-sticky or Google side rail; in-content slots on ranking (2) and calculator (1) pages
+- [ ] Approve committing the wave 1 page-design work
+- [x] Storage: start without R2; media on `media.indicharts.com` (second Pages project) from day one; R2 later by re-pointing that hostname (owner, 2026-12-17)
+- [ ] Download the NITI Aayog MPI report into `pipeline/manual/niti/` and paste the site's copyright text (the site blocks automated access)
+- [ ] Confirm the domain is registered and the Cloudflare account exists, with two-factor authentication on GitHub, Cloudflare and the registrar
+
+### C. Foundation (CLAUDE.md §11: environments and CI first)
+- [ ] Repo layout: `/pipeline` (Python, uv, Polars/DuckDB, pytest) and `/site` (Astro, TypeScript, pnpm); pinned versions; Dependabot and secret scanning
+- [ ] Environments: Cloudflare Pages for staging (Cloudflare Access, noindex header, disallow-all robots.txt) and production; branch protection on `main` and `staging`; failure alerts by email
+- [ ] CI checks: unit tests, data validation, summary number-match, link checker, structured-data check, performance budget, staging-is-noindex, production-has-no-staging-URLs
+- [ ] Geography master: LGD codes for the 36 states and UTs, with aliases across sources (incl. "Keralam", "Jammu & Kashmir"); unmatched names fail the run
+
+### D. Data pipeline (snapshot → validate → normalise)
+- [ ] MoSPI NAS fetcher (GSDP, per capita NSDP and growth rates; codes 23, 25, 26, 28) with raw snapshots and release records
+- [ ] RBI Handbook parser for Assam and Haryana; test that values shared with MoSPI match exactly (435/435 today); label the source on those pages
+- [ ] NITI Aayog MPI (manual upload): state headcount ratios, checked against the PDF
+- [ ] Calculator series: MoSPI CPI (from 2013), CPI-AL/RL (from 1999), CPI-IW (Labour Bureau, credit), WPI (from 1953-54, labelled wholesale); base-year linking documented and tested
+- [ ] Validation: schema, units, completeness by year, jumps beyond thresholds flagged for review
+
+### E. Site
+- [ ] Astro skeleton: layout, header, footer, legal pages (About, Contact, Privacy, Terms, Methodology, Corrections)
+- [ ] Port the Atlas template from the Python prototype: build-time SVG charts and map, the share strip, `iic.js`, ad slots
+- [ ] Templates: state metric page (GDP, per capita income), ranking page, calculator tool page
+- [ ] Summaries from computed facts with the number-match test; at least 3 page-specific facts per page
+- [ ] Build-time share card (1200×675) per page as og:image
+- [ ] JSON-LD (Dataset, BreadcrumbList, Organization), sitemaps by type, canonical URLs, llms.txt, robots.txt allowing AI crawlers
+- [ ] Quality gate per page and a weekly review list `docs/review/<date>.md`
+
+### F. Verify and launch
+- [ ] All wave 1 pages build on staging; CI green; Lighthouse on sample pages within budget (LCP < 1.8 s, CLS < 0.05, JS < 50 KB)
+- [ ] Owner reviews the pages on staging, then promotion to production; Search Console and Bing Webmaster Tools set up; IndexNow
+
+## Prototype page: design options (started 2026-12-16)
+
+Goal: give the owner 4 clearly different design directions for the same "GDP of Maharashtra" page, all built from the same real data, all meeting the page anatomy (CLAUDE.md §6.2) and the performance budget, so the owner can pick one (or mix) before `docs/design-system.md` is written.
+
+- [x] Research popular design skills (skills.sh) and install the useful ones after review: frontend-design (Anthropic), design-taste-frontend, web-design-guidelines (Vercel), better-typography, data-visualization
+- [x] Extract the data model from `site/prototype/build_gsdp_page.py` into `site/prototype/gsdp_model.py`; the old page must rebuild identically (diff check)
+- [x] Design plan per option (palette, type, layout, the one memorable element), reviewed against the "generic default" list before coding
+- [x] Validate each chart palette with the dataviz validator (light + dark where offered)
+- [x] Build options A–D into `site/prototype/options/` + an index page comparing them (with the current design as the baseline)
+- [x] Add the teardown's new blocks to every option: "why figures differ" box, labelled budget-projection card (figure marked unverified), rank box
+- [x] Verify: screenshots at 390 px and 1280 px for each option, number-match check passes, HTML+CSS size under 100 KB, no layout shift from ad slots
+- [x] Owner review: pick a direction → Atlas pages + Poster share card (2026-12-16)
+- [x] `docs/design-system.md` written from the chosen options
+- [x] Boundary source and licence check → Survey of India OVSF/1M/7 (`docs/licences/india-boundaries.md`)
+- [x] Map processing (`pipeline/geo/india_map.py`, standard library) and renderer with tile-map fallback; tested on synthetic geometry
+- [x] Owner tried the SoI portal (2026-12-16): M/7 not offered, M/6 Download returned the product page (.aspx), no ZIP. NIC Bharat Maps not responding
+- [x] Interim: ramSeraph mirror of the SoI state file (`data/raw/boundaries/2026-12-16/ramseraph-soi/`, git-ignored, hashes in `docs/licences/india-boundaries.md`)
+- [x] Processed: 36 units + 4 inter-state dispute areas (drawn in neutral grey), LGD codes, full J&K/Ladakh/Arunachal extent (to 37.09° N); map 31.8 KB at 0.9 px tolerance; Maharashtra outlined with surface halo + ochre ring; screenshots phone light + desktop dark; verify.py clean; Atlas page 84.4 KB (budget 100 KB)
+- [x] Owner approved the mirror for the live site (2026-12-16)
+- [x] Colour research (2026-12-17): data-journalism colour systems, Indian publishers to avoid, Indian pigment references
+- [x] Atlas made palette-driven (`a_atlas.page(palette)`); `colours.py` builds five OKLCH-generated options + current, `colours.html` compares them; text contrast solved per token; series and map ramps pass the dataviz validator (miniature's three-hue ramp fails "one hue" by design); phone light/dark sheets and desktop charts checked; no overflow or console errors
+- [x] Owner picked **Ink and one red** (2026-12-17), with a cool newsprint-grey page, the Poster card layout recoloured ink and red, and the recommended ad plan
+- [x] Critique of the ink page (Impeccable, dual-agent): 26/40, 25 findings; saved in `.impeccable/critique/`
+
+## Atlas, ink and one red: fix pass (started 2026-12-17)
+
+Owner: fix P1 + P2; HTML only where possible; one share/download control per picture with platform sizes; shares must bring traffic back and resist cropping; ads 3 in-content on phone + sticky sidebar ad on desktop ("ads are our only revenue"; zero-cost model).
+
+- [x] Palettes into `palettes.py`; Atlas defaults to ink: page `#f1f1ef`, ink links and buttons, red only for the page's state (map, bar, card), grey dashed second line, dark masthead with a rule (F1, F2, F16, F23)
+- [x] Map: hatched "no data", HTML legend with 5 labelled ranges and the year in its title, correct screen-reader label (F6, F7, F8, F20)
+- [x] Facts strip → three-line "where the state stands" ledger with a year on every label; no repeats (F4, F5, F11)
+- [x] Remove left-stripe cards; budget projection as a hairline box; "Figures you may see" + budget right after the summary; sidebar = contents + sticky ad (desktop only) (F3, F10, F15)
+- [x] Share card = Poster layout in ink and red: portrait on phone, landscape on desktop; site address directly under the big number (anti-crop) (F12, F24)
+- [x] One "Share or download" control per picture (map, card, trend, ranking, table): portrait 1080×1350, landscape 1200×675, story 1080×1920, share sheet, copy link; embed and CSV where they apply (prototype: menu works, export is a placeholder) (F21)
+- [x] Ads: after trend chart, after table, after "Figures you may see"; desktop sidebar 300×600 sticky; each labelled "Advertisement", fixed height
+- [x] Table on phones: frozen year column, edge fade, visible sort marks (F9); 44 px touch targets; small theme icon (F13, F14); even x-axis ticks; no duplicate legend (F17, F18); one term "income per person" (F19); `text-wrap: pretty` (F25)
+- [x] Verify: build, phone + desktop light/dark screenshots, overflow/console/tooltip/sort, detector re-run, page weight ≤ 100 KB; update the artifact
+- [x] Proposal for the owner: how share images are made (build time vs in the browser) and stored — zero cost
+- [x] After owner approval of the look: `docs/design-system.md` tokens and components; self-host Anek (F22)
+- [ ] **Owner:** review the page, share logos and ad placements on the prototype (share images: hybrid, decided 2026-12-17)
+- [ ] Phase 1 template: data-driven variety per state ("what stands out" facts, charts that appear only when they say something, state-specific data-gap notes) + a uniqueness check in the quality gate
+
+## Share icons on pictures, hybrid images, first-sight ads (started 2026-12-17)
+
+Owner: hybrid share images; replace the big button with platform logos sitting on each picture (hover text); Instagram icon shares to Instagram; worried that no ad shows at first sight.
+
+- [x] Record the hybrid decision (one 1200×675 card per page built and stored; other sizes made in the visitor's browser)
+- [x] Icon bar at the top-right corner of every picture: WhatsApp, Instagram, LinkedIn, X, Facebook, Download (sizes, copy link, embed/CSV). Logos from Simple Icons (CC0), one sprite; hover/focus text; real links for LinkedIn/X/Facebook/WhatsApp that work without JS
+- [x] In-browser image maker: map, card, trend, ranking, table → PNG at 1080×1350 / 1200×675 / 1080×1920 with title, address (top and bottom, anti-crop) and source credit; phone share sheet for WhatsApp/Instagram, download elsewhere
+- [x] Page script into an external cached file so the page stays under 100 KB
+- [x] Ads at first sight: phone anchor ad (AdSense overlay format); desktop sidebar starts at the top of the page; first in-content slot moved up to after "Where the state stands"
+- [x] Verify: build, sizes, phone + desktop screenshots, the PNGs themselves, no overflow/console errors; artifact update
+- [ ] Re-run the critique and compare with 26/40
+
+## Critique fix pass: all P1 + P2, share strip, findings on charts (started 2026-12-17)
+
+Owner decisions (2026-12-17): keep sharing on every picture but make it friendlier and distinctive; differentiate from Google's AI answer and feed it; one ₹ GDP figure for the state per shared image (compare by rank/ratio); link shares option C (map and ranking share the ranking page); cut white space; the artifact holds only this design.
+
+- [x] Share strip under each picture, inside its frame: plain-text actions on the left (Copy link, Embed, CSV), 4 logos (WhatsApp, Instagram, LinkedIn, X) + download on the right; Facebook and the image sizes in the download menu; 44 px targets, 4 px gaps, ink2 at rest (F4, F5, F6, F7, F9)
+- [x] Option C links: map and ranking → /economy/gsdp/ranking/; card, trend, table → this page; og:image + twitter:card tags (F3)
+- [x] Findings on charts: trend title states the multiple, values at line ends, 2020-21 dip marked; ranking title states the ratio; share-image titles are findings; legend unit (F15, F16)
+- [x] Card: no second ₹ figure for the state (bars by rank, ratio in the claim); larger small text on the portrait card (F1, F25)
+- [x] "Cite this page" line with the quotable sentence (feeds AI answers and journalists)
+- [x] Phone first screen shows the red state above the anchor ad; anchor ad stays at first sight (state clears it); first in-content ad after the trend chart (F2, F14)
+- [x] Share menu above the anchor ad and opening upward near the bottom; Escape returns focus; disclosure semantics; error messages; "Copied" only on success; instant "Preparing picture…"; Instagram on desktop explains first; toasts timed to length (F8, F10, F11, F12, F24)
+- [x] Map: tap a state to see its value; trend tooltip closes on outside tap or scroll (F13)
+- [x] White space: desktop hero gap (ledger beside the map), tighter section spacing, method list stacked on phones (F17, F19)
+- [x] Self-host Anek Latin (latin subsets) so images embed it from our own server (F11, F22, F23)
+- [x] Verify (build, sizes, screenshots phone/desktop light/dark, 15 images, menu vs anchor, keyboard), artifact = this page only, decisions + design rules recorded
+
+### Review (2026-12-17, critique fix pass)
+- Checked over a local web server with headless Chrome, phone (390×844) and desktop (1280×800), light and dark: no overflow, no console errors (only the prototype's missing favicon). All 5 strips fit on screen with 5 icons each; smallest target 42.4 px (the copy-link text button), icons 44 px. Map and ranking link to `/economy/gsdp/ranking/`, the rest to the page's `#fragment`. Trend tooltip opens and closes on an outside tap; map tap shows "Karnataka: ₹29.06 lakh crore, rank 4 (2024-25)"; table sort works. Share menu opened near the anchor ad: every item on screen and clickable; Escape returns focus to the download button. Images: 15/15 (desktop) and 5/5 (phone) at exact pixel sizes, all looked at. Instagram on desktop explains first; LinkedIn opens with the ranking URL.
+- First screen: the red state is fully above the anchor ad at 390×844 (state bottom 648, ad top 774) and 360×740 (648 vs 731), with the prototype banner hidden as in production. Desktop: the sidebar ad is 62% visible at 1280×800; page height 6,597 px (the rail no longer stretches the grid).
+- Fixed during checking: the card caption ran off the card; the map's share strip sat between the map and its legend; on phones the strip's copy icon crowded the logos; story-size images left the lower half empty and put the brand under Instagram's top bar (now kept clear of Instagram's top and bottom bars, with the drawing centred and the ranking bars enlarged).
+- Sizes: `a-atlas.html` 99,442 bytes (budget 100 KB, very little room left); `iic.js` 26.0 KB; font 64 KB.
+- Not verified: real phones (share sheet, Instagram hand-off); the artifact viewer's sandbox (the font is fetched from the same origin there).
+
+### Review (2026-12-17, share logos and first-sight ads)
+- Built: logos on every picture; the image maker in `iic.js` (external, 19.9 KB) draws 15 images (5 pictures × 3 sizes), all checked at exact pixel size and looked at; page font embedded in the images; address under the title and again inside each picture. `a-atlas.html` 96.5 KB (was 99.9 KB before trimming the card SVG). Phone and desktop, light and dark: no overflow, no console errors; first sight: phone anchor ad 100% visible, desktop sidebar ad 69% visible at 1366×768.
+- Bugs found and fixed while checking: icon path rounding broke packed arc flags (pixel-compared all five logos after the fix: 0 differing pixels); the table wrapper widened the phone page; the desktop hero dropped below the sidebar (CSS order); the map legend overflowed into the sidebar; the landscape images' address ran into the chart.
+- Not verified: real phones (the WhatsApp/Instagram share sheet path needs a real Android/iPhone; headless Chrome has no share sheet).
+
+### Review (2026-12-17, ink fix pass)
+- Built `a-atlas.html` in ink and one red: 95.9 KB (budget 100 KB). Phone and desktop, light and dark: no overflow, no console errors, tooltip, sort and share menus work (menu stays on screen at 390 px). Detector: the cream-background finding is gone; 3 remaining flags are false positives (share card's own background; the hatched "no data" swatch).
+- Not done in this pass: self-hosted font (F22), share image export (placeholder until the owner picks the approach).
+
+- [ ] Design-tool findings to fix with the chosen palette: thick top border on the rank box and left stripe on the budget note read as generic AI patterns
+
+## Review (2026-12-16, design options)
+
+- Built: `site/prototype/options/` (A Atlas, B Almanac, C Poster, D Pocket, `index.html` comparison; `python3 site/prototype/options/build_all.py`). Shared data in `site/prototype/gsdp_model.py`; the October page rebuilds byte-identically from it.
+- Verified with headless Chrome (true 390 px phone viewport and 1280 px): no horizontal overflow, no console errors, chart tooltip, table sort and D's tabs work; HTML+CSS 42–54 KB per page (budget 100 KB). Palettes pass the dataviz validator (A and D in light and dark).
+- Fixed along the way (also present in the October page): charts were drawn at 720 px and shrunk on phones (labels ~6 px), now a phone-sized and a desktop chart; y-axis ran to 100 with data at 51 (nice-max steps added).
+- Not verified: real-device rendering (iPhone Safari, Android Chrome); Lighthouse/CWV scores; the budget projection figure (PRS-cited, marked unverified on the pages).
+- Published privately for phone review: https://claude.ai/artifact/9HLPEY47oUzB7eyrboEsAB
+
+## Competition teardown before building pages (started 2026-12-14)
+
+Goal: know, page by page, what ranks today for Cluster 1 (state economy) and Cluster 2 (mandi prices), and write a "how we beat it" spec for each page type before building anything.
+
+- [x] Owner checklist for Google India results (15 queries, phone): `docs/review/2026-12-google-india-check.md`
+- [x] Authority proxy: Tranco top-1M list (re-downloaded 15 Dec 2026 to `data/raw/tranco/2026-12-15/`, git-ignored)
+- [x] Teardown A: state pages ("gdp of {state}", "per capita income of {state}", "{state} economy"): top 5 pages each
+- [x] Teardown B: ranking pages ("richest/poorest state", "state wise per capita income", "state wise gdp") and the inflation calculator
+- [x] Teardown C: mandi pages (crop "rate today", named market "mandi bhav today", crop × state)
+- [x] Synthesis: `docs/competition-teardown.md`, with a "beat this" spec per page type, revised winnability and the first pages to build
+- [~] Merge in the owner's Google India findings, then re-rank Cluster 1 and 2 and update `docs/seo-opportunity.md` (8 of 15 queries checked on 16 Dec: all of Cluster 1 except 'inflation calculator rupee' ('…india' done instead); mandi queries 9–15 still open; scores re-ranked and a pointer section added; refresh click ceilings when the other 14 are in)
+
+Verification: every claim about a competitor page cites its URL and what was observed. Figures for page speed and authority name their source (PageSpeed Insights, Tranco). Anything inferred rather than observed is marked as such.
+
+## Review (2026-12-15)
+
+- Three teardown agents covered 15 queries (~75 page-one results); details in `docs/competition/A.md`, `B.md`, `C.md`; summary, revised scores, specs and decisions in `docs/competition-teardown.md`.
+- Verified by me: MoSPI figures quoted in A (Maharashtra, MP, West Bengal, Bihar; Assam and Haryana absent) match `data/raw/prototype/nas-state-2011-12.csv`; mandi feed coverage checked on the full 15 Dec feed (17,267 rows; Neemuch 35 rows, Maharashtra cotton 30 markets, turmeric 8 markets, 0 rows breaking min ≤ modal ≤ max).
+- Not verified: competitor details on pages that blocked automated reading (marked "snippet" in the files); Google India positions for 14 of 15 queries; structured data on most pages.
+- Incident: the scratchpad was wiped mid-task; outputs moved into the repo (lesson recorded).
+
+## Licence checks approved 2026-12-15
+
+- [x] Git-ignore owner screenshot folders (`docs/review/google-india-*/`)
+- [x] State budget / economic survey documents → `docs/licences/state-budgets.md`
+- [x] RBI Handbook of Statistics on Indian States + State Finances → `docs/licences/rbi.md`
+- [x] Labour Bureau CPI-IW (+ CPI base-year check, WPI terms) → `docs/licences/labour-bureau.md`
+- [x] Save evidence copies of each terms page to `docs/licences/evidence/2026-12-15/` and verify the quoted wording against them
+- [x] Update CLAUDE.md §3 source table, decisions.md status, and the teardown doc
+
+Verification: every quoted term matches the saved evidence copy word for word; any page that could not be fetched is listed as such.
+
+### Review (2026-12-16)
+- Records: `docs/licences/state-budgets.md`, `rbi.md`, `labour-bureau.md`. Evidence in `docs/licences/evidence/2026-12-15/` (checksums verified); full copies of pages whose terms restrict reproduction kept in `data/raw/licence-evidence/2026-12-15/`.
+- Verified by me against saved copies: every state's reuse wording (WB "Kolkata" heading is an HTML comment, not page content), RBI reproduction and linking clauses, Labour Bureau old and new wording, MoSPI CPI 2024=100 base and linking factor 0.5267.
+- Not verified: WPI data.gov.in resource IDs and years; the five state GSDP figures that rely on PRS; the DBIE disclaimer (needs a browser screenshot).
+
+### Review (2026-12-18, wave 1 page designs, subagent-driven)
+- Built: ranking pages (richest, poorest; two-measure map/bars switch), inflation calculator (MoSPI CPI Jan 2013–Dec 2025; Python model + calc.js with shared test cases), professional text standard on the GDP page, shared page shell, browser checks that fail loudly, `docs/design-system.md` rewritten from the built pages.
+- 11 tasks, each with its own review and fix rounds; final whole-branch review (15 findings) fixed in one wave and re-reviewed clean.
+- Tests: 59 Python + 5 node, all pass; `check_pages.py` exits 0 on all four pages. Sizes: GDP 99,335 B (665 B headroom), richest 86,801 B, poorest 87,687 B, calculator 41,885 B; JS 32.7 KB.
+- Notable catches: JS/Python rounding mismatch (₹0.01) and a sign bug on negative rates; stale result sentence; layout shift in the calculator; two ₹ results in one share image; false "not published" wording for Assam/Haryana; CSVs without credit; ads 32–40 px under share strips (now ≥48 px).
+- Rulings R1–R26 in the SDD ledger (`.superpowers/sdd/2026-12-17-wave1-page-designs/progress.md`, git-ignored until the commit).
