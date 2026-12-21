@@ -1,0 +1,9 @@
+id,name,unit,price_basis,higher_is_better,method_note
+cpi_2012,"Consumer Price Index, Combined, General",index (2012=100),,,MoSPI CPI on base 2012=100; published until December 2025.
+cpi_2024,"Consumer Price Index, Combined, General",index (2024=100),,,MoSPI CPI on base 2024=100; published from January 2025.
+cpi_linked,"Consumer Price Index, Combined, General (linked)",index (2024=100),,,"January 2013 to December 2025: 2012=100 index × 0.5267 (MoSPI linking factor), rounded to 2 decimals; from January 2026: 2024=100 index as published."
+gsdp_constant,Gross State Domestic Product (constant prices),₹ crore,constant,true,"Base 2011-12, constant (2011-12) prices."
+gsdp_current,Gross State Domestic Product (current prices),₹ crore,current,true,"Base 2011-12, current prices."
+mpi_headcount,Share of people in multidimensional poverty,%,,false,"Headcount ratio H, NITI Aayog national MPI (NFHS)."
+pcnsdp_constant,Per capita Net State Domestic Product (constant prices),₹,constant,true,"Base 2011-12, constant (2011-12) prices."
+pcnsdp_current,Per capita Net State Domestic Product (current prices),₹,current,true,"Base 2011-12, current prices."

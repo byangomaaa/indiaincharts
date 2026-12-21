@@ -2,7 +2,13 @@
 name = "indicharts-pipeline"
 version = "0.1.0"
 requires-python = "==3.14.*"
-dependencies = []
+dependencies = [
+    "httpx==0.29.0",
+    "pypdf==7.4.2",
+]
+
+[project.scripts]
+indicharts-pipeline = "indicharts_pipeline.cli:main"
 
 [dependency-groups]
 dev = ["pytest==9.2.0", "ruff==0.17.8"]
