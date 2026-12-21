@@ -33,3 +33,31 @@ test("Dependabot targets staging for every ecosystem", () => {
 test("Astro never inlines stylesheets (CSP allows only 'self' styles)", () => {
   assert.match(read("site/astro.config.mjs"), /inlineStylesheets: "never"/);
 });
+
+test("data robot workflows: app token, data-robot environment, pinned actions, refresh from staging", () => {
+  const refresh = read(".github/workflows/data-refresh.yml");
+  const promote = read(".github/workflows/data-promote.yml");
+  for (const wf of [refresh, promote]) {
+    assert.match(wf, /environment: data-robot/);
+    assert.match(wf, /actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e/);
+    assert.doesNotMatch(wf, /uses: [^@\n]+@v\d/);          // every action pinned by SHA
+  }
+  assert.match(refresh, /cron: "0 1 \* \* \*"/);
+  assert.match(refresh, /ref: \$\{\{ inputs.ref \|\| 'staging' \}\}/);
+  assert.match(promote, /workflows: \[live-check\]/);
+});
+
+test("robot scripts only ever create data/ branches", () => {
+  for (const f of ["robot_publish.sh", "robot_promote.sh"]) {
+    const s = read(`infra/scripts/${f}`);
+    assert.match(s, /branch="data\//);
+    assert.doesNotMatch(s, /git add (?!data)/);
+  }
+});
+
+test("while a held data PR is open, the robot opens no new one (no daily duplicates)", () => {
+  const s = read("infra/scripts/robot_publish.sh");
+  const guard = s.indexOf("--label needs-review");
+  assert.ok(guard > 0 && guard < s.indexOf("gh release create"));
+  assert.match(read(".github/workflows/data-refresh.yml"), /- name: Reminders\n\s+if: always\(\) && steps.app.outcome == 'success'/);
+});

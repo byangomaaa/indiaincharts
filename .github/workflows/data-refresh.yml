@@ -1,0 +1,56 @@
+name: data-refresh
+on:
+  schedule:
+    - cron: "0 1 * * *"   # 06:30 India time
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch to refresh from (proofs only; default staging)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    environment: data-robot
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.ROBOT_APP_ID }}
+          private-key: ${{ secrets.ROBOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || 'staging' }}
+          token: ${{ steps.app.outputs.token }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Robot identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+      - name: Refresh
+        working-directory: pipeline
+        run: |
+          uv sync --locked
+          uv run indicharts-pipeline refresh --snapshots "$RUNNER_TEMP/snapshots" --outcome "$RUNNER_TEMP/outcome.json"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OWNER_LOGIN: byangomaaa
+        run: infra/scripts/robot_publish.sh "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/snapshots"
+      - name: Reminders
+        if: always() && steps.app.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OWNER_LOGIN: byangomaaa
+        run: |
+          (cd pipeline && uv run indicharts-pipeline due --reminders "$RUNNER_TEMP/reminders.json")
+          infra/scripts/robot_reminders.sh "$RUNNER_TEMP/reminders.json"
