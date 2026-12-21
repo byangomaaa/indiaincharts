@@ -52,7 +52,7 @@ def parse_page(text: str, label: str, unit: str) -> tuple[list[str], dict[str, l
     return years, rows
 
 
-def load(folder: Path, geo: Geo, mospi_current: dict[Key, dict]) -> tuple[dict[Key, Value], dict]:
+def load(folder: Path, geo: Geo, mospi_live: dict[Key, str]) -> tuple[dict[Key, Value], dict]:
     pdf, meta = folder / PDF, folder / f"{PDF}.meta.yml"
     sha = check_sha(pdf, meta)
     from pypdf import PdfReader
@@ -71,11 +71,11 @@ def load(folder: Path, geo: Geo, mospi_current: dict[Key, dict]) -> tuple[dict[K
                     parsed[(indicator, g, year)] = (d / 100 if unit == "(₹ Lakh)" else d, f"{tid} p{pg}")
     matched, bad = 0, []
     for k, (d, ref) in parsed.items():
-        m = mospi_current.get(k)
+        m = mospi_live.get(k)
         if m is None:
             continue
-        if not agrees(k[0], d, m["value"]):
-            bad.append(f"{k} RBI {d} ({ref}) vs MoSPI {m['value']}")
+        if not agrees(k[0], d, m):
+            bad.append(f"{k} RBI {d} ({ref}) vs MoSPI {m}")
         matched += 1
     if bad:
         raise ManualError(f"RBI differs from MoSPI on {len(bad)} values, e.g. {bad[:3]}")

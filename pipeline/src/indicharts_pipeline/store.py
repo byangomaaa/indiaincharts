@@ -57,28 +57,33 @@ class Store:
                 cur[k] = r
         return cur
 
+    def live(self, dataset_id: str) -> dict[Key, str]:
+        """Current values, leaving out ones the source has withdrawn."""
+        return {k: r["value"] for k, r in self.current(dataset_id).items() if "withdrawn" not in r["flags"].split("|")}
+
     def releases(self) -> list[dict[str, str]]:
         return self.table("releases.csv")
 
     def diff(self, dataset_id: str, values: dict[Key, Value]) -> list[Change]:
-        cur = self.current(dataset_id)
+        live = self.live(dataset_id)
         changes: list[Change] = []
         for k in sorted(values):
-            old = cur.get(k)
+            old = live.get(k)
             if old is None:
                 changes.append(Change("new", k, None, values[k].value))
-            elif Decimal(old["value"]) != Decimal(values[k].value):
-                changes.append(Change("revised", k, old["value"], values[k].value))
-        for k in sorted(cur):
+            elif Decimal(old) != Decimal(values[k].value):
+                changes.append(Change("revised", k, old, values[k].value))
+        for k in sorted(live):
             if k not in values:
-                changes.append(Change("missing", k, cur[k]["value"], None))
+                changes.append(Change("missing", k, live[k], None))
         return changes
 
     def write(self, dataset_id: str, values: dict[Key, Value], changes: list[Change],
               release: dict[str, str]) -> None:
         rows = self.observations(dataset_id)
         for c in changes:
-            if c.kind == "missing":
+            if c.kind == "missing":  # a tombstone, so the withdrawal is reported once, never overwritten
+                rows.append(dict(zip(OBS_COLUMNS, [*c.key, "", release["id"], "withdrawn", ""], strict=True)))
                 continue
             v = values[c.key]
             flags = _flags(v.flags, "revised" if c.kind == "revised" else "")

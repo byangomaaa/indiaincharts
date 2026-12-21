@@ -50,9 +50,9 @@ def run(store: Store, raw: dict, values: dict[str, dict[Key, Value]], t: checks.
         return Outcome("unchanged")
     reasons: list[str] = []
     for ds, ch in changed.items():
-        cur = store.current(ds)
-        after = {k: r["value"] for k, r in cur.items()} | {k: v.value for k, v in values[ds].items()}
-        reasons += [f"{ds}: {r}" for r in checks.holds(ch, after, {k[1] for k in cur}, t)]
+        live = store.live(ds)
+        after = live | {k: v.value for k, v in values[ds].items()}
+        reasons += [f"{ds}: {r}" for r in checks.holds(ch, after, {k[1] for k in live}, t)]
     stamp, tagtime = now.strftime("%Y-%m-%dT%H:%M:%SZ"), now.strftime("%Y-%m-%d-%H%M")
     snapshots: list[str] = []
     for ds, ch in changed.items():

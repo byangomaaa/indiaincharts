@@ -44,7 +44,7 @@ NAS = Path(__file__).resolve().parents[2] / "data" / "observations" / "mospi-nas
 def test_real_handbook_matches_mospi(data_dir):
     from indicharts_pipeline.store import Store
     geo = Geo(tables.read(data_dir / "geography.csv"))
-    values, info = rbi.load(PDF.parent, geo, Store(data_dir).current("mospi-nas-state"))
+    values, info = rbi.load(PDF.parent, geo, Store(data_dir).live("mospi-nas-state"))
     assert info["matched"] >= 1000
     assert values[("gsdp_current", "18", "2024-25")].value == "643666.69"   # 6,43,66,669 lakh
     assert values[("pcnsdp_current", "6", "2024-25")].value == "353182"

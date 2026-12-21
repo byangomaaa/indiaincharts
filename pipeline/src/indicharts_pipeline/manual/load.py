@@ -13,15 +13,15 @@ DATASET = {"rbi": "rbi-handbook-states", "niti": "niti-mpi"}
 def run(source: str, store: Store, geo: Geo, folder: Path, now: datetime) -> str:
     ds = DATASET[source]
     if source == "rbi":
-        values, info = rbi.load(folder, geo, store.current("mospi-nas-state"))
+        values, info = rbi.load(folder, geo, store.live("mospi-nas-state"))
     else:
         values, info = niti.load(folder, geo)
     changes = store.diff(ds, values)
     if not changes:
         return f"{ds}: no change"
-    cur = store.current(ds)
-    after = {k: r["value"] for k, r in cur.items()} | {k: v.value for k, v in values.items()}
-    reasons = checks.holds(changes, after, {k[1] for k in cur}, checks.load_thresholds())
+    live = store.live(ds)
+    after = live | {k: v.value for k, v in values.items()}
+    reasons = checks.holds(changes, after, {k[1] for k in live}, checks.load_thresholds())
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     release = {"id": f"{ds}@{stamp}", "dataset_id": ds, "fetched_at": stamp, "published": info["published"],
                "reference": info["reference"], "snapshot": "", "sha256": info["sha256"],

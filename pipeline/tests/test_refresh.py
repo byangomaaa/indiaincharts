@@ -71,3 +71,15 @@ def test_summary_lists_changes(tmp_path, data_dir):
     assert text.startswith("## Data refresh: HOLD") and "gsdp_constant 30: growth -15.4%" in text
     assert "| dataset | new | revised | missing |" in text and "| mospi-nas-state | " in text and "more changes (see the diff)" in text
     assert json.loads(json.dumps(out.as_json()))["status"] == "hold"
+
+
+def test_a_withdrawn_value_holds_once_not_every_day(tmp_path, data_dir):
+    raw, values = collect(data_dir)
+    store = Store(tmp_path / "data")
+    refresh.run(store, raw, values, load_thresholds(), NOW, tmp_path / "s")
+    del values["mospi-nas-state"][("gsdp_current", "27", "2025-26")]
+    day2 = refresh.run(store, raw, values, load_thresholds(), NOW.replace(day=22), tmp_path / "s")
+    assert day2.status == "hold" and day2.reasons == [
+        "mospi-nas-state: missing: gsdp_current 27 2025-26 (was " + day2.changes["mospi-nas-state"][0].old + ")"]
+    day3 = refresh.run(store, raw, values, load_thresholds(), NOW.replace(day=23), tmp_path / "s")
+    assert day3.status == "unchanged"
