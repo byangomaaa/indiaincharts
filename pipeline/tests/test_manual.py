@@ -60,3 +60,21 @@ def test_rbi_agrees_with_mospi_up_to_whole_crore_rounding():
     assert not rbi.agrees("gsdp_current", Decimal(421053), "421051")
     assert rbi.agrees("pcnsdp_current", Decimal(69211), "69211")
     assert not rbi.agrees("pcnsdp_current", Decimal(69212), "69211")
+
+
+def _geo():
+    return Geo(tables.read(Path(__file__).resolve().parents[2] / "data" / "geography.csv"))
+
+
+def test_page_values_keeps_assam_and_haryana_by_lgd_code():
+    years, rows = rbi.page_values(PAGE, "TABLE 19:", "(₹)", _geo())
+    assert rows["18"][0] == "41,142" and rows["6"][-1] == "2,23,022" and len(years) == 8
+
+
+def test_a_kept_state_that_does_not_parse_fails_instead_of_vanishing():
+    footnoted = PAGE.replace("\nAssam 41,142", "\nAssam* 41,142")
+    with pytest.raises(ManualError, match="Assam .*18.* not found on TABLE 19"):
+        rbi.page_values(footnoted, "TABLE 19:", "(₹)", _geo())
+    name_alone = PAGE.replace("\nHaryana 1,06,085", "\nHaryana\n1,06,085")
+    with pytest.raises(ManualError, match="Haryana .*6.* not found on TABLE 19"):
+        rbi.page_values(name_alone, "TABLE 19:", "(₹)", _geo())

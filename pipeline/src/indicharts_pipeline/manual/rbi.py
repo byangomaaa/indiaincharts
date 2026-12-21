@@ -17,7 +17,7 @@ TABLES = [("T19", "TABLE 19:", "pcnsdp_current", (77, 78), "(₹)"),
           ("T20", "TABLE 20:", "pcnsdp_constant", (79, 80), "(₹)"),
           ("T21", "TABLE 21:", "gsdp_current", (81, 82), "(₹ Lakh)"),
           ("T22", "TABLE 22:", "gsdp_constant", (83, 84), "(₹ Lakh)")]
-KEEP = {"18", "6"}  # Assam, Haryana (LGD)
+KEEP = {"18": "Assam", "6": "Haryana"}  # LGD codes; MoSPI's state series lacks them
 MIN_MATCHED = 1000
 YEARS = re.compile(r"^\d{4}-\d{2}(?: \d{4}-\d{2})+$")
 NUM = r"(?:-|[\d,]+(?:\.\d+)?)"
@@ -52,6 +52,17 @@ def parse_page(text: str, label: str, unit: str) -> tuple[list[str], dict[str, l
     return years, rows
 
 
+def page_values(text: str, label: str, unit: str, geo: Geo) -> tuple[list[str], dict[str, list[str]]]:
+    """parse_page, with names resolved to LGD codes. Assam and Haryana must be there: MoSPI cannot cross-check
+    them, so a footnote mark or a wrapped name must fail rather than drop their row."""
+    years, rows = parse_page(text, label, unit)
+    by_geo = {geo.resolve(name): vals for name, vals in rows.items()}
+    for g, name in KEEP.items():
+        if g not in by_geo:
+            raise ManualError(f"{name} ({g}) not found on {label.rstrip(':')}: check the PDF page layout")
+    return years, by_geo
+
+
 def load(folder: Path, geo: Geo, mospi_live: dict[Key, str]) -> tuple[dict[Key, Value], dict]:
     pdf, meta = folder / PDF, folder / f"{PDF}.meta.yml"
     sha = check_sha(pdf, meta)
@@ -61,9 +72,8 @@ def load(folder: Path, geo: Geo, mospi_live: dict[Key, str]) -> tuple[dict[Key, 
     parsed: dict[Key, tuple[Decimal, str]] = {}
     for tid, label, indicator, pages, unit in TABLES:
         for pg in pages:
-            years, rows = parse_page(reader.pages[pg - 1].extract_text(), label, unit)
-            for name, vals in rows.items():
-                g = geo.resolve(name)
+            years, rows = page_values(reader.pages[pg - 1].extract_text(), label, unit, geo)
+            for g, vals in rows.items():
                 for year, raw in zip(years, vals, strict=True):
                     if raw == "-":
                         continue
