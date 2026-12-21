@@ -1,5 +1,5 @@
-// Writes the environment's _headers and robots.txt into a built site directory.
-import { writeFileSync, existsSync } from "node:fs";
+// Writes the environment's _headers and robots.txt into a built site directory; production loses /admin.
+import { writeFileSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,6 +37,7 @@ export function finalize(distDir, env) {
       throw new Error(`${own} already exists in ${distDir}: add its rules to finalize.mjs instead of site/public`);
   writeFileSync(join(distDir, "_headers"), headersFor(env));
   writeFileSync(join(distDir, "robots.txt"), robotsFor(env));
+  if (env === "production") rmSync(join(distDir, "admin"), { recursive: true, force: true });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

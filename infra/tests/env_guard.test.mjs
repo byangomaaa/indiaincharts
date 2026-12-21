@@ -111,3 +111,10 @@ test("production build linking a workers.dev address fails", () => {
   const d = site("production", { "a/index.html": '<a href="https://indicharts.byangomaaa.workers.dev/">x</a>' });
   assert.ok(checkBuild(d, "production").some((p) => /workers\.dev/.test(p)));
 });
+
+test("production build with an admin page fails", () => {
+  const d = site("production");
+  mkdirSync(join(d, "admin"));
+  writeFileSync(join(d, "admin", "index.html"), "<p>x</p>");
+  assert.ok(checkBuild(d, "production").some((p) => /admin/.test(p)));
+});

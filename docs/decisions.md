@@ -342,3 +342,25 @@ Spec: `docs/superpowers/specs/2026-12-19-phase1-foundation-design.md`.
 **Decision:** Claude merges pull requests into `staging` once every required check passes. Merges into `main`, which publish the live site, are always done by the owner.
 
 **Reason:** Staging is locked behind the owner's email code, so a mistake there reaches no one else, and it saves a click per change. The owner's click on `main` stays the review gate before anything goes public.
+
+## 2026-12-21 — Phase 1 data pipeline: CSV tables, Assam and Haryana ranked, release calendar, data robot (owner decisions)
+
+**Decision:**
+- **Budget card:** the state budget projection card is left out of the first release.
+- **Rankings:** Assam and Haryana are ranked in the richest and poorest rankings (2024-25), using RBI Handbook figures labelled with their source.
+- **Storage:** processed data is stored as CSV tables in `/data`, not a database file.
+- **Reminders:** a release calendar drives an admin page on staging (behind Access) and GitHub issues that email the owner. No phone calendar file.
+- **Robot:** a GitHub App runs a daily data check. It merges its own data-only pull requests into `staging` and then `main` when every check passes; it holds for review on big revisions, unusual jumps, missing values or a new state.
+- **PDFs:** source PDFs (RBI, NITI) are never published; only their fingerprints and details are committed.
+
+Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
+
+**Reason:**
+- 4 of 32 pages with a budget card would look uneven, and it adds a fourth hand-loaded source.
+- RBI's state figures are MoSPI's own (435 of 435 shared values match), and leaving Haryana out of "richest state" is a visible gap.
+- CSV diffs let anyone read exactly which numbers changed.
+- Only `/data` can be changed by the robot (`data-only` check); code still needs the owner's merge into `main`.
+
+**Trigger for Polars/DuckDB:** the pipeline uses Python's standard library for tables. Adopt Polars or DuckDB when a dataset passes about 100,000 rows (e.g. a saved mandi feed or district pages) or pages need joins across large datasets. The CSV format in `/data` does not change; only `store.py`, `normalise.py` and parts of `checks.py` are rewritten, proven by the same tests.
+
+**Finding:** CPI 2024=100 is served by the public API at `getCPIData` (not `getCPIIndex`), so no MCP endpoint is needed in production. Nov 2026 = 110.43. The linking factor 0.5267 matches the 2025 overlap within 0.26%.

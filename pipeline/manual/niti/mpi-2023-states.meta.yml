@@ -1,0 +1,11 @@
+source: niti
+title: "India: National Multidimensional Poverty Index — A Progress Review 2023 (Table 1, state/UT-wise)"
+publisher: NITI Aayog
+dataset_url: https://www.niti.gov.in/sites/default/files/2023-08/India-National-Multidimentional-Poverty-Index-2023.pdf
+published_or_updated: 2023-07-17
+downloaded: 2026-12-18
+licence: Aggregate figures with citation (docs/licences/niti-aayog.md)
+file: mpi-2023-states.csv            # hand-extracted from PDF page 352; 37 values checked (see mpi-2023-states.meta.md)
+sha256: ceedff3081395910b50f0c2ed6b1136e3ea9b64279dc5d62ddf95cdf289e8493
+pdf_sha256: 4c694f54b919704bc78d7dd2340c7d99e3aada3abff90d118202f2234c556fdf
+notes: "Columns h_2019_21 and h_2015_16 = headcount ratio H in %."

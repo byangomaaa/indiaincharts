@@ -34,6 +34,7 @@ export function checkBuild(distDir, env) {
     if (robots !== null && !/^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: staging must 'Disallow: /'");
   } else {
     if (robots !== null && /^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: production must not 'Disallow: /'");
+    if (existsSync(join(distDir, "admin"))) problems.push("admin/: the admin page must never be in a production build");
     for (const file of walk(distDir)) {
       if (!TEXT.has(extname(file))) continue;
       const body = readFileSync(file, "utf8");
