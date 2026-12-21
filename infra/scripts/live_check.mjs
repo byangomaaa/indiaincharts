@@ -62,7 +62,9 @@ const RUN = { locked: checkLocked, open: checkOpen, notOurs: checkNotOurs, media
 export async function runChecks(list, f) {
   const problems = [];
   for (const [name, url, extra] of list) {
-    const p = await RUN[name](url, f, extra);
+    let p;
+    try { p = await RUN[name](url, f, extra); }
+    catch (e) { p = `${url}: request failed (${e.cause?.code || e.message})`; }
     console.log(`live-check: ${p ? "FAIL" : "ok  "} ${name} ${url}`);
     if (p) problems.push(p);
   }
