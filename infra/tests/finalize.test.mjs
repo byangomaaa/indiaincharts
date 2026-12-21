@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { headersFor, robotsFor, finalize, CSP } from "../scripts/finalize.mjs";
@@ -43,5 +43,15 @@ test("finalize refuses to overwrite a _headers or _redirects the site already ha
     const d = mkdtempSync(join(tmpdir(), "fz-"));
     writeFileSync(join(d, name), "/embed/*\n  X-Frame-Options: ALLOWALL\n");
     assert.throws(() => finalize(d, "production"), new RegExp(name));
+  }
+});
+
+test("production finalize removes the admin page; staging keeps it", () => {
+  for (const env of ["staging", "production"]) {
+    const d = mkdtempSync(join(tmpdir(), "fz-"));
+    mkdirSync(join(d, "admin"));
+    writeFileSync(join(d, "admin", "index.html"), "<p>admin</p>");
+    finalize(d, env);
+    assert.equal(existsSync(join(d, "admin")), env === "staging");
   }
 });

@@ -20,6 +20,8 @@ jobs:
         run: uv sync --locked && uv run ruff check src tests && uv run pytest
       - name: Infra script tests
         run: node --test infra/tests/
+      - name: Site library tests
+        run: node --test site/tests/
       - name: Calculator tests (prototype)
         run: node --test site/prototype/tests/calc.test.mjs
   build:
