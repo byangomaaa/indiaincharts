@@ -12791,5 +12791,30 @@
 "msg": "Data fetched successfully",
 "statusCode": true
 }
+},
+{
+"path": "/api/cpi/getCPIData",
+"params": {
+"base_year": "2024",
+"series": "Current",
+"year": "2027",
+"state_code": "1",
+"sector_code": "3",
+"division_code": "0",
+"limit": "100",
+"page": "1",
+"Format": "JSON"
+},
+"body": {
+"data": [],
+"meta_data": {
+"page": 1,
+"totalRecords": 0,
+"totalPages": 1,
+"recordPerPage": 100
+},
+"msg": "No Data Found",
+"statusCode": true
+}
 }
 ]

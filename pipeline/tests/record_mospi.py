@@ -28,6 +28,9 @@ if __name__ == "__main__":
         mospi.fetch_nas(c)
         mospi.fetch_cpi_2012(c)
         mospi.fetch_cpi_2024(c, date(2026, 12, 21))
+        # January case: a year with no month yet answers "No Data Found" (true until mid-February 2027).
+        mospi.get_all(c, "/api/cpi/getCPIData", {"base_year": "2024", "series": "Current", "year": 2027,
+                      "state_code": 1, "sector_code": 3, "division_code": 0}, allow_empty=True)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(rec.log, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     print(f"recorded {len(rec.log)} answers to {OUT}")

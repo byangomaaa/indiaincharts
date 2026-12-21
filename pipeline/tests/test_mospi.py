@@ -29,11 +29,8 @@ def test_cpi_series():
 
 
 def test_current_year_without_data_is_fine_in_january():
-    def no_2027(table):
-        table[("/api/cpi/getCPIData", tuple(sorted({"base_year": "2024", "series": "Current", "year": "2027",
-               "state_code": "1", "sector_code": "3", "division_code": "0", "limit": "100", "page": "1",
-               "Format": "JSON"}.items())))] = {"data": [], "msg": "No Data Found", "statusCode": True}
-    rows = mospi.fetch_cpi_2024(client(no_2027), date(2027, 1, 5))
+    # The recording holds MoSPI's real answer for CPI 2027, fetched on 2026-12-22 before any 2027 month existed.
+    rows = mospi.fetch_cpi_2024(client(), date(2027, 1, 5))
     assert len(rows) == 23
 
 
