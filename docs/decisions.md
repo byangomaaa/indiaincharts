@@ -327,3 +327,12 @@ Spec: `docs/superpowers/specs/2026-12-19-phase1-foundation-design.md`.
 - A locked production proves the deploy route without exposing a half-built site.
 - Automatic updates keep release-day speed. The checks and one-click rollback are the safety net.
 - History costs well under 1 MB a year in data, and a few dozen MB a year in snapshots on GitHub Releases, so everything stays free.
+
+## 2026-12-21 — Zero Trust Free with a card on file (owner decision)
+
+**Decision:** The owner activated Cloudflare Zero Trust on the Free plan (team name `indicharts`) and accepted the card already on the account. Only one user (the owner) signs in. The deploy token has two permissions: Workers Scripts: Edit on the account, and Workers Routes: Edit on indicharts.com only. It doesn't expire and is stored only in the GitHub `staging` and `production` environments.
+
+**Reason:**
+- The Free plan costs $0 for up to 50 users; a charge would only come with more users or a paid plan, which needs the owner's approval.
+- A card on file was the only way to activate it, and Access needs no code of ours.
+- A narrow token limits what a leaked token could do.
