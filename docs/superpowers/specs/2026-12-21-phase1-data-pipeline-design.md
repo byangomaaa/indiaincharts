@@ -26,7 +26,9 @@ Part 2 writes the data only. The pages that read it are part 3 (Site). The one p
 - **RBI Handbook 2025-26** (`pipeline/manual/rbi/`, SHA-256 in its `.meta.yml`): Tables 19–22 on PDF pages 77–84 give per capita NSDP and GSDP, current and constant prices, base 2011-12. Assam and Haryana have 2011-12 to 2024-25; 2025-26 is "-". GSDP is in ₹ lakh, per capita in ₹. Where RBI and MoSPI cover the same state and year, 435 of 435 values match.
 - **CPI, 2012=100** ends at December 2025 (Dec 2025 = 198.0).
 - **CPI, 2024=100** exists and is current: MoSPI's MCP server returns November 2026, All India Combined General, index 110.43, inflation 6.17%. State codes differ from the 2012 series (All India = 1, not 99).
-- **The public API (`api.mospi.gov.in/api/cpi/getCPIIndex`) answers "No Data Found" for `base_year=2024`**, with the same filters the MCP server accepts. CLAUDE.md requires the production pipeline to call the API directly. The first data task resolves this (§7, risk 1).
+- **The 2024=100 series has its own endpoint:** `getCPIIndex` answers "No Data Found" for `base_year=2024`, but `api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&series=Current&year=YYYY&state_code=1&sector_code=3&division_code=0` returns the General index directly (found in the MCP server's public code, checked 2026-12-21). So the pipeline calls the API directly, as CLAUDE.md requires.
+- **The linking factor checks out:** for the 12 months of 2025, new index ÷ old index averages 0.52673; old × 0.5267 is within 0.26% of the new index in every month.
+- **NAS API:** `getNASData?base_year=2011-12&series=Current&frequency_code=Annually&indicator_code=23` (GSDP) and `=25` (per capita NSDP) return 450 rows each (30 states × 2011-12 to 2025-26), 100 per page, with `current_price`, `constant_price` and `unit` in each row.
 - **Linking factor 0.5267** (old 2012-base index × 0.5267 = new 2024-base index), from MoSPI's press release of 12 Feb 2026.
 
 ## 1. Sources and schedule
@@ -142,7 +144,7 @@ Thresholds live in `thresholds.toml`; every change is recorded in `docs/decision
 
 ## 7. Risks
 
-1. **CPI 2024=100 through the public API.** The first data task finds the working request (the MCP server's code is public). If no direct request works, Claude stops and asks the owner before any production use of the MCP endpoint.
+1. **CPI endpoints change again.** The 2024=100 series moved to `getCPIData`; a further move makes the fetch fail loudly, and the last good data stays live.
 2. **MoSPI changes field names or paging.** The schema and completeness checks fail the run loudly; the last good data stays live.
 3. **RBI changes table layout in a new edition.** Extraction is checked against the PDF by hand and against MoSPI's overlapping values.
 4. **The robot's key leaks.** The App can reach only this repository, cannot change anything outside `/data` on protected branches, and its key can be revoked in one click.
