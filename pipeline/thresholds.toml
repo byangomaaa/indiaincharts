@@ -1,0 +1,5 @@
+# Hold a data update for the owner's review (spec §4). Record every change in docs/decisions.md.
+revision_pct = 5.0        # a past value revised by more than this
+growth_min_pct = -15.0    # yearly GDP growth below this
+growth_max_pct = 30.0     # yearly GDP growth above this
+cpi_month_pct = 3.0       # CPI change from one month to the next above this
