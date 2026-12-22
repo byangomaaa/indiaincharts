@@ -18,12 +18,13 @@ def inp():
 
 
 def printed(f):
-    out = [f["answer"], *f["summary"], *f["notes"], f["card"]["title"], f["card"]["figure"], f["card"]["unit"],
-           f["card"]["bars_title"]]
+    out = [f["answer"]["text"], *f["summary"], *f["notes"], f["card"]["title"], f["card"]["figure"], f["card"]["unit"],
+           f["card"]["bars_title"], f["card"]["label"], f["card"]["name"]]
+    out += [s for r in f["related"] for s in (r["q"], r["a"])]
     out += [s for r in f["two_measures"] for s in (r["label"], r["name"], r["figure"], r["sub"])]
     out += [s for rows in f["bars"].values() for b in rows for s in (b["name"], b["value_str"], b["title"])]
     out += [s for r in f["table"] for k, s in r.items() if k != "geo"]
-    out += [b["value_str"] for b in f["card"]["bars"]]
+    out += [s for b in f["card"]["bars"] for s in (b["name"], b["value_str"], b["rank_label"])]
     out += [x["text"] for x in f["links"]]
     return out
 
@@ -70,7 +71,7 @@ def test_poorest_leads(inp):
     assert f["measures"][0]["key"] == "p" and f["measures"][0]["lead"] == "min"
     assert [m["key"] for m in f["measures"]] == ["p", "m"]
     assert f["values"]["high_m_name"] == "Bihar" and f["values"]["india_m"] == "14.96"
-    assert f["answer"].startswith("Bihar has both the lowest income per person (₹69,211, 2024-25)")
+    assert f["answer"]["text"].startswith("Bihar has both the lowest income per person (₹69,211, 2024-25)")
     assert f["summary"][-1].startswith("Bihar is lowest on income per person")
     assert [b["name"] for b in f["bars"]["p"]][:3] == ["Bihar", "Uttar Pradesh", "Jharkhand"]
     assert f["table"][0]["name"] == "Bihar" and f["table"][0]["rank_p"] == "32"
@@ -78,8 +79,8 @@ def test_poorest_leads(inp):
 
 def test_richest_wording(inp):
     f = ranking.page_facts(inp, "richest")
-    assert f["answer"] == ("Maharashtra has the largest economy (₹46.22 lakh crore) and Sikkim the highest income per "
-                           "person (₹6,46,183), 2024-25.")
+    assert f["answer"] == {"figure": None, "text": ("Maharashtra has the largest economy (₹46.22 lakh crore) and Sikkim the highest income per "
+                           "person (₹6,46,183), 2024-25.")}
     assert f["page_id"] == "richest-state" and f["path"] == "/economy/richest-state/"
     assert [x["href"] for x in f["links"]] == ["/economy/gsdp/maharashtra/", "/economy/gsdp/tamil-nadu/",
                                                "/economy/gsdp/uttar-pradesh/"]
@@ -105,3 +106,40 @@ def test_shapes(inp, kind):
     for m in f["measures"]:
         assert not re.search(r"grew [−-]", " ".join(f["summary"]))
     assert len(ranking.measures(inp)) == 3 and ranking.measures(inp)["m"]["all_india"] == 14.96
+
+
+@pytest.mark.parametrize("kind, title, name, fig", [("richest", "Richest state in India, 2024-25", "Maharashtra", "₹46.22"),
+                                                     ("poorest", "Poorest state in India, 2024-25", "Bihar", "₹69,211")])
+def test_card_follows_the_spec(inp, kind, title, name, fig):
+    c = ranking.page_facts(inp, kind)["card"]
+    assert (c["title"], c["name"], c["figure"]) == (title, name, fig)
+    assert [b["is_self"] for b in c["bars"]] == [True, False, False, False, False]
+    assert c["bars"][0]["name"] == name and c["bars"][0]["value_str"] == ""
+    assert max(b["frac"] for b in c["bars"]) == 1.0 and all({"value", "rank_label"} <= set(b) for b in c["bars"])
+    assert c["label"].startswith(f"Share card: {title}. {name} ") and fig in c["label"]
+
+
+def test_poorest_card_fractions_are_over_the_five_bars(inp):
+    c = ranking.page_facts(inp, "poorest")["card"]
+    five = [b["value"] for b in c["bars"]]
+    assert [b["frac"] for b in c["bars"]] == [x / max(five) for x in five]
+
+
+def test_related_questions(inp):
+    r = ranking.page_facts(inp, "richest")["related"]
+    assert [x["q"] for x in r] == ["Which is the poorest state in India?", "Which state has the highest income per person?",
+                                   "Which state has the largest economy?"]
+    assert [x["href"] for x in r] == ["/economy/poorest-state/", None, None]
+    assert r[0]["a"] == "By income per person in 2024-25: Bihar (₹69,211)."
+    p = ranking.page_facts(inp, "poorest")["related"]
+    assert p[0]["a"] == ("By total GSDP in 2024-25: Maharashtra (₹46.22 lakh crore). "
+                         "By income per person: Sikkim (₹6,46,183).")
+    assert [x["href"] for x in p] == ["/economy/richest-state/", None, None]
+    assert p[2]["q"] == "What is multidimensional poverty?"
+
+
+def test_richest_note_lists_units_missing_both_measures():
+    i = L.load(FROZEN)
+    i.nas["pcnsdp_current"]["13"] = dict(i.nas["pcnsdp_current"]["27"])   # Nagaland: income per person only
+    f = ranking.page_facts(i, "richest")
+    assert "Nagaland" not in f["notes"][1] and "Ladakh" in f["notes"][1]

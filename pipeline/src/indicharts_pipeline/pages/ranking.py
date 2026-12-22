@@ -174,13 +174,13 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     listed = [g for g, _ in lead_rows[first["key"]]]
     order = listed + [g for g in units if g not in listed]
     table = []
-    for g in order:
-        row = {"geo": g, "name": name[g]}
+    for u in order:
+        row = {"geo": u, "name": name[u]}
         for m in (first, second):
             k = m["key"]
-            if g in m["values"]:
-                row[f"value_{k}"], row[f"rank_{k}"] = _bare(m, m["values"][g]), str(rank[k][g])
-                v[f"table:{g}:{k}"], v[f"table:{g}:{k}:rank"] = row[f"value_{k}"], row[f"rank_{k}"]
+            if u in m["values"]:
+                row[f"value_{k}"], row[f"rank_{k}"] = _bare(m, m["values"][u]), str(rank[k][u])
+                v[f"table:{u}:{k}"], v[f"table:{u}:{k}:rank"] = row[f"value_{k}"], row[f"rank_{k}"]
             else:
                 row[f"value_{k}"] = row[f"rank_{k}"] = "—"
         table.append(row)
@@ -188,7 +188,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     missing = [g for g in units if g not in first["values"]]
     notes = [f"Ranks use {year}, the latest year with figures for every reporting state."]
     if rich:
-        absent = [g for g in units if not all(g in m["values"] for m in ms)]
+        absent = [g for g in units if not any(g in m["values"] for m in ms)]
         if absent:
             notes.append(f"No figure is published for {_names(inp, absent)}.")
     elif missing:
@@ -198,28 +198,60 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     lead_m = ms[0]
     k0 = lead_m["key"]
     word = WORD[(k0, lead_m["lead"])]
-    card_rows = all_bars[k0][:CARD_TOP]
-    card_bars = [{"geo": b["geo"], "name": b["name"], "frac": b["frac"], "is_lead": b["is_lead"],
-                  "value_str": "" if b["is_lead"] else _bare(lead_m, b["value"])} for b in card_rows]
-    for b in card_bars:
-        if b["value_str"]:
-            v[f"card:{b['geo']}"] = b["value_str"]
     lead_geo, lead_val = lead_rows[k0][0]
+    card_rows = lead_rows[k0][:CARD_TOP]
+    vmax5 = max(val for _, val in card_rows)
+    card_bars = []
+    for cg, val in card_rows:
+        card_bars.append({"geo": cg, "name": name[cg], "value": val, "frac": val / vmax5,
+                          # the leader's figure is the card's headline, so its bar carries no second figure
+                          "value_str": "" if cg == lead_geo else _bare(lead_m, val), "rank_label": "",
+                          "is_self": cg == lead_geo})
+        if cg != lead_geo:
+            v[f"card:{cg}"] = _bare(lead_m, val)
+    title = f"{'Richest' if rich else 'Poorest'} state in India, {year}"
+    figure = f"₹{_bare(lead_m, lead_val)}"
+    unit = "lakh crore at current prices" if k0 == "g" else "per person at current prices"
     card = {
-        "title": f"{name[lead_geo]} {word[0]}",
-        "figure": f"₹{_bare(lead_m, lead_val)}",
-        "unit": "lakh crore at current prices" if k0 == "g" else "per person at current prices",
-        "year": lead_m["year"],
+        "title": title, "name": name[lead_geo], "figure": figure, "unit": unit, "year": lead_m["year"],
         "bars_title": f"{word[1]}, {lead_m['year']}, {lead_m['unit']}",
         "bars": card_bars,
+        "label": f"Share card: {title}. {name[lead_geo]} {word[0]}, {figure} {unit}.",
     }
+
+    g_all, p_all = ms_all["g"], ms_all["p"]
+    if rich:
+        low_g, low_v = desc["p"][-1]
+        related = [
+            {"q": "Which is the poorest state in India?", "a": f"By income per person in {year}: {name[low_g]} ({_show(p, low_v)}).",
+             "href": f"/economy/{slugs.POOREST}/"},
+            {"q": "Which state has the highest income per person?", "a": f"{v['lead_p_name']}: {_show(p, lead_rows['p'][0][1])} in {year}.",
+             "href": None},
+            {"q": "Which state has the largest economy?", "a": f"{v['lead_g_name']}: {_show(g, lead_rows['g'][0][1])} in {year}.",
+             "href": None},
+        ]
+    else:
+        gg, gv = g_all["ranked"][0]
+        pg, pv = p_all["ranked"][0]
+        put("rich_g", g_all, [(gg, gv)])
+        related = [
+            {"q": "Which is the richest state in India?",
+             "a": f"By total GSDP in {year}: {name[gg]} ({_show(g_all, gv)}). By income per person: {name[pg]} ({_show(p_all, pv)}).",
+             "href": f"/economy/{slugs.RICHEST}/"},
+            {"q": "Which state has the lowest income per person?", "a": f"{name[l1]}: {_show(p, l1v)} in {p['year']}.", "href": None},
+            {"q": "What is multidimensional poverty?",
+             "a": ("A measure of deprivation in health, education and living standards, reported as the share of people who are "
+                   "poor on several indicators at once. Definition: NITI Aayog, National Multidimensional Poverty Index."),
+             "href": None},
+        ]
 
     links = [{"geo": g, "name": name[g], "text": f"GDP of {name[g]}", "href": f"/economy/gsdp/{slugs.slug(g)}/"}
              for g in links_geos]
 
     obs: list[Obs] = [o for m in ms for o in m["obs"]]
     return {
-        "page_id": slugs.RICHEST if rich else slugs.POOREST, "path": path, "measures": ms, "answer": answer,
+        "page_id": slugs.RICHEST if rich else slugs.POOREST, "path": path, "measures": ms,
+        "answer": {"text": answer, "figure": None},
         "two_measures": two_measures, "bars": all_bars, "table": table, "summary": summary, "values": v,
-        "notes": notes, "links": links, "obs": obs, "datasets": {o.dataset for o in obs}, "card": card,
+        "notes": notes, "links": links, "related": related, "obs": obs, "datasets": {o.dataset for o in obs}, "card": card,
     }

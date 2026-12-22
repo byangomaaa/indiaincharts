@@ -87,6 +87,9 @@ def page_facts(inp: Inputs) -> dict:
                "lead": f"₹100 in {first_year} =", "value_str": f"₹{_inr(r['value'])}", "when": f"in {lm}",
                "rate_str": "" if rate is None else f"Average inflation {rate:.1f}% a year"}
 
+    answer_text = f"{default['lead']} **{default['value_str']}** {default['when']}."
+    if default["rate_str"]:
+        answer_text += f" {default['rate_str']}."
     months = [{"value": k, "label": month_label(k)} for k in reversed(list(s["months"])) if k[:4] == latest[:4]]
     months += [{"value": str(y), "label": str(y)} for y in reversed(years)]
     for y in years:
@@ -107,9 +110,11 @@ def page_facts(inp: Inputs) -> dict:
     obs: list[Obs] = list(inp.cpi.values())
     return {
         "page_id": slugs.CALC, "path": f"/tools/{slugs.CALC}/",
-        "default": default, "months": months, "chart": chart, "table": table,
+        "answer": {"text": answer_text, "figure": default["value_str"]}, "default": default,
+        "table_heading": f"₹100 in earlier years, in {last_year} prices", "months": months, "chart": chart, "table": table,
         "index_json": {"months": s["months"], "first": s["first"], "latest": latest},
         "values": v, "summary": [], "notes": notes, "obs": obs, "datasets": {o.dataset for o in obs},
         "card": {"title": f"₹100 in {first_year} is worth", "figure": f"₹{end_label}", "unit": f"in {last_year} prices",
-                 "year": str(last_year)},
+                 "year": str(last_year),
+                 "label": f"Share card: ₹100 in {first_year} is worth ₹{end_label} in {last_year} prices."},
     }

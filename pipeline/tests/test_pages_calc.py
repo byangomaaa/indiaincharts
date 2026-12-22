@@ -40,15 +40,33 @@ def test_latest_month_january():
 def test_real_series_default():
     f = calc.page_facts(L.load(FROZEN))
     assert f["default"]["from"] == "2013" and f["default"]["to"] == "2026-11"
-    assert f["default"]["value_str"] == "₹177.29".replace("177.29", f["values"]["value"])
+    assert f["default"]["value_str"] == "₹190.54" and "4.9%" in f["default"]["rate_str"]
+    assert f["answer"] == {"text": "₹100 in 2013 = **₹190.54** in Nov 2026. Average inflation 4.9% a year.",
+                           "figure": "₹190.54"}
+    assert f["table_heading"] == "₹100 in earlier years, in 2025 prices"
     assert f["months"][0] == {"value": "2026-11", "label": "Nov 2026"}
     assert f["chart"][0] == ("2013", 100.0) and f["chart"][-1][0] == "2025"
     assert [r["year"] for r in f["table"]] == ["2013", "2015", "2020"]
     assert f["table"][0]["value_str"] == "₹177.29"
     assert f["index_json"]["first"] == "2013-01" and f["index_json"]["latest"] == "2026-11"
-    assert f["summary"] == [] and f["card"]["figure"].startswith("₹")
+    assert f["summary"] == [] and f["card"]["figure"] == "₹177"
 
 
 def test_live_data_invariants():
     f = calc.page_facts(L.load(DATA))
     assert f["default"]["from"] == "2013" and f["datasets"] == {"indicharts-cpi-linked"}
+
+
+def test_every_printed_number_is_in_values():
+    import re
+    token = re.compile(r"\d{4}-\d{2}|\d+(?:st|nd|rd|th)\b|\d+(?:,\d+)*(?:\.\d+)?")
+    f = calc.page_facts(L.load(FROZEN))
+    d, c = f["default"], f["card"]
+    out = [f["answer"]["text"], f["answer"]["figure"], d["lead"], d["value_str"], d["when"], d["rate_str"], *f["notes"], f["table_heading"],
+           c["title"], c["figure"], c["unit"], c["label"], *(m["label"] for m in f["months"]),
+           *(r[k] for r in f["table"] for k in r)]
+    have = {t for s in f["values"].values() for t in token.findall(s)}
+    for text in out:
+        for t in token.findall(str(text)):
+            assert t in have, (t, text)
+    assert c["label"].startswith("Share card: ₹100 in 2013 is worth ₹177 in 2025 prices")
