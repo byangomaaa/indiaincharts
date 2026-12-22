@@ -1,0 +1,5 @@
+id,name,publisher,licence,licence_doc,credit
+indicharts,IndiCharts (computed),IndiCharts,CC BY 4.0,docs/decisions.md,"Computed by IndiCharts from MoSPI CPI (2012=100 and 2024=100) using MoSPI's linking factor 0.5267. Visualised by IndiCharts."
+mospi,MoSPI (eSankhyiki),"Ministry of Statistics and Programme Implementation, Government of India",Use with credit (owner decision 2026-10-07),docs/licences/mospi.md,"Source: MoSPI (eSankhyiki). Visualised by IndiCharts."
+niti,NITI Aayog,NITI Aayog,Aggregate figures with citation (owner decision 2026-12-17),docs/licences/niti-aayog.md,"Source: NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023. Visualised by IndiCharts."
+rbi,Reserve Bank of India,Reserve Bank of India,"Reproduce accurately and without modification, with acknowledgement",docs/licences/rbi.md,"Source: Reserve Bank of India, Handbook of Statistics on Indian States 2025-26 (data: National Statistics Office, MoSPI), www.rbi.org.in. Visualised by IndiCharts."

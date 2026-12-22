@@ -1,0 +1,7 @@
+id,source_id,name,frequency,base,arrives,how
+indicharts-cpi-linked,indicharts,"CPI, All India, Combined, General, linked series",monthly,2024=100,derived,
+mospi-cpi-2012,mospi,"CPI, All India, Combined, General (2012=100)",monthly,2012=100,api,
+mospi-cpi-2024,mospi,"CPI, All India, Combined, General (2024=100)",monthly,2024=100,api,
+mospi-nas-state,mospi,"State accounts: GSDP and per capita NSDP",annual,2011-12,api,
+niti-mpi,niti,National Multidimensional Poverty Index (state table),irregular,,manual,"Download the new report PDF from niti.gov.in, put it in pipeline/manual/niti/ with a .meta.yml note, then tell Claude: load-manual niti."
+rbi-handbook-states,rbi,Handbook of Statistics on Indian States (tables 19-22),annual,2011-12,manual,"Download the new Handbook of Statistics on Indian States PDF from www.rbi.org.in (Publications > Annual), put it in pipeline/manual/rbi/ with a .meta.yml note, then tell Claude: load-manual rbi."
