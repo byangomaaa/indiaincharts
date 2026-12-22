@@ -62,9 +62,17 @@ def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:
             yield from _strings(f[k], k)
     if isinstance(f.get("answer"), dict) and isinstance(f["answer"].get("text"), str):
         yield "meta description", text.meta_description(f["answer"]["text"])
-    for i, u in enumerate(f.get("map", {}).get("units", [])):  # map tooltips, once the facts command adds the map
+    m = f.get("map") or {}  # added by the facts command; the calculator has none
+    for i, u in enumerate(m.get("units", [])):
         for k, tip in u.get("tips", {}).items():
             yield f"map.units[{i}].tips.{k}", tip
+    for L in m.get("layers", []):
+        for g, lab in L.get("labels", {}).items():
+            yield f"map.layers.{L.get('key')}.labels.{g}", lab["text"]
+        for i, b in enumerate(L.get("legend", [])):
+            yield f"map.layers.{L.get('key')}.legend[{i}]", f"{b['lo']} {b['hi']}"
+    for i, d in enumerate(m.get("disputed", [])):
+        yield f"map.disputed[{i}].title", d["title"]
 
 
 def _specific(summary: list[str]) -> set[str]:

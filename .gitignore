@@ -19,6 +19,7 @@ __pycache__/
 node_modules/
 site/dist/
 site/.astro/
+site/.facts/
 
 # Local data scratch (raw snapshots live in R2, not git)
 data/raw/
