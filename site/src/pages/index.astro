@@ -1,14 +1,8 @@
 ---
+// Interim page until Task 11 builds the home index from site.json.
+import Base from "../layouts/Base.astro";
+import { SITE_NAME, S } from "../strings/en.ts";
 ---
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="indicharts-build" content="indicharts" />
-    <title>IndiCharts</title>
-  </head>
-  <body>
-    <main><h1>IndiCharts</h1><p>Indian government statistics, as charts. Coming soon.</p></main>
-  </body>
-</html>
+<Base title={SITE_NAME} meta={S.comingSoon} path="/" crumbs={[]} jsonld={null} ogImage={null} scripts={[]}>
+  <Fragment slot="htext"><h1>{SITE_NAME}</h1><p class="answer">{S.comingSoon}</p></Fragment>
+</Base>
