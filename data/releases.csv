@@ -2,6 +2,7 @@ id,dataset_id,fetched_at,published,reference,snapshot,sha256,source_unit
 indicharts-cpi-linked@2026-12-21T18:35:10Z,indicharts-cpi-linked,2026-12-21T18:35:10Z,2026-12-21,2026-11,,e7f8151a39588260bd3bda82179569bcfd260735b74c9f40b63cfdf7e71dd691,"index, 2024=100 (linked)"
 mospi-cpi-2012@2026-12-21T18:35:10Z,mospi-cpi-2012,2026-12-21T18:35:10Z,2026-12-21,2025-12,raw-mospi-cpi-2012-2026-12-21-1835,8747bd2a4baec7624ba73d1506702a1eb3e7abef9b504e278536e41ae0257dc9,"index, 2012=100"
 mospi-cpi-2024@2026-12-21T18:35:10Z,mospi-cpi-2024,2026-12-21T18:35:10Z,2026-12-21,2026-11,raw-mospi-cpi-2024-2026-12-21-1835,06a191f1dbe13b884260cd4dfc1229d55c20559c3c4363d57431f55aa796abf0,"index, 2024=100"
+mospi-cpi-2024@2026-12-22T17:48:55Z,mospi-cpi-2024,2026-12-22T17:48:55Z,2026-12-22,2026-11,raw-mospi-cpi-2024-2026-12-22-1748,06a191f1dbe13b884260cd4dfc1229d55c20559c3c4363d57431f55aa796abf0,"index, 2024=100"
 mospi-nas-state@2026-12-21T18:35:10Z,mospi-nas-state,2026-12-21T18:35:10Z,2026-12-21,2025-26,raw-mospi-nas-state-2026-12-21-1835,380a098fec54ebdeb5c14f6e78a6a0aef11cbce8842393a12df43e668b44496b,"₹ crore (GSDP), ₹ (per capita)"
 niti-mpi@2026-12-21T18:35:17Z,niti-mpi,2026-12-21T18:35:17Z,2023-07-17,2023 report,,4c694f54b919704bc78d7dd2340c7d99e3aada3abff90d118202f2234c556fdf,% (headcount ratio)
 rbi-handbook-states@2026-12-21T18:35:17Z,rbi-handbook-states,2026-12-21T18:35:17Z,2026-11-30,2025-26 edition,,6daea6c9894081b5523e7db5e295441bd319772b83e5e526f5c7636e4eece6b2,"₹ lakh (GSDP, converted ÷100 to ₹ crore), ₹ (per capita)"
