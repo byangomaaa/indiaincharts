@@ -6,9 +6,11 @@
 
 ---
 
-## Current status (updated 2026-12-21)
+## Current status (updated 2026-12-22)
 
-**Phase 1 part 1 — Foundation: done (2026-12-21).** Three Cloudflare Workers (static assets only) deploy from GitHub Actions after the checks pass: `indicharts.com` (locked with Access until launch), `staging.indicharts.com` (locked with Access), `media.indicharts.com` (public). Branch protection on `staging` and `main`; every check was made to fail once on purpose and a rollback was proven (`tasks/todo.md`). Claude merges into `staging`; the owner merges into `main`. **Next:** Phase 1 part 2, the Data pipeline spec.
+**Phase 1 part 1 — Foundation: done (2026-12-21).** Three Cloudflare Workers (static assets only) deploy from GitHub Actions after the checks pass: `indicharts.com` (locked with Access until launch), `staging.indicharts.com` (locked with Access), `media.indicharts.com` (public). Branch protection on `staging` and `main`; every check was made to fail once on purpose and a rollback was proven (`tasks/todo.md`). Claude merges into `staging`; the owner merges into `main`.
+
+**Phase 1 part 2 — Data pipeline: done (2026-12-22).** `pipeline/` (Python standard library + httpx + pypdf) fills `/data` with append-only CSV tables: MoSPI state GDP/per capita and CPI (both bases, linked ×0.5267), RBI Handbook for Assam and Haryana, NITI MPI. Every run ends in pass, hold or fail. The data robot (GitHub App `indicharts-data-robot`, environment `data-robot`) runs daily at 06:30 IST: a pass merges itself into staging and is promoted to main after a green staging deploy; a hold waits for the owner; reminder issues for downloads due and late releases; admin page at `staging.indicharts.com/admin/` (staging only). Fail, hold, no-duplicate and reminder proven (`tasks/todo.md`); the first real pass is expected with CPI Dec 2026 (~12 Jan 2027). Runbook: `docs/runbook.md` → Data robot. **Next:** Phase 1 part 3, the Site spec.
 
 **Phase 0 — Discovery: done** (PRs #1 and #2 merged).
 
@@ -36,7 +38,7 @@
 
 **Known data issues:** state GSDP exists only on the 2011-12 base; Haryana missing from MoSPI state series; 2025-26 has 15 of 30 states; data.gov.in API back up since 2026-12-14 (catalogue snapshot + live series in `docs/data-inventory.md` B7); TradeStat India→USA 2023-24 anomaly. Details in `docs/decisions.md` (2026-10-09, "Data findings").
 
-**Data location today:** raw snapshots only on the owner's Mac in `data/raw/` (git-ignored, **no backup yet**). Storage decided 2026-12-17: they move to dated GitHub Releases in Phase 1.
+**Data location today:** processed tables in `/data` (in git). Raw MoSPI answers on dated GitHub Releases (`raw-<dataset>-<date>-<time>`). Older Phase 0 snapshots and the owner's PDFs stay only on the owner's Mac (`data/raw/`, `pipeline/manual/`; git-ignored, **no backup yet**).
 
 ---
 
@@ -121,7 +123,7 @@ Use it for **discovery only**. The production pipeline calls `api.mospi.gov.in` 
 
 **Chosen stack (defaults — propose changes with reasons)**
 - **Site:** Astro (static output, zero JS by default; small interactive "islands" only where needed). TypeScript.
-- **Data pipeline:** Python with Polars/DuckDB, run on **GitHub Actions** schedules. No always-on server.
+- **Data pipeline:** Python (standard library + httpx + pypdf; CSV tables), run on **GitHub Actions** schedules. No always-on server. Polars/DuckDB only when the trigger in `docs/decisions.md` (2026-12-21) is met.
 - **Storage (decided 2026-12-17):** start **without R2**. Processed data as compressed CSV/Parquet in the repo; raw snapshots on dated GitHub Releases. Move media to R2 at ~15,000 files (see Hosting).
 - **Hosting (decided 2026-12-19):** Cloudflare **Workers static assets**, three projects: `indicharts` (indicharts.com), `indicharts-staging` (staging.indicharts.com) and `indicharts-media` (media.indicharts.com). GitHub Actions deploys them only after the checks pass. Infographic PNGs, CSVs and chart-data JSON live at **`media.indicharts.com`** from day one, under versioned, immutable file names. When it nears ~15,000 files, re-point that hostname to an R2 bucket: no address changes. Every media URL is built from one setting (`MEDIA_BASE`). One shared embed page. See `docs/decisions.md` (2026-10-07, 2026-12-17).
 - **Spare addresses:** `workers.dev` and preview URLs are switched off in each Worker's config, guarded by `env-guard` in CI and confirmed daily by `live-check`.
@@ -279,7 +281,8 @@ Pages are unlimited in principle; this workflow only decides **order**.
 **Code flow:** `feature/*` → PR into `staging` → CI checks + owner looks at staging → PR `staging` → `main` → production deploy. Branch protection: no direct pushes to `main` or `staging`; merges only via PR with green CI. Claude merges into `staging`; the owner merges into `main`.
 
 **CI checks (must pass to merge, in place since 2026-12-21):** `tests`, `build (staging)` and `build (production)` (each runs `env-guard`: staging must be noindex, production must not contain staging URLs or noindex, Worker configs must keep `workers.dev` and previews off; and `budget`: HTML+CSS < 100 KB, JS < 50 KB), and `data-only` (robot `data/*` branches may change `data/` only). After every deploy and daily, `live-check` confirms the Access locks, the www redirect, media cache headers and that `workers.dev` serves nothing of ours.
-**Still to add (later parts):** data validation; summary number-match test; link checker; structured-data validation; Lighthouse/CWV on sample pages.
+**Data checks (since 2026-12-22):** every pipeline run validates schema, units, paging totals, place names, the CPI link and RBI vs MoSPI; holds go to the owner (`docs/runbook.md` → Data robot).
+**Still to add (later parts):** summary number-match test; link checker; structured-data validation; Lighthouse/CWV on sample pages.
 
 **Data flow:** pipeline always writes to **staging** first → validation → promotion to production.
 - Updates to **existing live pages** (new release values) that pass every check are **auto-promoted** (keeps release-day speed).
