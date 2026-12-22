@@ -1,9 +1,9 @@
 """Quality gate and number match: a page is built only if every check passes (CLAUDE.md 6.3, 6.4).
 
 check_page reads every data-bearing visible string of a page, per kind, and requires each number in it to be one of
-the page's `values` (or a year or period). Fixed-wording lines (sources, method, citation, captions, breadcrumbs) are
-read for banned phrases only. check_site looks across pages: no summary sentence twice, and at least 3 summary
-numbers that are not printed by every page of the kind.
+the page's `values` (or a year or period). Fixed-wording lines (sources, method, citation, captions, breadcrumbs, and
+the source, credit and date lines inside `texts`) are read for banned phrases only. check_site looks across pages: no
+summary sentence twice, and at least 3 summary numbers that are not printed by every page of the kind.
 """
 import re
 from collections.abc import Iterator
@@ -19,23 +19,24 @@ MIN_SUMMARY_NUMBERS = 3
 
 COMMON = ("answer", "summary", "notes", "card")
 VISIBLE = {  # data-bearing visible parts per kind (number match and banned phrases)
-    "state": (*COMMON, "stand", "trend", "rank_bars", "table", "related"),
-    "ranking": (*COMMON, "measures", "two_measures", "bars", "table", "related", "links"),
-    "calc": (*COMMON, "default", "months", "chart", "table", "table_heading"),
+    "state": (*COMMON, "stand", "trend", "rank_bars", "table", "related", "texts"),
+    "ranking": (*COMMON, "measures", "two_measures", "bars", "table", "related", "links", "texts"),
+    "calc": (*COMMON, "default", "months", "chart", "table", "table_heading", "texts"),
 }
 OPTIONAL = ("title", "meta")  # added by the facts command; matched when present
 FIXED = ("sources", "method", "citation", "captions", "crumbs")  # fixed wording: banned phrases only
+TEXTS_FIXED = ("source", "credit", "updated_long")  # keys inside `texts` holding source lines and dates: likewise
 SKIP = {  # keys whose values are ids, addresses, raw numbers or form values, never printed as text
     "geo", "href", "path", "slug", "page_id", "key", "fmt", "value", "values", "ranked", "obs", "datasets",
-    "index_json", "d", "marker", "classes", "from", "to", "amount",
+    "index_json", "d", "marker", "classes", "from", "to", "amount", "link", "id",
 }
 REQUIRED = {
     "state": ("page_id", "path", "values", "answer", "summary", "notes", "card", "stand", "trend", "rank_bars",
-              "table", "related", "neighbours", "obs", "datasets"),
+              "table", "related", "neighbours", "texts", "obs", "datasets"),
     "ranking": ("page_id", "path", "values", "answer", "summary", "notes", "card", "measures", "two_measures", "bars",
-                "table", "related", "links", "obs", "datasets"),
+                "table", "related", "links", "texts", "obs", "datasets"),
     "calc": ("page_id", "path", "values", "answer", "notes", "card", "default", "months", "chart", "table",
-             "table_heading", "index_json", "obs", "datasets"),
+             "table_heading", "index_json", "texts", "obs", "datasets"),
 }
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z₹])")
 
@@ -56,10 +57,14 @@ def _strings(x, where: str) -> Iterator[tuple[str, str]]:
             yield from _strings(v, f"{where}[{i}]")
 
 
+def _texts_fixed(where: str) -> bool:
+    return any(seg.split("[")[0] in TEXTS_FIXED for seg in where.split(".")[1:])
+
+
 def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:
     for k in (*VISIBLE[kind], *OPTIONAL):
         if k in f:
-            yield from _strings(f[k], k)
+            yield from ((w, s) for w, s in _strings(f[k], k) if not (k == "texts" and _texts_fixed(w)))
     if isinstance(f.get("answer"), dict) and isinstance(f["answer"].get("text"), str):
         yield "meta description", text.meta_description(f["answer"]["text"])
     m = f.get("map") or {}  # added by the facts command; the calculator has none
@@ -95,6 +100,7 @@ def check_page(f: dict, kind: str) -> list[str]:
             if t not in allowed and not PERIOD.fullmatch(t):
                 problems.append(f"{pid}: {where}: number {t} is not in values ({s!r})")
     fixed = [x for k in FIXED if k in f for x in _strings(f[k], k)]
+    fixed += [(w, s) for w, s in _strings(f.get("texts", {}), "texts") if _texts_fixed(w)]
     for where, s in visible + fixed:
         for p in text.banned_phrases(s):
             if p == "?" and where.endswith(".q"):  # related questions render in <summary>, where "?" belongs

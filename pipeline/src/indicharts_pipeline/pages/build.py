@@ -137,6 +137,7 @@ def _page(kind: str, f: dict, inp: Inputs, mp: _Map) -> dict:
         "citation": text.citation(h1, f["path"], lu.year, lu, text.publishers(f, inp)),
         "captions": text.captions(kind, f, inp), "notes": text.notes_for(None, {"notes": f["notes"]}, inp),
     })
+    p["texts"] = text.texts_for(kind, p, inp)   # adds the numbers it prints to p["values"]
     if kind == "state":
         p["neighbours"] = {k: None if g is None else {"geo": g, "name": inp.names[g], "path": _state_path(g)}
                            for k, g in f["neighbours"].items()}

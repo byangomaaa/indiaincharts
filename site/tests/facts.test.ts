@@ -7,7 +7,7 @@ import { loadPage, loadSite, pagesOf } from "../src/lib/facts.ts";
 
 const COMMON = ["kind", "page_id", "path", "title", "h1", "meta", "crumbs", "last_updated", "jsonld", "csv",
                 "sources", "method", "citation", "captions", "notes", "card"];
-const STATE = ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours"];
+const STATE = ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"];
 
 function statePage(id: string): Record<string, unknown> {
   const p: Record<string, unknown> = { schema: 1 };
@@ -53,4 +53,18 @@ test("loadSite checks its keys too", () => {
 test("pagesOf loads every page of one kind", () => {
   assert.deepEqual(pagesOf("state", dir).map((p) => p.page_id), ["good"]);
   assert.deepEqual(pagesOf("calc", dir), []);
+});
+
+test("loadPage requires the page texts on every content kind", () => {
+  const { texts: _x, ...p } = statePage("notexts");
+  write("notexts", p);
+  assert.throws(() => loadPage("notexts", dir), { message: 'facts/notexts.json: missing "texts"' });
+  for (const kind of ["ranking", "calc"]) {
+    write(`${kind}-notexts`, { ...p, kind, measures: 1, two_measures: 1, bars: 1, links: 1, default: 1, months: 1, chart: 1 });
+    assert.throws(() => loadPage(`${kind}-notexts`, dir), { message: `facts/${kind}-notexts.json: missing "texts"` });
+  }
+});
+
+test("the real facts carry texts", () => {
+  for (const kind of ["state", "ranking", "calc"] as const) for (const p of pagesOf(kind)) assert.ok(p.texts.share, p.page_id);
 });

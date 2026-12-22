@@ -19,7 +19,13 @@ def build_pages(inp) -> list[dict]:
                     "captions": text.captions(kind, f, inp),
                     "citation": text.citation(text.h1(kind, f), f["path"], 2026, L.last_updated(inp, f["obs"]),
                                               text.publishers(f, inp))})
+        out[-1]["texts"] = text.texts_for(kind, f, inp)
     return out
+
+
+def with_texts(kind: str, f: dict, inp) -> dict:
+    """A page's facts plus its texts (the facts command adds them)."""
+    return {**f, "texts": text.texts_for(kind, f, inp)}
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +35,7 @@ def inp():
 
 @pytest.fixture(scope="module")
 def mh(inp):
-    return gsdp.state_facts(inp, "27")
+    return with_texts("state", gsdp.state_facts(inp, "27"), inp)
 
 
 def test_token_and_numbers_in():
@@ -68,8 +74,8 @@ VISIBLE_CASES = [  # (kind, part, the dict that holds the string, its key)
 @pytest.mark.parametrize(("kind", "where", "holder", "key"), VISIBLE_CASES,
                          ids=[f"{k}-{w}" for k, w, *_ in VISIBLE_CASES])
 def test_gate_reads_every_visible_part(inp, mh, kind, where, holder, key):
-    build = {"state": lambda: mh, "ranking": lambda: ranking.page_facts(inp, "richest"),
-             "calc": lambda: calc.page_facts(inp)}
+    build = {"state": lambda: mh, "ranking": lambda: with_texts("ranking", ranking.page_facts(inp, "richest"), inp),
+             "calc": lambda: with_texts("calc", calc.page_facts(inp), inp)}
     f = build[kind]()
     assert gate.check_page(f, kind) == []
     bad = copy.deepcopy(f)
@@ -80,7 +86,7 @@ def test_gate_reads_every_visible_part(inp, mh, kind, where, holder, key):
 
 
 def test_gate_reads_the_calculator_lead(inp):
-    c = copy.deepcopy(calc.page_facts(inp))
+    c = copy.deepcopy(with_texts("calc", calc.page_facts(inp), inp))
     c["default"]["lead"] = "₹777 in 2013 just ="
     problems = gate.check_page(c, "calc")
     assert any("777" in p for p in problems) and any("'just'" in p for p in problems)
@@ -109,7 +115,7 @@ def test_gate_thresholds_and_keys(inp, mh):
     short = copy.deepcopy(mh)
     short["trend"]["points"] = short["trend"]["points"][:2]
     assert any("trend" in p for p in gate.check_page(short, "state"))
-    r = copy.deepcopy(ranking.page_facts(inp, "richest"))
+    r = copy.deepcopy(with_texts("ranking", ranking.page_facts(inp, "richest"), inp))
     assert gate.check_page(r, "ranking") == []
     r["measures"][0]["ranked"] = r["measures"][0]["ranked"][:4]
     assert any("ranked units" in p for p in gate.check_page(r, "ranking"))
@@ -118,8 +124,9 @@ def test_gate_thresholds_and_keys(inp, mh):
     few = copy.deepcopy(mh)
     few["summary"] = ["Maharashtra ranked **1st** in 2024-25."]
     assert any("page-specific" in p for p in gate.check_page(few, "state"))
-    c = calc.page_facts(inp)
+    c = with_texts("calc", calc.page_facts(inp), inp)
     assert c["summary"] == [] and gate.check_page(c, "calc") == []
+    assert any("missing 'texts'" in p for p in gate.check_page(calc.page_facts(inp), "calc"))
 
 
 def test_gate_reports_malformed_parts(inp, mh):
@@ -144,7 +151,7 @@ def test_duplicate_sentence_across_pages(inp):
 def test_boilerplate_numbers_do_not_count(inp):
     """A number every page of a kind prints (e.g. the count of ranked units) is not page-specific."""
     a = {**gsdp.state_facts(inp, "27"), "kind": "state"}
-    b = copy.deepcopy({**gsdp.state_facts(inp, "24"), "kind": "state"})
+    b = copy.deepcopy({**with_texts("state", gsdp.state_facts(inp, "24"), inp), "kind": "state"})
     b["summary"] = [(f"Of the {b['n_rank']} states and UTs ranked in 2024-25, Gujarat ranked {b['values']['rank']}, "
                     f"at ₹{b['values']['gsdp_latest_lc']} lakh crore.")]
     assert gate.check_page(b, "state") == []  # three numbers on the page alone
@@ -175,4 +182,56 @@ def test_gate_reads_map_labels_legend_and_disputed(inp, mh):
         bad = copy.deepcopy(good)
         edit(bad)
         assert any(needle in p for p in gate.check_page({**mh, "map": bad}, "state")), needle
-    assert gate.check_page({**calc.page_facts(inp), "map": None}, "calc") == []
+    assert gate.check_page({**with_texts("calc", calc.page_facts(inp), inp), "map": None}, "calc") == []
+
+
+TEXT_CASES = [  # (kind, the dict that holds a texts string, its key)
+    ("state", lambda t: t, "trend_h2"),
+    ("state", lambda t: t, "rank_lede"),
+    ("state", lambda t: t["legend"], "h"),
+    ("state", lambda t: t["share"]["map"], "title"),
+    ("state", lambda t: t["toc"][3], "label"),
+    ("ranking", lambda t: t["bars_h2"], "g"),
+    ("ranking", lambda t: t["share"]["rank"]["title"], "p"),
+    ("ranking", lambda t: t["legend"]["p"]["items"], 0),
+    ("calc", lambda t: t, "chart_desc"),
+    ("calc", lambda t: t["share"]["chart"], "title"),
+]
+
+
+@pytest.mark.parametrize(("kind", "holder", "key"), TEXT_CASES, ids=[f"{k}-{i}" for i, (k, *_) in enumerate(TEXT_CASES)])
+def test_gate_reads_texts(inp, mh, kind, holder, key):
+    """A changed number in a texts string fails the number match."""
+    f = {"state": lambda: mh, "ranking": lambda: with_texts("ranking", ranking.page_facts(inp, "richest"), inp),
+         "calc": lambda: with_texts("calc", calc.page_facts(inp), inp)}[kind]()
+    assert gate.check_page(f, kind) == []
+    bad = copy.deepcopy(f)
+    target = holder(bad["texts"])
+    target[key] = target[key] + " 777.77"
+    assert any("777.77" in p and "texts" in p for p in gate.check_page(bad, kind))
+
+
+def test_gate_changed_heading_number_and_banned_share_sub(mh):
+    v = mh["values"]["nominal_multiple"]
+    bad = copy.deepcopy(mh)
+    assert v in bad["texts"]["trend_h2"]
+    bad["texts"]["trend_h2"] = bad["texts"]["trend_h2"].replace(v, "9.9")
+    assert any("texts.trend_h2" in p and "9.9" in p for p in gate.check_page(bad, "state"))
+    sub = copy.deepcopy(mh)
+    sub["texts"]["share"]["map"]["sub"] += " Simply the largest."
+    assert any("texts.share.map.sub" in p and "'simply'" in p for p in gate.check_page(sub, "state"))
+
+
+def test_gate_texts_source_lines_are_fixed_wording(inp, mh):
+    """Source and credit lines in texts carry dates and table numbers: banned phrases only, no number match."""
+    assert any(ch.isdigit() for ch in mh["texts"]["share"]["map"]["source"])
+    assert gate.check_page(mh, "state") == []
+    bad = copy.deepcopy(mh)
+    bad["texts"]["share"]["map"]["source"] += " Our note."
+    bad["texts"]["credit"] += " Just so."
+    problems = gate.check_page(bad, "state")
+    assert any("share.map.source" in p and "'our'" in p for p in problems)
+    assert any("texts.credit" in p and "'just'" in p for p in problems)
+    r = copy.deepcopy(with_texts("ranking", ranking.page_facts(inp, "poorest"), inp))
+    r["texts"]["share"]["map"]["source"]["m"] += " We say."
+    assert any("source.m" in p and "'we'" in p for p in gate.check_page(r, "ranking"))

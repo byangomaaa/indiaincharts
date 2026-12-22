@@ -25,6 +25,31 @@ export interface Disputed { d: string; title: string }
 export interface MapFacts { w: number; h: number; units: MapUnit[]; disputed: Disputed[]; layers: MapLayer[] }
 
 export interface Related { q: string; a: string; href: string | null }
+
+// Page texts (Ruling P26): headings, ledes, captions, legend headings, aria-labels, chart titles, share-strip titles,
+// contents entries and sibling links, composed in Python (pipeline text.py texts_for). Ranking pages key the
+// per-measure strings by measure key.
+export interface TocItem { id: string; label: string }
+export interface Sibling { name: string; path: string; label: string }
+export interface Legend { h: string; items: string[]; nd: string }
+export interface Share { title: string; sub: string; link: string; source: string; credit?: string }
+export interface MeasureShare { title: Record<string, string>; sub: Record<string, string>; source: Record<string, string>; link: string; credit?: string }
+interface TextsCommon { toc: TocItem[]; table_h2: string; table_caption: string; table_cols: string[]; siblings: Sibling[]; credit: string; updated_long: string }
+export interface StateTexts extends TextsCommon {
+  stand_h2: string; map_aria: string; legend: Legend;
+  trend_h2: string; trend_lede: string; trend_title: string; trend_desc: string; trend_unit: string; trend_ends: [string, string];
+  rank_h2: string; rank_lede: string; rank_all: { text: string; href: string }; bars_aria: string;
+  share: { map: Share; card: Share; trend: Share; rank: Share; table: Share };
+}
+export interface RankingTexts extends TextsCommon {
+  stand_h2: string; map_aria: string; legend: Record<string, Legend>;
+  bars_h2: Record<string, string>; lede: Record<string, string>; bars_aria: Record<string, string>;
+  share: { map: MeasureShare; rank: MeasureShare; table: Share };
+}
+export interface CalcTexts extends TextsCommon {
+  chart_h2: string; chart_title: string; chart_desc: string; chart_unit: string;
+  share: { chart: Share; table: Share };
+}
 export interface PageLink { geo: string; name: string; path: string }
 
 interface Common {
@@ -42,7 +67,7 @@ export interface StateFacts extends Common {
   rank_year: string; pc_rank_year: string; n_rank: number; note_keys: string[];
   answer: Answer; stand: StandItem[]; summary: string[]; table: StateRow[]; map: MapFacts; related: Related[];
   trend: { points: TrendPoint[]; labels: { nominal: string; real: string; dip: { text: string; year: string } | null } };
-  rank_bars: RankBar[]; neighbours: { above: PageLink | null; below: PageLink | null };
+  rank_bars: RankBar[]; neighbours: { above: PageLink | null; below: PageLink | null }; texts: StateTexts;
 }
 
 export interface Measure {
@@ -54,13 +79,14 @@ export interface RankingFacts extends Common {
   kind: "ranking"; answer: Answer; measures: Measure[]; summary: string[]; map: MapFacts; related: Related[];
   two_measures: { key: string; label: string; name: string; figure: string; sub: string }[];
   bars: Record<string, MeasureBar[]>; table: Record<string, string>[];
-  links: { geo: string; name: string; href: string; text: string }[];
+  links: { geo: string; name: string; href: string; text: string }[]; texts: RankingTexts;
 }
 
 export interface CalcFacts extends Common {
   kind: "calc"; answer: Answer; summary: string[]; map: null; table_heading: string;
   default: { amount: number; from: string; to: string; lead: string; value_str: string; when: string; rate_str: string };
   months: { label: string; value: string }[]; chart: [string, number][]; table: { year: string; value_str: string }[];
+  texts: CalcTexts;
 }
 
 export type PageFacts = StateFacts | RankingFacts | CalcFacts;
@@ -82,9 +108,9 @@ export interface SiteFacts {
 const COMMON = ["schema", "kind", "page_id", "path", "title", "h1", "meta", "crumbs", "last_updated", "jsonld", "csv",
                 "sources", "method", "citation", "captions", "notes", "card"];
 const BY_KIND: Record<Kind, string[]> = {
-  state: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours"],
-  ranking: ["answer", "measures", "two_measures", "bars", "table", "summary", "map", "links"],
-  calc: ["default", "months", "chart", "table"],
+  state: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"],
+  ranking: ["answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"],
+  calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];
 const HOME = ["answers", "states", "map", "links"];

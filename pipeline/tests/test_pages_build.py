@@ -16,9 +16,9 @@ RICH, POOR, CALC = f"/economy/{slugs.RICHEST}/", f"/economy/{slugs.POOREST}/", f
 COMMON = ("schema", "kind", "page_id", "path", "title", "meta", "crumbs", "last_updated", "jsonld", "csv", "sources",
           "method", "citation", "captions", "notes", "card")
 KIND_KEYS = {
-    "state": ("answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours"),
-    "ranking": ("answer", "measures", "two_measures", "bars", "table", "summary", "map", "links"),
-    "calc": ("default", "months", "chart", "table"),
+    "state": ("answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"),
+    "ranking": ("answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"),
+    "calc": ("default", "months", "chart", "table", "texts"),
 }
 
 
@@ -284,3 +284,19 @@ def test_layer_cache_keys_on_values(inp):
     b = dict(gsdp.ranking(inp, "gsdp_current", "2023-24"))
     la, lb = mp._layer("g", "max", a), mp._layer("g", "max", b)
     assert la is mp._layer("g", "max", dict(a)) and la is not lb
+
+
+def test_texts_written_per_page(inp, written, site):
+    """Every content page carries its texts; sibling links and share links point at pages of this release."""
+    paths = {p["path"] for p in site["pages"]}
+    mh = _page(written, "gsdp-maharashtra")
+    assert mh["texts"] == json.loads(json.dumps(text.texts_for("state", gsdp.state_facts(inp, "27"), inp)))
+    legend = mh["map"]["layers"][0]["legend"]   # the drawn shades and the legend text agree
+    assert mh["texts"]["legend"]["items"] == [f"₹{b['lo']}–{b['hi']}" for b in legend]
+    assert mh["texts"]["updated_long"] == fmt.date_long(date.fromisoformat(mh["last_updated"]))
+    for i in written[1]:
+        t = _page(written, i)["texts"]
+        assert t["siblings"] and all(x["path"] in paths for x in t["siblings"]), i
+        for fig in t["share"].values():
+            assert fig["link"].startswith("https://indicharts.com/")
+            assert fig["link"].removeprefix("https://indicharts.com").split("#")[0] in paths, i
