@@ -64,6 +64,8 @@ def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:
         yield "meta description", text.meta_description(f["answer"]["text"])
     m = f.get("map") or {}  # added by the facts command; the calculator has none
     for i, u in enumerate(m.get("units", [])):
+        if "title" in u:
+            yield f"map.units[{i}].title", u["title"]
         for k, tip in u.get("tips", {}).items():
             yield f"map.units[{i}].tips.{k}", tip
     for L in m.get("layers", []):

@@ -4,9 +4,12 @@ Every page is built and checked in memory first; if any check fails, GateError l
 written. The output depends on /data only (no wall-clock dates), so the same data gives the same bytes.
 """
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 from . import calc, fmt, gate, geo_map, gsdp, ranking, slugs, text
+from . import maplabels as ml
 from .load import Inputs, last_updated, load
 
 SCHEMA = 1
@@ -31,67 +34,80 @@ def _state_path(g: str) -> str:
 # --- map -------------------------------------------------------------------------------------------------------
 
 class _Map:
-    """Map outlines and label layers. A layer (shades, labels, legend) depends only on the measure, so it is computed
-    once and shared; each page adds its own tooltips."""
+    """Map outlines, parsed once, and label layers. A layer (shades, labels, legend) depends only on the measure and
+    its values, so it is computed once and shared; each page adds one title per unit (the SVG <title>)."""
 
     def __init__(self, geo_json: Path, geography: Path, inp: Inputs):
         self.geo_json, self.geography, self.inp = geo_json, geography, inp
-        self.units, self.disputed, w, h = geo_map.map_units(geo_json, inp, geography=geography)
+        self.mapped = geo_map.map_units(geo_json, inp, geography=geography)
+        self.units, self.disputed, w, h = self.mapped
         self.size = (w, h)
-        self._layers: dict[tuple[str, str], tuple[dict, dict]] = {}
+        self._layers: dict[tuple, dict] = {}
 
     def _layer(self, key: str, lead: str, values: dict[str, float]) -> dict:
-        if (key, lead) not in self._layers:
-            self._layers[(key, lead)] = (values, geo_map.measure_layer(
-                self.units, values, key, lead, key, names=self.inp.names, disputed=self.disputed, size=self.size))
-        seen, layer = self._layers[(key, lead)]
-        if seen != values:
-            raise ValueError(f"map layer {key}/{lead}: two pages give different values")
-        return layer
+        k = (key, lead, tuple(sorted(values.items())))
+        if k not in self._layers:
+            self._layers[k] = geo_map.measure_layer(self.units, values, key, lead, key, names=self.inp.names,
+                                                    disputed=self.disputed, size=self.size)
+        return self._layers[k]
 
-    def facts(self, f: dict, measures: list[tuple[str, str, dict[str, float], str, dict[str, str]]],
+    def _map_facts(self, layers: list[dict]) -> dict:
+        return geo_map.map_facts(self.geo_json, self.inp, layers, geography=self.geography, mapped=self.mapped)
+
+    def facts(self, f: dict, measures: list[tuple[str, str, dict[str, float]]], titles: dict[str, str],
               mine: str | None = None) -> dict:
-        """`measures`: (key, lead, values, year, tips). Adds the label and legend numbers to f["values"]."""
-        v, layers = f["values"], []
-        for key, lead, values, year, tips in measures:
+        """`measures`: (key, lead, values) per layer; `titles`: geo -> title. Adds the label and legend numbers,
+        computed from the values, to f["values"], so the gate compares the drawn text with the data."""
+        layers = []
+        for key, lead, values in measures:
             L = self._layer(key, lead, values)
-            for g, lab in L["labels"].items():
-                v[f"map:{key}:{g}:label"] = _token(lab["text"])
-            for i, b in enumerate(L["legend"]):
-                v[f"map:{key}:legend:{i}:lo"], v[f"map:{key}:legend:{i}:hi"] = _token(b["lo"]), _token(b["hi"])
-            no_figure = {g: f"{self.inp.names[g]}: no figure for {year}" for g in self.units if g not in tips}
-            layers.append({**L, "tips": {**tips, **no_figure}})
-        m = geo_map.map_facts(self.geo_json, self.inp, layers, geography=self.geography)
-        m["layers"] = [{k: x for k, x in L.items() if k != "tips"} for L in m["layers"]]  # the units carry the tips
+            _label_values(f["values"], key, L, values)
+            layers.append(L)
+        m = self._map_facts(layers)
+        m["layers"] = [{k: x for k, x in L.items() if k != "tips"} for L in m["layers"]]
         for u in m["units"]:
-            u["mine"] = u["geo"] == mine
+            del u["tips"]
+            u["title"], u["mine"] = titles[u["geo"]], u["geo"] == mine
         return m
 
+    def outline(self, paths: dict[str, str]) -> dict:
+        """The home map: outlines only, each unit with its state page (None where there is no page)."""
+        m = self._map_facts([])
+        return {"w": m["w"], "h": m["h"], "disputed": m["disputed"],
+                "units": [{"geo": u["geo"], "name": u["name"], "d": u["d"], "marker": u["marker"],
+                           "path": paths.get(u["geo"])} for u in m["units"]]}
 
-def _token(label: str) -> str:
-    """The number the gate reads in a map label ("46.2", "6.5L" -> "6.5")."""
-    (t,) = gate.numbers_in(label)
-    return t
+
+def _label_values(v: dict[str, str], key: str, layer: dict, values: dict[str, float]) -> None:
+    """The numbers a layer's labels and legend must show, from the data: each labelled unit's value and each shade's
+    lowest and highest value, as maplabels formats them (the bare number, without the "L" of ₹ lakh)."""
+    bare = lambda x: ml.fmt_label(key, x).removesuffix("L")
+    for g in layer["labels"]:
+        v[f"map:{key}:{g}:label"] = bare(values[g])
+    shades: dict[int, list[float]] = {}
+    for g, b in layer["bins"].items():
+        shades.setdefault(b, []).append(values[g])
+    for b, vals in shades.items():
+        v[f"map:{key}:legend:{b}:lo"], v[f"map:{key}:legend:{b}:hi"] = bare(min(vals)), bare(max(vals))
 
 
 def _state_map(mp: _Map, inp: Inputs, f: dict) -> dict:
-    ry, v, tips = f["rank_year"], f["values"], {}
+    ry, v = f["rank_year"], f["values"]
+    titles = {g: f"{inp.names[g]}: no figure for {ry}" for g in mp.units}
     ranked = gsdp.ranking(inp, "gsdp_current", ry)
     for r, (g, val) in enumerate(ranked, 1):
         v[f"map:g:{g}"], v[f"map:g:{g}:rank"] = fmt.lakh_crore(val), str(r)
-        tips[g] = f"{inp.names[g]}: ₹{v[f'map:g:{g}']} lakh crore ({ry}), rank {r}"   # as the rank bar titles
-    return mp.facts(f, [("g", "max", dict(ranked), ry, tips)], mine=f["geo"])
+        titles[g] = f"{inp.names[g]}: ₹{v[f'map:g:{g}']} lakh crore, rank {r} ({ry})"   # as the approved map
+    return mp.facts(f, [("g", "max", dict(ranked))], titles, mine=f["geo"])
 
 
 def _ranking_map(mp: _Map, inp: Inputs, f: dict) -> dict:
-    rows = {r["geo"]: r for r in f["table"]}
-    layers = []
-    for m in f["measures"]:
-        k, n = m["key"], f["values"][f"n_ranked_{m['key']}"]
-        tips = {g: f"{inp.names[g]}: {ranking._show(m, val)} ({m['year']}), rank {rows[g][f'rank_{k}']} of {n}"
-                for g, val in m["values"].items()}                                      # as the bar titles
-        layers.append((k, m["lead"], m["values"], m["year"], tips))
-    return mp.facts(f, layers)
+    """One title per unit across the page's measures, as the approved two-measure map."""
+    ms = f["measures"]
+    titles = {g: f"{inp.names[g]}. " + "; ".join(
+        f"{m['label']}: {ranking.show(m, m['values'][g])} ({m['year']})" if g in m["values"]
+        else f"{m['label']}: no figure" for m in ms) for g in mp.units}
+    return mp.facts(f, [(m["key"], m["lead"], m["values"]) for m in ms], titles)
 
 
 # --- pages -----------------------------------------------------------------------------------------------------
@@ -142,8 +158,8 @@ def _written(p: dict) -> dict:
     return out
 
 
-def _home(pages: dict[str, dict]) -> dict:
-    """Three headline answers, each from its ranking page's own strings, and the state list."""
+def _home(pages: dict[str, dict], mp: _Map) -> dict:
+    """Three headline answers, each from its ranking page's own strings, the state list and the map."""
     def answer(page_id: str, key: str) -> dict:
         p = pages[page_id]
         tm = next(t for t in p["two_measures"] if t["key"] == key)
@@ -153,7 +169,8 @@ def _home(pages: dict[str, dict]) -> dict:
     states = sorted(({"name": p["name"], "path": p["path"]} for p in pages.values() if p["kind"] == "state"),
                     key=lambda s: s["name"])
     return {"answers": [answer(slugs.RICHEST, "g"), answer(slugs.RICHEST, "p"), answer(slugs.POOREST, "m")],
-            "states": states, "links": [p["path"] for p in pages.values()]}
+            "states": states, "links": [p["path"] for p in pages.values()],
+            "map": mp.outline({p["geo"]: p["path"] for p in pages.values() if p["kind"] == "state"})}
 
 
 def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:
@@ -172,11 +189,27 @@ def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:
     if problems:
         raise GateError(problems)
 
-    site = {"schema": SCHEMA, "pages": entries, "home": _home(pages), "corrections": inp.corrections}
+    site = {"schema": SCHEMA, "pages": entries, "home": _home(pages, mp), "corrections": inp.corrections}
     files = {f"{i}.json": _dump(_written(p)) for i, p in pages.items()}
     files.update({"cpi.json": _dump(pages[slugs.CALC]["index_json"]), "site.json": _dump(site),
                   "text-standard.json": _dump({"banned": text.BANNED})})
-    out.mkdir(parents=True, exist_ok=True)
-    for name, body in files.items():
-        (out / name).write_text(body, encoding="utf-8")
+    _replace(out, files)
     return list(pages)
+
+
+def _replace(out: Path, files: dict[str, str]) -> None:
+    """Write `files` into a new sibling folder, then swap it in for `out`: no file of an earlier run survives."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
+    try:
+        tmp.chmod(0o755)
+        for name, body in files.items():
+            (tmp / name).write_text(body, encoding="utf-8")
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    old = tmp.with_name(tmp.name + ".old")
+    if out.exists():
+        out.rename(old)
+    tmp.rename(out)
+    shutil.rmtree(old, ignore_errors=True)

@@ -159,10 +159,11 @@ def measure_layer(units: dict[str, dict], values: dict[str, float], key: str, le
 
 
 def map_facts(geo_json: Path, inp: Inputs, layers: list[dict], marker_below_px2: float = 60, *,
-              geography: Path | None = None) -> dict:
+              geography: Path | None = None, mapped: tuple[dict, list, float, float] | None = None) -> dict:
     """Everything the site needs to draw the map: units largest first, each with its class and tooltip per layer.
-    `layers` come from measure_layer, which must have been given the same marker_below_px2."""
-    units, disputed, w, h = map_units(geo_json, inp, geography=geography)
+    `layers` come from measure_layer, which must have been given the same marker_below_px2. `mapped` is a map_units
+    result already parsed from `geo_json`; without it the outlines are read again."""
+    units, disputed, w, h = mapped or map_units(geo_json, inp, geography=geography)
     out = []
     for g, u in sorted(units.items(), key=lambda kv: -kv[1]["area_px"]):
         classes = {L["key"]: (f'{L["key"]}{L["bins"][g]}' if g in L["bins"] else f'{L["key"]}nd') for L in layers}

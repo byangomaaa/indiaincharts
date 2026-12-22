@@ -26,7 +26,7 @@ def _bare(m: dict, v: float) -> str:
     return {"lakh_crore": fmt.lakh_crore, "indian": fmt.indian, "pct2": lambda x: f"{x:.2f}"}[m["fmt"]](v)
 
 
-def _show(m: dict, v: float) -> str:
+def show(m: dict, v: float) -> str:
     b = _bare(m, v)
     return {"lakh_crore": f"₹{b} lakh crore", "indian": f"₹{b}", "pct2": f"{b}%"}[m["fmt"]]
 
@@ -103,15 +103,15 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         v["ratio_top_bottom_p"] = f"{desc['p'][0][1] / desc['p'][-1][1]:.1f}"
         (g1, g1v), (g2, g2v), (g3, g3v) = lead_rows["g"][:3]
         (p1, p1v), (p2, p2v), (p3, p3v) = lead_rows["p"][:3]
-        answer = (f"{name[g1]} has the largest economy ({_show(g, g1v)}) and {name[p1]} the highest income per person "
-                  f"({_show(p, p1v)}), {year}.")
+        answer = (f"{name[g1]} has the largest economy ({show(g, g1v)}) and {name[p1]} the highest income per person "
+                  f"({show(p, p1v)}), {year}.")
         summary = [
             (f"{name[g1]} has the largest economy of the {len(g['ranked'])} states and UTs with a {g['year']} figure, at "
-             f"{_show(g, g1v)}. {name[g2]} ({_show(g, g2v)}) and {name[g3]} ({_show(g, g3v)}) follow."),
-            (f"{name[p1]} has the highest income per person, {_show(p, p1v)}, ahead of "
-             f"{name[p2]} ({_show(p, p2v)}) and {name[p3]} ({_show(p, p3v)})."),
+             f"{show(g, g1v)}. {name[g2]} ({show(g, g2v)}) and {name[g3]} ({show(g, g3v)}) follow."),
+            (f"{name[p1]} has the highest income per person, {show(p, p1v)}, ahead of "
+             f"{name[p2]} ({show(p, p2v)}) and {name[p3]} ({show(p, p3v)})."),
             (f"Income per person in {name[p1]} is {v['ratio_top_bottom_p']} times that of {name[desc['p'][-1][0]]} "
-             f"({_show(p, desc['p'][-1][1])}), the lowest of the {len(p['ranked'])} states and UTs with a figure."),
+             f"({show(p, desc['p'][-1][1])}), the lowest of the {len(p['ranked'])} states and UTs with a figure."),
             f"{name[up]} ranks {v['up_rank_g']} by total GDP and {v['up_rank_p']} by income per person.",
         ]
         links_geos = [x for x, _ in lead_rows["g"][:3]]
@@ -126,18 +126,18 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         (l1, l1v), (l2, l2v), (l3, l3v) = lead_rows["p"][:3]
         (h1, h1v), (h2, h2v), (h3, h3v) = lead_rows["m"][:3]
         mv = f"{_bare(m, h1v)}%, {m['year']}"
-        answer = (f"{name[l1]} has both the lowest income per person ({_show(p, l1v)}, {p['year']}) and the highest share of "
+        answer = (f"{name[l1]} has both the lowest income per person ({show(p, l1v)}, {p['year']}) and the highest share of "
                   f"people in multidimensional poverty ({mv})." if l1 == h1 else
-                  f"{name[l1]} has the lowest income per person ({_show(p, l1v)}, {p['year']}) and {name[h1]} the highest "
+                  f"{name[l1]} has the lowest income per person ({show(p, l1v)}, {p['year']}) and {name[h1]} the highest "
                   f"share of people in multidimensional poverty ({mv}).")
         summary = [
             (f"{name[l1]} has the lowest income per person of the {len(p['ranked'])} states and UTs with a {p['year']} "
-             f"figure, {_show(p, l1v)}. {name[l2]} ({_show(p, l2v)}) and {name[l3]} ({_show(p, l3v)}) follow."),
+             f"figure, {show(p, l1v)}. {name[l2]} ({show(p, l2v)}) and {name[l3]} ({show(p, l3v)}) follow."),
             (f"Income per person in {name[desc['p'][0][0]]}, the highest, is {v['ratio_top_bottom_p']} times that of "
              f"{name[l1]}."),
             (f"For {m['year']}, {name[h1]} has the highest share of people in multidimensional poverty, "
-             f"{_show(m, h1v)}, ahead of {name[h2]} ({_show(m, h2v)}) and {name[h3]} ({_show(m, h3v)}). "
-             f"The all-India share is {_show(m, m['all_india'])}; the share in {name[h1]} is "
+             f"{show(m, h1v)}, ahead of {name[h2]} ({show(m, h2v)}) and {name[h3]} ({show(m, h3v)}). "
+             f"The all-India share is {show(m, m['all_india'])}; the share in {name[h1]} is "
              f"{v['lead_over_india_m']} times that."),
         ]
         if l1 == h1:
@@ -149,9 +149,9 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     for m in ms:
         k, lead = m["key"], m["lead"]
         top = lead_rows[k][:3]
-        nxt = "; ".join(f"{name[g]} {_show(m, val)}" for g, val in top[1:])
+        nxt = "; ".join(f"{name[g]} {show(m, val)}" for g, val in top[1:])
         two_measures.append({"key": k, "label": f"{STAND[(k, lead)]}, {m['year']}", "name": name[top[0][0]],
-                             "figure": _show(m, top[0][1]), "sub": f"{_show(m, top[0][1])}. Next: {nxt}."})
+                             "figure": show(m, top[0][1]), "sub": f"{show(m, top[0][1])}. Next: {nxt}."})
 
     def bars(m: dict, top: int) -> list[dict]:
         rows = lead_rows[m["key"]][:top]
@@ -161,8 +161,8 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         for g, val in rows:
             r = rank[m["key"]][g]
             out.append({"geo": g, "name": name[g], "rank": r, "value": val, "frac": val / vmax,
-                        "value_str": _show(m, val), "is_lead": g == rows[0][0],
-                        "title": f"{name[g]}: {_show(m, val)} ({m['year']}), rank {r} of {n}"})
+                        "value_str": show(m, val), "is_lead": g == rows[0][0],
+                        "title": f"{name[g]}: {show(m, val)} ({m['year']}), rank {r} of {n}"})
             v[f"bar:{m['key']}:{g}"], v[f"bar:{m['key']}:{g}:rank"] = _bare(m, val), str(r)
         return out
 
@@ -224,11 +224,11 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     if rich:
         low_g, low_v = desc["p"][-1]
         related = [
-            {"q": "Which is the poorest state in India?", "a": f"By income per person in {year}: {name[low_g]} ({_show(p, low_v)}).",
+            {"q": "Which is the poorest state in India?", "a": f"By income per person in {year}: {name[low_g]} ({show(p, low_v)}).",
              "href": f"/economy/{slugs.POOREST}/"},
-            {"q": "Which state has the highest income per person?", "a": f"{v['lead_p_name']}: {_show(p, lead_rows['p'][0][1])} in {year}.",
+            {"q": "Which state has the highest income per person?", "a": f"{v['lead_p_name']}: {show(p, lead_rows['p'][0][1])} in {year}.",
              "href": None},
-            {"q": "Which state has the largest economy?", "a": f"{v['lead_g_name']}: {_show(g, lead_rows['g'][0][1])} in {year}.",
+            {"q": "Which state has the largest economy?", "a": f"{v['lead_g_name']}: {show(g, lead_rows['g'][0][1])} in {year}.",
              "href": None},
         ]
     else:
@@ -237,9 +237,9 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         put("rich_g", g_all, [(gg, gv)])
         related = [
             {"q": "Which is the richest state in India?",
-             "a": f"By total GSDP in {year}: {name[gg]} ({_show(g_all, gv)}). By income per person: {name[pg]} ({_show(p_all, pv)}).",
+             "a": f"By total GSDP in {year}: {name[gg]} ({show(g_all, gv)}). By income per person: {name[pg]} ({show(p_all, pv)}).",
              "href": f"/economy/{slugs.RICHEST}/"},
-            {"q": "Which state has the lowest income per person?", "a": f"{name[l1]}: {_show(p, l1v)} in {p['year']}.", "href": None},
+            {"q": "Which state has the lowest income per person?", "a": f"{name[l1]}: {show(p, l1v)} in {p['year']}.", "href": None},
             {"q": "What is multidimensional poverty?",
              "a": ("A measure of deprivation in health, education and living standards, reported as the share of people who are "
                    "poor on several indicators at once. Definition: NITI Aayog, National Multidimensional Poverty Index."),

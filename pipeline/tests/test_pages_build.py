@@ -151,34 +151,54 @@ def test_assam_page(inp, written):
 
 
 def test_state_map(inp, written):
+    """One layer, the page's own unit marked, one title per unit in the approved wording (common.py india_map)."""
     f = _page(written, "gsdp-maharashtra")
     m = f["map"]
     assert [x["key"] for x in m["layers"]] == ["g"]
     assert [u["geo"] for u in m["units"] if u["mine"]] == ["27"]
     assert len(m["units"]) == 36 and len(m["disputed"]) == 4
-    tips = {u["geo"]: u["tips"]["g"] for u in m["units"]}
-    assert tips["27"] == "Maharashtra: ₹46.22 lakh crore (2024-25), rank 1"
+    titles = {u["geo"]: u["title"] for u in m["units"]}
+    assert titles["27"] == "Maharashtra: ₹46.22 lakh crore, rank 1 (2024-25)"
     order = gsdp.ranking(inp, "gsdp_current", "2024-25")
     r, val = next((i, v) for i, (g, v) in enumerate(order, 1) if g == "18")
-    assert tips["18"] == f"Assam: ₹{fmt.lakh_crore(val)} lakh crore (2024-25), rank {r}"
-    assert tips["37"] == "Ladakh: no figure for 2024-25"
+    assert titles["18"] == f"Assam: ₹{fmt.lakh_crore(val)} lakh crore, rank {r} (2024-25)"
+    assert titles["37"] == "Ladakh: no figure for 2024-25"
+    assert all("tips" not in u for u in m["units"]) and all("tips" not in x for x in m["layers"])
     labels = m["layers"][0]["labels"]
     assert labels["27"]["text"] == "46.2" and f["values"]["map:g:27:label"] == "46.2"
-    assert all("tips" not in x for x in m["layers"])
     assert _page(written, "gsdp-goa")["map"]["layers"] == m["layers"]
 
 
 def test_ranking_maps(written):
+    """One combined title per unit across the page's measures (common.py measure_map)."""
     rich, poor = _page(written, slugs.RICHEST)["map"], _page(written, slugs.POOREST)["map"]
     assert [x["key"] for x in rich["layers"]] == ["g", "p"]
     assert [x["key"] for x in poor["layers"]] == ["p", "m"]
     assert poor["layers"][0]["lead"] == "10" and rich["layers"][1]["lead"] == "11"   # Bihar lowest, Sikkim highest
     assert not any(u["mine"] for u in rich["units"])
-    sikkim = next(u for u in rich["units"] if u["geo"] == "11")
-    assert sikkim["tips"]["p"] == "Sikkim: ₹6,46,183 (2024-25), rank 1 of 32"
-    bihar = next(u for u in poor["units"] if u["geo"] == "10")
-    assert bihar["tips"] == {"p": "Bihar: ₹69,211 (2024-25), rank 32 of 32",
-                             "m": "Bihar: 33.76% (2019-21), rank 1 of 36"}
+    t = lambda mp, g: next(u["title"] for u in mp["units"] if u["geo"] == g)
+    assert t(rich, "27") == "Maharashtra. Total GDP: ₹46.22 lakh crore (2024-25); Income per person: ₹" + t(
+        rich, "27").split("Income per person: ₹")[1]
+    assert t(rich, "11").endswith("; Income per person: ₹6,46,183 (2024-25)")
+    assert t(rich, "37") == "Ladakh. Total GDP: no figure; Income per person: no figure"
+    assert t(poor, "10") == ("Bihar. Income per person: ₹69,211 (2024-25); "
+                             "Share of people in multidimensional poverty: 33.76% (2019-21)")
+    assert t(poor, "37").startswith("Ladakh. Income per person: no figure; Share of people in multidimensional "
+                                    "poverty: ")
+    assert all("tips" not in u for u in rich["units"])
+
+
+def test_home_map(written, site):
+    """The home map: outlines only, each state linked to its page; units with no page have no link."""
+    hm, pages = site["home"]["map"], {p["path"] for p in site["pages"]}
+    state_map = _page(written, "gsdp-goa")["map"]
+    assert (hm["w"], hm["h"]) == (state_map["w"], state_map["h"])
+    assert len(hm["units"]) == 36 and hm["disputed"] == state_map["disputed"] and len(hm["disputed"]) == 4
+    assert all(set(u) == {"geo", "name", "d", "marker", "path"} for u in hm["units"])
+    linked = {u["geo"]: u["path"] for u in hm["units"] if u["path"]}
+    assert len(linked) == 32 and set(linked.values()) <= pages
+    assert linked["27"] == "/economy/gsdp/maharashtra/"
+    assert "layers" not in hm
 
 
 def test_calculator_and_cpi(inp, written):
@@ -212,3 +232,55 @@ def test_cli_facts(tmp_path):
                        capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == f"facts: wrote 35 pages to {out}"
+
+
+def test_stale_page_file_is_removed(tmp_path):
+    out = tmp_path / "facts"
+    out.mkdir()
+    (out / "old-page.json").write_text("{}", encoding="utf-8")
+    build.write_all(FROZEN, GEO, out)
+    assert not (out / "old-page.json").exists()
+    assert len(list(out.glob("*.json"))) == 38
+    assert [p.name for p in tmp_path.iterdir()] == ["facts"]   # no temporary folder left behind
+
+
+def test_check_site_failure_writes_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(build.gate, "check_site", lambda pages: ["dup"])
+    with pytest.raises(build.GateError) as e:
+        build.write_all(FROZEN, GEO, tmp_path / "out")
+    assert e.value.problems == ["dup"]
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_bad_link_writes_nothing(monkeypatch, tmp_path):
+    monkeypatch.setattr(build, "_links", lambda p: [p["path"]])
+    with pytest.raises(build.GateError) as e:
+        build.write_all(FROZEN, GEO, tmp_path / "out")
+    assert len(e.value.problems) == 35 and all("is not a page" in p for p in e.value.problems)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_altered_map_label_is_caught(monkeypatch, tmp_path):
+    """Label and legend values come from the data, so a drawn label that differs from it fails the gate."""
+    real = build.geo_map.measure_layer
+
+    def altered(*a, **k):
+        layer = real(*a, **k)
+        if layer["key"] == "g":
+            layer["labels"]["27"] = {**layer["labels"]["27"], "text": "99.9"}
+            layer["legend"][0] = {**layer["legend"][0], "lo": "0.05"}
+        return layer
+    monkeypatch.setattr(build.geo_map, "measure_layer", altered)
+    with pytest.raises(build.GateError) as e:
+        build.write_all(FROZEN, GEO, tmp_path / "out")
+    assert any("99.9" in p for p in e.value.problems) and any("0.05" in p for p in e.value.problems)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_layer_cache_keys_on_values(inp):
+    """Two pages with different values for one measure get two layers, not an error."""
+    mp = build._Map(GEO, FROZEN / "geography.csv", inp)
+    a = dict(gsdp.ranking(inp, "gsdp_current", "2024-25"))
+    b = dict(gsdp.ranking(inp, "gsdp_current", "2023-24"))
+    la, lb = mp._layer("g", "max", a), mp._layer("g", "max", b)
+    assert la is mp._layer("g", "max", dict(a)) and la is not lb

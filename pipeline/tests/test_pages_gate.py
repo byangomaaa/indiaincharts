@@ -163,14 +163,15 @@ def test_all_real_pages_pass(data_dir):
 def test_gate_reads_map_labels_legend_and_disputed(inp, mh):
     """Map label texts and legend bounds are number-matched; disputed-area titles are read for banned phrases."""
     v = mh["values"]["bar:27"]
-    good = {"units": [], "layers": [{"key": "g", "labels": {"27": {"x": 1, "y": 2, "text": v, "size": 21.0}},
+    good = {"units": [{"geo": "27", "title": f"Maharashtra: ₹{v} lakh crore, rank 1 (2024-25)"}], "layers": [{"key": "g", "labels": {"27": {"x": 1, "y": 2, "text": v, "size": 21.0}},
                                      "legend": [{"lo": v, "hi": v}]}],
             "disputed": [{"d": "M0 0z", "title": "Area under inter-state boundary dispute (A And B), as shown by "
                                                  "Survey of India"}]}
     assert gate.check_page({**mh, "map": good}, "state") == []
     for edit, needle in ((lambda m: m["layers"][0]["labels"]["27"].update(text="9.99"), "9.99"),
                          (lambda m: m["layers"][0]["legend"][0].update(hi="8.88L"), "8.88"),
-                         (lambda m: m["disputed"][0].update(title="Just an area"), "'just'")):
+                         (lambda m: m["disputed"][0].update(title="Just an area"), "'just'"),
+                         (lambda m: m["units"][0].update(title="Maharashtra: ₹7.77 lakh crore"), "7.77")):
         bad = copy.deepcopy(good)
         edit(bad)
         assert any(needle in p for p in gate.check_page({**mh, "map": bad}, "state")), needle
