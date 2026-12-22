@@ -4,7 +4,7 @@ import { join, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENVS } from "./finalize.mjs";
 
-const TEXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".svg", ".webmanifest", ""]);
+const TEXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".svg", ".webmanifest", ".csv", ".map", ".htm", ""]);
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -24,18 +24,24 @@ export function checkBuild(distDir, env) {
   if (headers === null) problems.push("_headers is missing");
   if (robots === null) problems.push("robots.txt is missing");
 
+  for (const h of ["Content-Security-Policy", "Strict-Transport-Security"])
+    if (headers !== null && !new RegExp(`^\\/\\*\\n(?:[ \\t].*\\n)*?[ \\t]+${h}: `, "m").test(headers))
+      problems.push(`_headers: ${env} must send '${h}' on /*`);
+
   if (env === "staging") {
     if (headers !== null && !/^\/\*\n(?:[ \t].*\n)*?[ \t]+X-Robots-Tag: noindex$/m.test(headers))
       problems.push("_headers: staging must send 'X-Robots-Tag: noindex' on /*");
     if (robots !== null && !/^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: staging must 'Disallow: /'");
   } else {
     if (robots !== null && /^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: production must not 'Disallow: /'");
+    if (existsSync(join(distDir, "admin"))) problems.push("admin/: the admin page must never be in a production build");
     for (const file of walk(distDir)) {
       if (!TEXT.has(extname(file))) continue;
       const body = readFileSync(file, "utf8");
       const rel = relative(distDir, file);
       if (/noindex/i.test(body)) problems.push(`${rel}: production contains 'noindex'`);
       if (/staging\.indicharts\.com/i.test(body)) problems.push(`${rel}: production contains 'staging.indicharts.com'`);
+      if (/\.workers\.dev/i.test(body)) problems.push(`${rel}: production contains a '.workers.dev' address`);
     }
   }
   return problems;

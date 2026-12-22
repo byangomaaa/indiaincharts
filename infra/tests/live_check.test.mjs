@@ -56,3 +56,9 @@ test("runChecks collects every problem", async () => {
   const problems = await runChecks([["locked", "https://a/"], ["media", "https://b/"]], res(200, {}, "x"));
   assert.equal(problems.length, 2);
 });
+
+test("runChecks reports an unreachable site as a problem instead of crashing", async () => {
+  const problems = await runChecks([["locked", "https://gone.example/"], ["media", "https://m/"]], boom);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /gone\.example.*request failed.*fetch failed/);
+});

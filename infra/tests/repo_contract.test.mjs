@@ -33,3 +33,42 @@ test("Dependabot targets staging for every ecosystem", () => {
 test("Astro never inlines stylesheets (CSP allows only 'self' styles)", () => {
   assert.match(read("site/astro.config.mjs"), /inlineStylesheets: "never"/);
 });
+
+test("data robot workflows: app token, data-robot environment, pinned actions, refresh from staging", () => {
+  const refresh = read(".github/workflows/data-refresh.yml");
+  const promote = read(".github/workflows/data-promote.yml");
+  for (const wf of [refresh, promote]) {
+    assert.match(wf, /environment: data-robot/);
+    assert.match(wf, /actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e/);
+    assert.doesNotMatch(wf, /uses: [^@\n]+@v\d/);          // every action pinned by SHA
+  }
+  assert.match(refresh, /cron: "0 1 \* \* \*"/);
+  assert.match(refresh, /ref: \$\{\{ inputs.ref \|\| 'staging' \}\}/);
+  assert.match(promote, /workflows: \[live-check\]/);
+});
+
+test("robot scripts only ever create data/ branches", () => {
+  for (const f of ["robot_publish.sh", "robot_promote.sh"]) {
+    const s = read(`infra/scripts/${f}`);
+    assert.match(s, /branch="data\//);
+    assert.doesNotMatch(s, /git add (?!data)/);
+  }
+});
+
+test("robot publish: one open refresh PR at a time; Releases only after the PR, never twice", () => {
+  const s = read("infra/scripts/robot_publish.sh");
+  const at = (t) => s.indexOf(t);
+  assert.ok(at('startswith("data/refresh-")') > 0 && at('startswith("data/refresh-")') < at("git push"));
+  assert.ok(at("gh pr create") < at("gh release create") && at("gh release create") < at("gh pr merge"));
+  assert.match(s, /gh release view "\$tag" >\/dev\/null 2>&1 \|\| gh release create/);
+  assert.match(read(".github/workflows/data-refresh.yml"), /- name: Reminders\n\s+if: always\(\) && steps.app.outcome == 'success'/);
+});
+
+test("robot promote: the gate runs before anything is pushed, with Actions read access for the deploy check", () => {
+  const s = read("infra/scripts/robot_promote.sh");
+  assert.ok(s.indexOf("promote_gate.mjs") > 0 && s.indexOf("promote_gate.mjs") < s.indexOf("git push"));
+  const wf = read(".github/workflows/data-promote.yml");
+  assert.match(wf, /actions: read/);
+  assert.match(wf, /ACTIONS_TOKEN: \$\{\{ github.token \}\}/);
+  assert.match(wf, /actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/);
+});

@@ -1,0 +1,49 @@
+---
+// Staging only: production finalize removes /admin and env-guard fails if it remains.
+import { resolve } from "node:path";
+import { readTable } from "../../lib/csv.ts";
+import { adminView } from "../../lib/admin.ts";
+
+const data = resolve(process.cwd(), "../data");
+const v = adminView(readTable(`${data}/release_calendar.csv`), readTable(`${data}/releases.csv`),
+                    readTable(`${data}/datasets.csv`), new Date());
+const runs = "https://github.com/byangomaaa/indiaincharts/actions/workflows/data-refresh.yml";
+const prs = (r: { dataset_id: string; fetched_at: string }) =>
+  `https://github.com/byangomaaa/indiaincharts/pulls?q=is%3Apr+head%3Adata%2Frefresh-${r.fetched_at.slice(0, 10)}`;
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Admin · IndiCharts</title>
+  </head>
+  <body>
+    <main>
+      <h1>Data admin</h1>
+      <p>Built {new Date().toISOString().slice(0, 10)} from <code>/data</code> on staging. <a href={runs}>Daily data runs</a></p>
+
+      <h2>Overdue ({v.overdue.length})</h2>
+      {v.overdue.length === 0 ? <p>Nothing overdue.</p> :
+        <ul>{v.overdue.map((r) => <li>{r.name} {r.reference}: expected {r.expected}</li>)}</ul>}
+
+      <h2>Your downloads ({v.due.length})</h2>
+      {v.due.length === 0 ? <p>Nothing to download.</p> :
+        <ul>{v.due.map((r) => <li><strong>{r.name} {r.reference}</strong> (expected {r.expected}). {r.how}</li>)}</ul>}
+
+      <h2>Next 60 days</h2>
+      {v.upcoming.length === 0 ? <p>No releases expected.</p> :
+        <table><thead><tr><th>Expected</th><th>Release</th><th>Arrives</th></tr></thead>
+          <tbody>{v.upcoming.map((r) => <tr><td>{r.expected} ({r.expected_basis})</td><td>{r.name} {r.reference}</td><td>{r.arrives}</td></tr>)}</tbody></table>}
+
+      <h2>Latest data per source</h2>
+      <table><thead><tr><th>Source</th><th>Latest period</th><th>Fetched</th></tr></thead>
+        <tbody>{v.latest.map((r) => <tr><td>{r.name}</td><td>{r.reference}</td><td>{r.fetched_at}</td></tr>)}</tbody></table>
+
+      <h2>Last 10 data changes</h2>
+      <table><thead><tr><th>Fetched</th><th>Dataset</th><th>Period</th><th>Pull request</th></tr></thead>
+        <tbody>{v.recent.map((r) => <tr><td>{r.fetched_at}</td><td>{r.dataset_id}</td><td>{r.reference}</td><td><a href={prs(r)}>find</a></td></tr>)}</tbody></table>
+    </main>
+  </body>
+</html>

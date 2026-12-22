@@ -1,5 +1,24 @@
 # Todo
 
+## Phase 1 part 1 Foundation — review (done 2026-12-21)
+
+Plan: `docs/superpowers/plans/2026-12-19-phase1-foundation.md`. Deployed: staging (run 50855908256) and production (run 50856942258); first `live-check` after deploy 7/7 green (run 50857059389).
+
+| Proof | Where | Result |
+|---|---|---|
+| `tests` fails | PR #5 | red: `assert '0.1.0' == '0.0.0'` |
+| `build` fails | PR #6 | red at `npm run build` (Astro compile error) |
+| `env-guard` fails: staging link in production | PR #7 | `build (production)` red: "production contains 'staging.indicharts.com'"; `build (staging)` green |
+| `env-guard` fails: `workers_dev: true` | PR #8 | red: "infra/wrangler.media.json: workers_dev must be false" |
+| `budget` fails | PR #9 | red: "big/index.html: HTML+CSS 100022 bytes (limit under 100000)" |
+| `data-only` fails | PR #10 | red: "robot branch may change data/ only, but changes README.md" |
+| Red PR can't merge | PR #5 | GitHub: BLOCKED |
+| Direct push refused | `staging`, `main` | GH006 "Protected branch update failed" on both |
+| `live-check` fails | run 50858194569 | red: "indicharts.com/: expected 200, got 302"; owner got GitHub's failure email |
+| Rollback | PR #11 + run 50859055194 | staging showed "Rollback test"; rollback restored the 17:17 version; owner saw "Coming soon" again; text reverted by PR |
+
+Proof PRs #5–#10 were closed without merging and their branches deleted. In the `build` proofs, the matrix cancels the sibling job once one fails; cancelled still blocks the merge.
+
 ## Owner review of the four pages: fix plan (2026-12-18, approved, done)
 - [x] Short captions on all four pages: chart and map captions keep only "Data: {period}" and "Source: {short name}" (map adds "Boundaries: Survey of India"); full citation, updated date, next update and licence move to the source-and-method block (once per page)
 - [x] Brand inside every chart: "IndiCharts" in small muted type in free space inside the map, trend, bars and calculator chart SVGs, so screenshots and crops keep it
