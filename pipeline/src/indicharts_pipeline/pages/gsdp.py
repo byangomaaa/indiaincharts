@@ -4,7 +4,7 @@ Ported from site/prototype/gsdp_model.py (the approved prototype). Ranks use the
 unit has a figure; real growth is computed from GSDP at 2011-12 prices (Ruling R2).
 `values` holds every printed number as the bare token the number-match gate reads (no sign, %, or ₹).
 """
-from . import fmt, slugs
+from . import fmt, slugs, text
 from .load import Inputs, Obs
 
 RANK_TOP = 10   # bars in the ranking chart
@@ -119,10 +119,10 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         + f" {v['growth_real_prev_n']}%"
     summary = [
         (f"{name}'s economy {moved} in real terms in {latest}, "
-         f"{before} in {prev}. At current prices its GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
+         f"{before} in {prev}. At current prices {name}'s GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
         (f"Since {first}, the economy has grown {v['nominal_multiple']} times at current prices and "
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
-         + (f" The only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
+         + (f" {name}'s only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
             if len(contractions) == 1 else "")),
         (f"In {ry}, the latest year with a figure for every state and UT ranked ({n_rank} of {n_units}), {name} ranked "
          f"**{v['rank']}** by GSDP"
@@ -240,7 +240,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "geo": geo, "name": name, "slug": slug, "page_id": slugs.page_id_state(geo), "path": f"/economy/gsdp/{slug}/",
         "latest": latest, "first": first, "prev": prev, "rank_year": ry, "pc_rank_year": pc_year, "n_rank": n_rank,
         "values": values, "answer": answer, "stand": stand, "trend": trend, "rank_bars": rank_bars, "table": table,
-        "summary": summary, "note_keys": note_keys,
+        "summary": summary, "note_keys": note_keys, "notes": text.notes_for(geo, {"note_keys": note_keys}, inp),
         "neighbours": {"above": order[my_rank - 2] if my_rank > 1 else None,
                        "below": order[my_rank] if my_rank < n_rank else None},
         "datasets": {o.dataset for o in obs}, "obs": obs, "card": card, "related": related,

@@ -82,7 +82,7 @@ def test_state_latest_year_is_its_own(inp):
 def test_summary_rank_sentence_counts_units(inp):
     m = gsdp.state_facts(inp, "27")
     assert m["summary"][0] == ("Maharashtra's economy grew **7.9%** in real terms in 2025-26, after 7.3% in 2024-25. "
-                               "At current prices its GSDP reached ₹51.01 lakh crore.")
+                               "At current prices Maharashtra's GSDP reached ₹51.01 lakh crore.")
     assert m["summary"][3].endswith("was ₹3,47,903 in 2025-26, and in 2024-25 it ranked **10th** of 32.")
     assert m["summary"][2].startswith(
         "In 2024-25, the latest year with a figure for every state and UT ranked (32 of 36), Maharashtra ranked **1st** by GSDP")
@@ -94,7 +94,7 @@ def test_summary_branches(inp):
         f = gsdp.state_facts(inp, geo)
         text = " ".join(strip(s) for s in f["summary"])
         assert "  " not in text and " ." not in text and ",," not in text
-        assert text.count("The only year of real contraction") <= 1
+        assert text.count("only year of real contraction") <= 1
         if f["values"]["rank"] == "1st":
             seen_rank1 = True
             assert "times the size of second-placed" in text

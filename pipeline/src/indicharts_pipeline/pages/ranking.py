@@ -6,7 +6,7 @@ number as the bare token the number-match gate reads (no sign, %, or ₹). The m
 """
 from typing import Literal
 
-from . import fmt, gsdp, slugs
+from . import fmt, gsdp, slugs, text
 from .load import Inputs, Obs
 
 BAR_TOP = 10    # bars per measure
@@ -253,5 +253,5 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         "page_id": slugs.RICHEST if rich else slugs.POOREST, "path": path, "measures": ms,
         "answer": {"text": answer, "figure": None},
         "two_measures": two_measures, "bars": all_bars, "table": table, "summary": summary, "values": v,
-        "notes": notes, "links": links, "related": related, "obs": obs, "datasets": {o.dataset for o in obs}, "card": card,
+        "notes": text.notes_for(None, {"notes": notes}, inp), "links": links, "related": related, "obs": obs, "datasets": {o.dataset for o in obs}, "card": card,
     }
