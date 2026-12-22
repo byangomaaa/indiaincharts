@@ -364,3 +364,24 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 **Trigger for Polars/DuckDB:** the pipeline uses Python's standard library for tables. Adopt Polars or DuckDB when a dataset passes about 100,000 rows (e.g. a saved mandi feed or district pages) or pages need joins across large datasets. The CSV format in `/data` does not change; only `store.py`, `normalise.py` and parts of `checks.py` are rewritten, proven by the same tests.
 
 **Finding:** CPI 2024=100 is served by the public API at `getCPIData` (not `getCPIIndex`), so no MCP endpoint is needed in production. Nov 2026 = 110.43. The linking factor 0.5267 matches the 2025 overlap within 0.26%.
+
+## 2026-12-22 — Phase 1 site: Python facts and Astro pages, map outlines committed, dates, contact, interim home (owner decisions)
+
+**Decision:**
+- **Approach:** Python works out every number and sentence (a new `facts` step in the pipeline package); Astro only lays the pages out.
+- **Map outlines:** the simplified outlines file `data/geo/india-states.json` (the paths every page already shows) is committed. The SoI shapefile and any full-detail file stay out of git.
+- **Ad slots:** dashed "Advertisement" boxes on staging only; production leaves the slots out until Launch.
+- **Status labels:** provisional, advance or revised appear only where the source marks the value. No source does today, so none are shown.
+- **Dates:** a source line gives the publication date only where the source states it (RBI 30 Nov 2026, NITI 17 Jul 2023); each page has one "Last updated" date.
+- **Contact:** contact@indicharts.com (Cloudflare Email Routing, set up in Launch) plus a "Report a data error" GitHub issue link.
+- **Home page:** a full designed hub is wanted and deferred; the first release has an interim short index.
+- **About:** "IndiCharts is an independent project by Byangomaaa."
+
+Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
+
+**Reason:**
+- The tested Python fact code keeps producing the numbers, which is where a mistake would cost most.
+- The outlines are public on every page; committing them lets CI build the map.
+- Empty ad holes on pages Google reviews for approval look unfinished.
+- A label or date we infer is a claim the source did not make.
+- A hub with one topic would be mostly empty sections.
