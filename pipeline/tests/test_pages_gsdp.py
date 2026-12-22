@@ -1,12 +1,15 @@
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
 from conftest import DATA, FROZEN
 
+from indicharts_pipeline import tables
 from indicharts_pipeline.pages import gsdp
 from indicharts_pipeline.pages import load as L
+from indicharts_pipeline.store import OBS_SORT
 
 GOLD = json.loads((Path(__file__).parent / "fixtures" / "prototype-golden.json").read_text())
 TOKEN = re.compile(r"\d{4}-\d{2}|\d+(?:st|nd|rd|th)\b|\d+(?:,\d+)*(?:\.\d+)?")  # as site/prototype/tests/test_number_match.py
@@ -23,14 +26,23 @@ def strip(s):
 
 
 def printed(f):
-    """Every visible string of the answer, summary, stand, card and table."""
+    """Every visible string: answer, summary, stand, card, table, rank bars, trend labels, related."""
     out = [f["answer"]["text"], *f["summary"]]
     out += [s for row in f["stand"] for s in row.values()]
     c = f["card"]
     out += [c["title"], c["figure"], c["unit"], *c["claim"], c["bars_title"], c["label"]]
     out += [s for b in c["bars"] for s in (b["name"], b["value_str"], b["rank_label"])]
     out += [s for row in f["table"] for s in row.values()]
+    out += [s for b in f["rank_bars"] for s in (b["name"], b["value_str"], b["title"])]
+    lab = f["trend"]["labels"]
+    out += [lab["nominal"], lab["real"]] + ([lab["dip"]["text"]] if lab["dip"] else [])
+    out += [s for r in f["related"] for s in (r["q"], r["a"])]
     return out
+
+
+def unmatched(f):
+    allowed = set(f["values"].values())
+    return [(s, t) for s in printed(f) for t in TOKEN.findall(s) if t not in allowed and not YEAR.fullmatch(t)]
 
 
 def test_golden_maharashtra_on_mospi_only():
@@ -53,6 +65,12 @@ def test_state_latest_year_is_its_own(inp):
     assert a["latest"] == "2024-25" and "no_latest" in a["note_keys"]
     assert "in 2024-25 at current prices" in strip(a["answer"]["text"])
     assert "(MoSPI" not in a["answer"]["text"]
+    assert a["answer"]["text"] == (
+        "Assam's GDP (Gross State Domestic Product) was **₹6.44 lakh crore** in 2024-25 at current prices, "
+        "17th among states and UTs.")
+    assert a["summary"][3] == (
+        "Assam's income per person (per-capita net state domestic product) was ₹1,59,185 in 2024-25, "
+        "and ranked **25th** of 32.")
     m = gsdp.state_facts(inp, "27")
     assert m["latest"] == "2025-26" and "no_latest" not in m["note_keys"]
     assert m["answer"]["figure"] == "₹51.01 lakh crore"
@@ -63,6 +81,9 @@ def test_state_latest_year_is_its_own(inp):
 
 def test_summary_rank_sentence_counts_units(inp):
     m = gsdp.state_facts(inp, "27")
+    assert m["summary"][0] == ("Maharashtra's economy grew **7.9%** in real terms in 2025-26, after 7.3% in 2024-25. "
+                               "At current prices its GSDP reached ₹51.01 lakh crore.")
+    assert m["summary"][3].endswith("was ₹3,47,903 in 2025-26, and in 2024-25 it ranked **10th** of 32.")
     assert m["summary"][2].startswith(
         "In 2024-25, the latest year with a figure for every state and UT ranked (32 of 36), Maharashtra ranked **1st** by GSDP")
 
@@ -116,13 +137,48 @@ def test_datasets_and_obs(inp):
     assert L.last_updated(inp, a["obs"])
 
 
+def _lower_constant(tmp_path, changes):
+    """FROZEN copy with Maharashtra's GSDP at 2011-12 prices for some years replaced (a later release)."""
+    shutil.copytree(FROZEN, tmp_path / "data", ignore=shutil.ignore_patterns("raw"))
+    p = tmp_path / "data" / "observations" / "mospi-nas-state.csv"
+    rows = tables.read(p)
+    for period, value in changes.items():
+        rows.append({"indicator_id": "gsdp_constant", "geo_id": "27", "period": period, "value": f"{value:.0f}",
+                     "release_id": "mospi-nas-state@2027-01-01T00:00:00Z", "flags": "", "ref": ""})
+    tables.write(p, list(rows[0]), rows, OBS_SORT)
+    return L.load(tmp_path / "data")
+
+
+@pytest.mark.parametrize("both, before", [(False, "after growth of 7.3% in 2024-25"),
+                                          (True, "after a contraction of 3.0% in 2024-25")])
+def test_contraction_wording(tmp_path, inp, both, before):
+    con = {y: o.value for y, o in inp.nas["gsdp_constant"]["27"].items()}
+    prev = con["2023-24"] * 0.97 if both else con["2024-25"]
+    changes = {"2025-26": prev * 0.98} | ({"2024-25": prev} if both else {})
+    f = gsdp.state_facts(_lower_constant(tmp_path, changes), "27")
+    assert f["summary"][0].startswith(f"Maharashtra's economy contracted **2.0%** in real terms in 2025-26, {before}.")
+    assert f["related"][1]["a"] == "Contracted 2.0% in real terms in 2025-26."
+    text = " ".join(printed(f))
+    assert "grew −" not in text and "grew -" not in text
+    assert f["values"]["growth_real_latest"] == "−2.0" and f["values"]["growth_real_latest_n"] == "2.0"
+    assert not unmatched(f)
+
+
+def test_missing_latest_value_names_geo_and_year(tmp_path):
+    shutil.copytree(FROZEN, tmp_path / "data", ignore=shutil.ignore_patterns("raw"))
+    p = tmp_path / "data" / "observations" / "mospi-nas-state.csv"
+    rows = tables.read(p)
+    rows.append({"indicator_id": "pcnsdp_current", "geo_id": "27", "period": "2025-26", "value": "",
+                 "release_id": "mospi-nas-state@2027-01-01T00:00:00Z", "flags": "withdrawn", "ref": ""})
+    tables.write(p, list(rows[0]), rows, OBS_SORT)
+    with pytest.raises(ValueError, match=r"geo 27 \(Maharashtra\): no per-capita NSDP for 2025-26"):
+        gsdp.state_facts(L.load(tmp_path / "data"), "27")
+
+
 def test_live_data_invariants():
     live = L.load(DATA)
     units = gsdp.ranked_units(live)
     assert units
     for geo in units:
         f = gsdp.state_facts(live, geo)
-        allowed = set(f["values"].values())
-        for s in printed(f):
-            bad = [t for t in TOKEN.findall(s) if t not in allowed and not YEAR.fullmatch(t)]
-            assert not bad, (geo, s, bad)
+        assert not unmatched(f), geo

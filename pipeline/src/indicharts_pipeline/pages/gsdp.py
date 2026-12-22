@@ -49,8 +49,15 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     con = {y: o.value for y, o in con_o.items()}
     pc = {y: o.value for y, o in pc_o.items()}
     years = sorted(cur)
+    if len(years) < 2:
+        raise ValueError(f"geo {geo} ({name}): needs GSDP for at least two years, has {years}")
     latest, first, prev = years[-1], years[0], years[-2]
     growth = {y: (con[y] / con[_prev_fy(y)] - 1) * 100 for y in years if y in con and _prev_fy(y) in con}
+    for what, have, need in (("GSDP at 2011-12 prices", con, (first, latest)), ("real growth", growth, (prev, latest)),
+                             ("per-capita NSDP", pc, (latest,))):
+        for y in need:
+            if y not in have:
+                raise ValueError(f"geo {geo} ({name}): no {what} for {y}")
 
     units = ranked_units(inp)
     ry = rank_year(inp, "gsdp_current", units)
@@ -68,14 +75,15 @@ def state_facts(inp: Inputs, geo: str) -> dict:
 
     nominal_multiple = cur[latest] / cur[first]
     real_multiple = con[latest] / con[first]
-    real_cagr = (real_multiple ** (1 / (len(years) - 1)) - 1) * 100
+    real_cagr = (real_multiple ** (1 / (int(latest[:4]) - int(first[:4]))) - 1) * 100
     contractions = [y for y in years[1:] if y in growth and growth[y] < 0]
     national_latest = max(p for s in inp.nas["gsdp_current"].values() for p in s)
 
+    g_latest, g_prev = growth[latest], growth[prev]
     values = {  # prototype `facts` keys first (golden), then every other printed number
         "gsdp_latest_lc": fmt.lakh_crore(cur[latest]),
-        "growth_real_latest": fmt.one(growth[latest]),
-        "growth_real_prev": fmt.one(growth[prev]),
+        "growth_real_latest": fmt.one(g_latest),
+        "growth_real_prev": fmt.one(g_prev),
         "nominal_multiple": f"{nominal_multiple:.1f}",
         "real_multiple": f"{real_multiple:.2f}",
         "real_cagr": f"{real_cagr:.1f}",
@@ -85,8 +93,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "runner_up_lc": fmt.lakh_crore(runner_up[1]),
         "pc_latest": fmt.indian(pc[latest]),
         "pc_rank": fmt.ordinal(my_pc_rank),
-        "growth_real_latest_n": _bare(growth[latest]),
-        "growth_real_prev_n": _bare(growth[prev]),
+        "growth_real_latest_n": _bare(g_latest),
+        "growth_real_prev_n": _bare(g_prev),
         "n_rank": str(n_rank),
         "n_pc": str(n_pc),
         "n_units": str(n_units),
@@ -98,15 +106,20 @@ def state_facts(inp: Inputs, geo: str) -> dict:
 
     answer_fig = f"₹{v['gsdp_latest_lc']} lakh crore"
     answer = {
+        # the rank year is printed only when it differs from the state's latest year
         "text": (f"{name}'s GDP (Gross State Domestic Product) was **{answer_fig}** in {latest} at current prices, "
-                 + (f"the largest of any state or UT in {ry}" if my_rank == 1 else f"{v['rank']} among states and UTs in {ry}")
-                 + "."),
+                 + ("the largest of any state or UT" if my_rank == 1 else f"{v['rank']} among states and UTs")
+                 + ("" if ry == latest else f" in {ry}") + "."),
         "figure": answer_fig,
     }
 
+    # never "grew −x%": a fall is a contraction, printed unsigned
+    moved = f"{'contracted' if g_latest < 0 else 'grew'} **{v['growth_real_latest_n']}%**"
+    before = ("after a contraction of" if g_prev < 0 else "after growth of" if g_latest < 0 else "after") \
+        + f" {v['growth_real_prev_n']}%"
     summary = [
-        (f"{name}'s economy grew **{v['growth_real_latest']}%** in real terms in {latest}, "
-         f"after {v['growth_real_prev']}% in {prev}. At current prices its GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
+        (f"{name}'s economy {moved} in real terms in {latest}, "
+         f"{before} in {prev}. At current prices its GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
         (f"Since {first}, the economy has grown {v['nominal_multiple']} times at current prices and "
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
          + (f" The only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
@@ -116,13 +129,13 @@ def state_facts(inp: Inputs, geo: str) -> dict:
          + (f", {v['ratio_next']} times the size of second-placed {v['runner_up']} (₹{v['runner_up_lc']} lakh crore)."
             if my_rank == 1 else ".")),
         (f"{name}'s income per person (per-capita net state domestic product) was ₹{v['pc_latest']} in {latest}, "
-         f"and in {pc_year} it ranked **{v['pc_rank']}** of {n_pc}."),
+         + ("and" if pc_year == latest else f"and in {pc_year} it") + f" ranked **{v['pc_rank']}** of {n_pc}."),
     ]
 
     stand = [
         {"label": f"Rank by GSDP, {ry}", "figure": f"{v['rank']} of {n_rank}",
          "sub": f"{v['share_pct']}% of the combined GSDP of the {n_rank} states and UTs with a figure"},
-        {"label": f"Real growth, {latest}", "figure": fmt.pct(growth[latest]), "sub": f"{prev}: {fmt.pct(growth[prev])}"},
+        {"label": f"Real growth, {latest}", "figure": fmt.pct(g_latest), "sub": f"{prev}: {fmt.pct(g_prev)}"},
         {"label": f"Income per person, {latest}", "figure": f"₹{v['pc_latest']}",
          "sub": f"{v['pc_rank']} of {n_pc} in {pc_year}"},
     ]
@@ -150,6 +163,11 @@ def state_facts(inp: Inputs, geo: str) -> dict:
                   "is_self": g == geo,
                   "title": f"{inp.names[g]}: ₹{fmt.lakh_crore(val)} lakh crore ({ry}), rank {order.index(g) + 1}"}
                  for g, val in rows10]
+    for b in rank_bars:
+        v[f"bar:{b['geo']}"] = fmt.lakh_crore(b["value"] * 1e5, 1)
+        v[f"bar:{b['geo']}:lc"] = fmt.lakh_crore(b["value"] * 1e5)
+        v[f"bar:{b['geo']}:rank"] = str(b["rank"])
+    v["trend:real"] = fmt.lakh_crore(con[latest])
 
     rows5 = bars(CARD_TOP)
     vmax5 = rows5[0][1]
@@ -199,7 +217,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
          "a": f"By total GSDP in {ry}: {inp.names[g_rank[0][0]]}. By income per person: {inp.names[p_rank[0][0]]}.",
          "href": f"/economy/{slugs.RICHEST}/"},
         {"q": f"How fast is {name}'s economy growing?",
-         "a": f"{v['growth_real_latest']}% in real terms in {latest}.", "href": "#trend"},
+         "a": (f"Contracted {v['growth_real_latest_n']}% in real terms in {latest}." if g_latest < 0
+               else f"{v['growth_real_latest_n']}% in real terms in {latest}."), "href": "#trend"},
         {"q": f"Why are {name}'s figures on the 2011-12 base?",
          "a": "MoSPI has moved national GDP to a 2022-23 base, but state series on the new base are not yet published.",
          "href": "#method"},
