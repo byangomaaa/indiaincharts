@@ -26,7 +26,7 @@ VISIBLE = {  # data-bearing visible parts per kind (number match and banned phra
 OPTIONAL = ("title", "meta")  # added by the facts command; matched when present
 FIXED = ("sources", "method", "citation", "captions", "crumbs")  # fixed wording: banned phrases only
 SKIP = {  # keys whose values are ids, addresses, raw numbers or form values, never printed as text
-    "geo", "href", "path", "slug", "page_id", "key", "fmt", "lead", "value", "values", "ranked", "obs", "datasets",
+    "geo", "href", "path", "slug", "page_id", "key", "fmt", "value", "values", "ranked", "obs", "datasets",
     "index_json", "d", "marker", "classes", "from", "to", "amount",
 }
 REQUIRED = {
@@ -60,7 +60,7 @@ def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:
     for k in (*VISIBLE[kind], *OPTIONAL):
         if k in f:
             yield from _strings(f[k], k)
-    if "answer" in f:
+    if isinstance(f.get("answer"), dict) and isinstance(f["answer"].get("text"), str):
         yield "meta description", text.meta_description(f["answer"]["text"])
     for i, u in enumerate(f.get("map", {}).get("units", [])):  # map tooltips, once the facts command adds the map
         for k, tip in u.get("tips", {}).items():
@@ -91,8 +91,8 @@ def check_page(f: dict, kind: str) -> list[str]:
                 continue
             problems.append(f"{pid}: {where}: banned phrase {p!r} ({s!r})")
 
-    if "answer" in f and not f["answer"].get("text"):
-        problems.append(f"{pid}: empty answer")
+    if "answer" in f and not (isinstance(f["answer"], dict) and f["answer"].get("text")):
+        problems.append(f"{pid}: answer has no text")
     if "table" in f and not f["table"]:
         problems.append(f"{pid}: empty table")
     notes = f.get("notes", [])
@@ -101,9 +101,10 @@ def check_page(f: dict, kind: str) -> list[str]:
     if kind == "state" and "trend" in f and len(f["trend"]["points"]) < MIN_TREND_YEARS:
         problems.append(f"{pid}: trend has {len(f['trend']['points'])} years, needs at least {MIN_TREND_YEARS}")
     if kind == "ranking":
-        for m in f.get("measures", []):
-            if len(m["ranked"]) < MIN_RANKED_UNITS:
-                problems.append(f"{pid}: measure {m['key']} has {len(m['ranked'])} ranked units, "
+        for i, m in enumerate(f.get("measures", [])):
+            n = len(m.get("ranked", []))
+            if n < MIN_RANKED_UNITS:
+                problems.append(f"{pid}: measure {m.get('key', i)} has {n} ranked units, "
                                 f"needs at least {MIN_RANKED_UNITS}")
     if kind in ("state", "ranking") and "summary" in f:
         n = len(_specific(f["summary"]))

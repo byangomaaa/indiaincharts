@@ -190,10 +190,11 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     if rich:
         absent = [g for g in units if not any(g in m["values"] for m in ms)]
         if absent:
-            notes.append(f"No figure is published for {_names(inp, absent)}.")
+            notes.append(f"The sources have no {year} figure for {_names(inp, absent)}.")
     elif missing:
         have = "; each has a poverty share" if all(g in second["values"] for g in missing) else ""
-        notes.append(f"No income per person figure for {_names(inp, missing)}{have}.")
+        notes.append(f"The sources have no {first['year']} income per person figure for "
+                     f"{_names(inp, missing)}{have}.")
 
     lead_m = ms[0]
     k0 = lead_m["key"]
@@ -253,5 +254,6 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         "page_id": slugs.RICHEST if rich else slugs.POOREST, "path": path, "measures": ms,
         "answer": {"text": answer, "figure": None},
         "two_measures": two_measures, "bars": all_bars, "table": table, "summary": summary, "values": v,
-        "notes": text.notes_for(None, {"notes": notes}, inp), "links": links, "related": related, "obs": obs, "datasets": {o.dataset for o in obs}, "card": card,
+        "notes": text.notes_for(None, {"notes": notes}, inp), "links": links, "related": related, "obs": obs,
+        "datasets": {o.dataset for o in obs}, "card": card,
     }

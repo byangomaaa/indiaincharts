@@ -24,12 +24,11 @@ ORDER = (MOSPI_NAS, RBI, NITI, CPI)  # display order of the source lines
 SHORT = {MOSPI_NAS: "MoSPI", RBI: "RBI", NITI: "NITI Aayog", CPI: "MoSPI"}
 CREATOR = {MOSPI_NAS: "Ministry of Statistics and Programme Implementation (MoSPI)", RBI: "Reserve Bank of India",
            NITI: "NITI Aayog", CPI: "Ministry of Statistics and Programme Implementation (MoSPI)"}
-RBI_EDITION = "2025-26"  # the Handbook edition in /data; the J&K note quotes it too
 INDICATOR = {"g": "gsdp_current", "p": "pcnsdp_current"}  # ranking measure key -> NAS indicator ("m" is NITI MPI)
 
 NO_LATEST = "The source has no {year} figure for {name}."
 JK_FORMER_STATE = ("Figures for 2011-12 to 2018-19 relate to the former State of Jammu and Kashmir, including "
-                   f"present-day Ladakh (RBI, Handbook of Statistics on Indian States {RBI_EDITION}).")
+                   "present-day Ladakh (RBI, Handbook of Statistics on Indian States {edition}).")
 
 
 def banned_phrases(page_html):
@@ -56,10 +55,20 @@ def _and(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def rbi_line(table: int | Iterable[int], published: date, scope: str | None = None) -> str:
+def edition(inp: Inputs, ds: str) -> str:
+    """The edition or report year a release names in releases.csv `reference`: "2025-26 edition" -> "2025-26",
+    "2023 report" -> "2023"."""
+    ref = inp.reference.get(ds, "")
+    m = re.match(r"(\d{4}-\d{2}|\d{4})\b", ref)
+    if not m:
+        raise ValueError(f"{ds}: no edition in releases.csv reference {ref!r}")
+    return m.group(1)
+
+
+def rbi_line(table: int | Iterable[int], published: date, edition: str, scope: str | None = None) -> str:
     tables = sorted({table} if isinstance(table, int) else set(table))
     which = f"table {tables[0]}" if len(tables) == 1 else f"tables {_and([str(t) for t in tables])}"
-    return _scoped(f"Source: RBI, Handbook of Statistics on Indian States {RBI_EDITION} ({which}), published "
+    return _scoped(f"Source: RBI, Handbook of Statistics on Indian States {edition} ({which}), published "
                    f"{fmt.date_long(published)}; compiled from National Statistics Office, MoSPI.", scope)
 
 
@@ -109,9 +118,10 @@ def _line(ds: str, f: dict, inp: Inputs, scope: str | None = None) -> str:
     if ds == MOSPI_NAS:
         return _scoped(source_line("MoSPI", "National Accounts Statistics, state series", "2011-12 base", None), scope)
     if ds == RBI:
-        return rbi_line(_rbi_tables(f), _published(inp, RBI), scope)
+        return rbi_line(_rbi_tables(f), _published(inp, RBI), edition(inp, RBI), scope)
     if ds == NITI:
-        return _scoped(source_line("NITI Aayog", "National Multidimensional Poverty Index: A Progress Review 2023",
+        report = f"National Multidimensional Poverty Index: A Progress Review {edition(inp, NITI)}"
+        return _scoped(source_line("NITI Aayog", report,
                                    "NFHS-5, 2019-21", _published(inp, NITI)), scope)
     if ds == CPI:
         return _scoped(source_line("MoSPI", "Consumer Price Index, All India, Combined, General",
@@ -148,7 +158,7 @@ def notes_for(geo: str | None, f: dict, inp: Inputs) -> list[str]:
         if key == "no_latest":
             out.append(NO_LATEST.format(year=_national_latest(inp), name=inp.names[geo]))
         elif key == "jk_former_state":
-            out.append(JK_FORMER_STATE)
+            out.append(JK_FORMER_STATE.format(edition=edition(inp, RBI)))
         else:
             raise ValueError(f"unknown note key {key!r}")
     out = list(dict.fromkeys(out))
@@ -295,9 +305,11 @@ def meta_description(answer_text: str, limit: int = 155) -> str:
     s = answer_text.replace("**", "")
     if len(s) <= limit:
         return s
-    cut = s[:limit]                     # room for the ellipsis: the kept text ends before a space
-    cut = cut[:cut.rfind(" ")].rstrip(" ,;:")
-    return cut + "…"
+    room = limit - 1                    # one character for the ellipsis
+    head = s[:room]
+    if s[room] != " " and " " in head:  # the room ends inside a word: drop that partial word
+        head = head[:head.rfind(" ")]
+    return head.rstrip(" ,;:") + "…"
 
 
 def breadcrumbs(name: str, path: str) -> list[dict[str, str]]:

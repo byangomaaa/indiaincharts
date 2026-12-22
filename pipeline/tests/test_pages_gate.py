@@ -46,15 +46,44 @@ def test_gate_catches_changed_number(mh):
     assert problems and all("51.02" in p for p in problems)
 
 
-@pytest.mark.parametrize("where", ["table", "stand", "rank_bars", "trend", "card", "related"])
-def test_gate_reads_every_visible_part(mh, where):
-    bad = copy.deepcopy(mh)
-    target = {"table": lambda f: f["table"][0], "stand": lambda f: f["stand"][0], "rank_bars": lambda f: f["rank_bars"][0],
-              "trend": lambda f: f["trend"]["labels"], "card": lambda f: f["card"],
-              "related": lambda f: f["related"][0]}[where](bad)
-    key = next(k for k in ("cur", "figure", "value_str", "real", "q") if k in target)
-    target[key] = target[key] + " 777.77"
-    assert any("777.77" in p for p in gate.check_page(bad, "state"))
+VISIBLE_CASES = [  # (kind, part, the dict that holds the string, its key)
+    ("state", "table", lambda f: f["table"][0], "cur"),
+    ("state", "stand", lambda f: f["stand"][0], "figure"),
+    ("state", "rank_bars", lambda f: f["rank_bars"][0], "value_str"),
+    ("state", "trend", lambda f: f["trend"]["labels"], "real"),
+    ("state", "card", lambda f: f["card"], "figure"),
+    ("state", "related", lambda f: f["related"][0], "q"),
+    ("ranking", "bars", lambda f: f["bars"]["g"][0], "value_str"),
+    ("ranking", "two_measures", lambda f: f["two_measures"][0], "figure"),
+    ("ranking", "measures", lambda f: f["measures"][0], "label"),
+    ("ranking", "table", lambda f: f["table"][0], "value_g"),
+    ("ranking", "card", lambda f: f["card"]["bars"][1], "value_str"),
+    ("calc", "default", lambda f: f["default"], "lead"),
+    ("calc", "months", lambda f: f["months"][0], "label"),
+    ("calc", "table", lambda f: f["table"][0], "value_str"),
+    ("calc", "card", lambda f: f["card"], "title"),
+]
+
+
+@pytest.mark.parametrize(("kind", "where", "holder", "key"), VISIBLE_CASES,
+                         ids=[f"{k}-{w}" for k, w, *_ in VISIBLE_CASES])
+def test_gate_reads_every_visible_part(inp, mh, kind, where, holder, key):
+    build = {"state": lambda: mh, "ranking": lambda: ranking.page_facts(inp, "richest"),
+             "calc": lambda: calc.page_facts(inp)}
+    f = build[kind]()
+    assert gate.check_page(f, kind) == []
+    bad = copy.deepcopy(f)
+    target = holder(bad)
+    target[key] = target[key] + " 777.77 just"
+    problems = gate.check_page(bad, kind)
+    assert any("777.77" in p for p in problems) and any("'just'" in p for p in problems)
+
+
+def test_gate_reads_the_calculator_lead(inp):
+    c = copy.deepcopy(calc.page_facts(inp))
+    c["default"]["lead"] = "₹777 in 2013 just ="
+    problems = gate.check_page(c, "calc")
+    assert any("777" in p for p in problems) and any("'just'" in p for p in problems)
 
 
 def test_gate_reads_map_tooltips(mh):
@@ -91,6 +120,14 @@ def test_gate_thresholds_and_keys(inp, mh):
     assert any("page-specific" in p for p in gate.check_page(few, "state"))
     c = calc.page_facts(inp)
     assert c["summary"] == [] and gate.check_page(c, "calc") == []
+
+
+def test_gate_reports_malformed_parts(inp, mh):
+    """A malformed part is a problem in the list, never a KeyError."""
+    assert any("answer" in p for p in gate.check_page({**mh, "answer": {}}, "state"))
+    r = copy.deepcopy(ranking.page_facts(inp, "richest"))
+    del r["measures"][0]["ranked"]
+    assert any("ranked" in p for p in gate.check_page(r, "ranking"))
 
 
 def test_duplicate_sentence_across_pages(inp):

@@ -29,6 +29,7 @@ class Inputs:
     mpi: dict[str, Obs]                                    # geo_id -> Obs (2019-21)
     release_date: dict[str, date]                          # release_id -> fetched_at date (UTC)
     published: dict[str, date | None]                      # dataset_id -> publication date if manual
+    reference: dict[str, str]                              # dataset_id -> `reference` of its newest release
     corrections: list[dict[str, str]] = field(default_factory=list)
 
 
@@ -56,14 +57,16 @@ def load(data_dir: Path, *, datasets: tuple[str, ...] | None = None) -> Inputs:
     ds_rows = tables.read(data_dir / "datasets.csv")
     manual = {d["id"] for d in ds_rows if d["arrives"] == "manual"}
     published: dict[str, date | None] = {d["id"]: None for d in ds_rows}
+    reference: dict[str, str] = {}
     for r in sorted(rel, key=lambda r: r["fetched_at"]):
+        reference[r["dataset_id"]] = r["reference"]
         if r["dataset_id"] in manual and r["published"]:
             published[r["dataset_id"]] = date.fromisoformat(r["published"])
     return Inputs(
         names={g["id"]: g["name"] for g in geo}, types={g["id"]: g["type"] for g in geo},
         nas=nas, cpi=cpi, mpi=mpi,
         release_date={r["id"]: datetime.fromisoformat(r["fetched_at"]).date() for r in rel},
-        published=published, corrections=tables.read(data_dir / "corrections.csv"))
+        published=published, reference=reference, corrections=tables.read(data_dir / "corrections.csv"))
 
 
 def last_updated(inp: Inputs, obs: Iterable[Obs]) -> date:

@@ -1,3 +1,4 @@
+import shutil
 from datetime import date
 
 import pytest
@@ -42,20 +43,23 @@ def test_source_lines_exact(inp):
     assert text.source_line("MoSPI", "Consumer Price Index, All India, Combined, General",
                             "2012=100 to December 2025; 2024=100 from January 2025, linked with factor 0.5267",
                             None) == CPI
-    assert text.rbi_line(21, rbi_date) == RBI_21
-    assert text.rbi_line(21, rbi_date, scope="Assam and Haryana") == RBI_AH
-    assert text.rbi_line([22, 19, 21], rbi_date).startswith(
+    assert text.rbi_line(21, rbi_date, "2025-26") == RBI_21
+    assert text.rbi_line(21, rbi_date, "2025-26", scope="Assam and Haryana") == RBI_AH
+    assert text.rbi_line([22, 19, 21], rbi_date, "2025-26").startswith(
         "Source: RBI, Handbook of Statistics on Indian States 2025-26 (tables 19, 21 and 22), published")
 
 
 def test_page_sources(inp, pages):
     """Every dataset behind a shown value is credited; the page's own state's source comes first (Ruling P7)."""
-    rbi = inp.published["rbi-handbook-states"]
-    assert text.sources(pages["27"][1], inp) == [MOSPI, text.rbi_line([19, 21], rbi, scope="Assam and Haryana")]
+    rbi, ed = inp.published["rbi-handbook-states"], "2025-26"
+    assert inp.reference["rbi-handbook-states"] == "2025-26 edition"
+    assert inp.reference["niti-mpi"] == "2023 report"
+    ah = "Assam and Haryana"
+    assert text.sources(pages["27"][1], inp) == [MOSPI, text.rbi_line([19, 21], rbi, ed, scope=ah)]
     assert text.sources(pages["18"][1], inp) == [
-        text.rbi_line([19, 21, 22], rbi), MOSPI.replace("Source:", "Source (other states and UTs):")]
-    assert text.sources(pages["richest"][1], inp) == [MOSPI, text.rbi_line([19, 21], rbi, scope="Assam and Haryana")]
-    assert text.sources(pages["poorest"][1], inp) == [MOSPI, text.rbi_line(19, rbi, scope="Assam and Haryana"), NITI]
+        text.rbi_line([19, 21, 22], rbi, ed), MOSPI.replace("Source:", "Source (other states and UTs):")]
+    assert text.sources(pages["richest"][1], inp) == [MOSPI, text.rbi_line([19, 21], rbi, ed, scope=ah)]
+    assert text.sources(pages["poorest"][1], inp) == [MOSPI, text.rbi_line(19, rbi, ed, scope=ah), NITI]
     assert text.sources(pages["calc"][1], inp) == [CPI]
     assert all("http" not in s for _, f in pages.values() for s in text.sources(f, inp))  # RBI address never a link
 
@@ -75,6 +79,24 @@ def test_notes(inp, pages):
         assert len(f["notes"]) <= 3 and all(n.endswith(".") for n in f["notes"])
 
 
+def test_editions_come_from_release_data(tmp_path):
+    """The RBI edition and the NITI report year come from releases.csv `reference`, never from code (P18)."""
+    d = tmp_path / "data"
+    shutil.copytree(FROZEN, d)
+    rel = d / "releases.csv"
+    body = rel.read_text()
+    assert body.count("2025-26 edition") == 1 and body.count("2023 report") == 1
+    rel.write_text(body.replace("2025-26 edition", "2026-27 edition").replace("2023 report", "2025 report"))
+    inp = L.load(d)
+    jk = gsdp.state_facts(inp, "1")
+    rbi = [s for s in text.sources(jk, inp) if "RBI" in s]
+    assert len(rbi) == 1 and "Handbook of Statistics on Indian States 2026-27 (tables" in rbi[0]
+    assert jk["notes"] == [JK.replace("2025-26", "2026-27")]
+    niti = text.sources(ranking.page_facts(inp, "poorest"), inp)[-1]
+    assert "National Multidimensional Poverty Index: A Progress Review 2025 (NFHS-5" in niti
+    assert "2025-26" not in " ".join(text.sources(jk, inp))
+
+
 def test_notes_limit(inp):
     with pytest.raises(ValueError, match="at most three"):
         text.notes_for(None, {"notes": ["A.", "B.", "C.", "D."]}, inp)
@@ -89,6 +111,10 @@ def test_meta_description_cut():
     assert len(m) <= 155 and m.endswith("…") and "**" not in m
     body = m[:-1]
     assert answer.replace("**", "").startswith(body) and not answer.replace("**", "")[len(body)].isalnum()
+    words = ("abcd " * 40)[:154] + " tail"   # the 154-character room ends exactly before a space
+    assert words[154] == " " and text.meta_description(words) == words[:154] + "…"
+    assert len(text.meta_description(words)) == 155
+    assert text.meta_description("x" * 200) == "x" * 154 + "…"  # no space: a clean cut at the limit
     short = "Goa's GDP was **₹1.2 lakh crore** in 2024-25."
     assert text.meta_description(short) == "Goa's GDP was ₹1.2 lakh crore in 2024-25."
 

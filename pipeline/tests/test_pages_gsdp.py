@@ -83,6 +83,7 @@ def test_summary_rank_sentence_counts_units(inp):
     m = gsdp.state_facts(inp, "27")
     assert m["summary"][0] == ("Maharashtra's economy grew **7.9%** in real terms in 2025-26, after 7.3% in 2024-25. "
                                "At current prices Maharashtra's GSDP reached ₹51.01 lakh crore.")
+    assert m["summary"][1].startswith("Since 2011-12, Maharashtra's economy has grown 4.0 times")
     assert m["summary"][3].endswith("was ₹3,47,903 in 2025-26, and in 2024-25 it ranked **10th** of 32.")
     assert m["summary"][2].startswith(
         "In 2024-25, the latest year with a figure for every state and UT ranked (32 of 36), Maharashtra ranked **1st** by GSDP")

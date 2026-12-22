@@ -84,8 +84,11 @@ def test_richest_wording(inp):
     assert f["page_id"] == "richest-state" and f["path"] == "/economy/richest-state/"
     assert [x["href"] for x in f["links"]] == ["/economy/gsdp/maharashtra/", "/economy/gsdp/tamil-nadu/",
                                                "/economy/gsdp/uttar-pradesh/"]
-    assert f["notes"][1] == ("No figure is published for Dadra and Nagar Haveli and Daman and Diu, "
-                             "Ladakh, Lakshadweep and Nagaland.")
+    assert f["notes"][1] == ("The sources have no 2024-25 figure for "
+                             "Dadra and Nagar Haveli and Daman and Diu, Ladakh, Lakshadweep and Nagaland.")
+    assert ranking.page_facts(inp, "poorest")["notes"][1] == (
+        "The sources have no 2024-25 income per person figure for Dadra and Nagar Haveli and Daman and Diu, "
+        "Ladakh, Lakshadweep and Nagaland; each has a poverty share.")
 
 
 @pytest.mark.parametrize("kind", ["richest", "poorest"])

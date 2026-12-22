@@ -120,7 +120,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     summary = [
         (f"{name}'s economy {moved} in real terms in {latest}, "
          f"{before} in {prev}. At current prices {name}'s GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
-        (f"Since {first}, the economy has grown {v['nominal_multiple']} times at current prices and "
+        (f"Since {first}, {name}'s economy has grown {v['nominal_multiple']} times at current prices and "
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
          + (f" {name}'s only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
             if len(contractions) == 1 else "")),
