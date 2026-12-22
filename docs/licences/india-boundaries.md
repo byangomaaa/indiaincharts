@@ -129,3 +129,7 @@ The prototype therefore uses **a third-party mirror of the SoI state file**:
 5. Read the gazette text of the National Geospatial Policy 2022 (DST copy) for any boundary or attribution clause; the copy we tried (MEA) returned 404.
 6. Optional: ask SoI (mtr[dot]soi[at]gov[dot]in) to confirm that a free, ad-supported website may show simplified state maps derived from OVSF/1M/7 with credit. The owner treats credit-only terms as enough, so this is not blocking.
 7. Self-certification: clause 4 (ii)(1) says "Self-certification will be used to convey adherence to these guidelines." Check whether a publisher of maps (not a data producer) needs to file one on geospatial.dst.gov.in (inferred: not needed for display of SoI boundaries).
+
+## Committed outlines (owner decision 2026-12-22)
+
+`data/geo/india-states.json` is committed: 32,536 bytes of projected, simplified SVG paths (600 × 689 units), made by `pipeline/geo/india_map.py` from the Survey of India state boundaries. It holds the same outlines that every page shows as an inline map, at screen detail. The Guidelines (15 Feb 2021, clause 4 (xiii)) allow SoI boundaries to be displayed digitally. The downloaded shapefile, the ramSeraph mirror copy and any full-detail GeoJSON stay out of git and are never offered for download.
