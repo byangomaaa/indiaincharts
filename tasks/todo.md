@@ -1,5 +1,27 @@
 # Todo
 
+## Phase 1 part 2 Data pipeline — review (done 2026-12-22; real pass waits for CPI Dec 2026)
+
+Plan: `docs/superpowers/plans/2026-12-21-phase1-data-pipeline.md`. Code in PR #15 (staging), released to main in PR #13 (owner). Independent whole-branch review: 1 critical + 6 important found, all fixed with failing-first tests (auto-merge setting was already on). Tests: pipeline 50, infra 55, site 4.
+
+**First load** (2026-12-21): MoSPI 1,740 state values (identical to the December snapshot), CPI 156 + 23 months, linked CPI 167; RBI 112 values for Assam and Haryana (all 1,740 shared values agree with MoSPI within its whole-crore rounding); NITI 74 headcount values. Raw MoSPI answers on Releases `raw-mospi-*-2026-12-21-1835`. The first load held on three real MoSPI swings (Goa 2012-13 constant −15.4%; Mizoram and Goa 2014-15 current +31.2% / +33.1%), reviewed by the owner's merge of PR #13.
+
+| Proof | Where | Result |
+|---|---|---|
+| Robot signs in as the App, nothing changed | run 51127166649 | "data: no source changed", 0 reminders |
+| Promotion with equal data | run 51126919927 | "promote: data already equal" |
+| Fail: unknown place name | run 51127457810 (proof/data-fail) | red at Refresh: "unknown place name 'Delhi'"; no PR, no Release; reminders still ran |
+| Hold: 9.1% CPI revision | run 51127634041 → PR #16 | PR labelled `needs-review`, assigned to owner, reasons listed; closed and its Release deleted |
+| No duplicate while a robot PR is open | run 51127876278 | "robot PR #16 is still open"; no new PR or Release |
+| Reminder: RBI edition due | run 51128151490 → issue #17 | issue assigned to owner with download steps; closed as proof |
+| Admin page staging-only | PR #15 build checks | finalize removes `admin/` in production; env-guard fails if present |
+
+- [ ] **Pass end to end** (CPI Dec 2026, due ~12 Jan 2027): robot PR into staging merges itself → deploy-staging → live-check → promote PR into main merges itself → deploy-production. Record PR numbers and runs here.
+- [ ] Owner: confirm GitHub emailed the failure of run 51127457810 and the reminder issue #17.
+- [ ] Owner: delete the downloaded robot `.pem` file from Downloads (the key lives only in the `data-robot` environment).
+
+Deferred (part 3 or later): credit lines need the source's release date, not the fetch date; "provisional" label on the latest NAS years; Assam/Haryana pages say "figures as compiled by MoSPI up to Aug 2025"; reminder issue closed before data arrives reopens next day; decimal comma would misparse (MoSPI uses none); NITI load prints "0 values cross-checked".
+
 ## Phase 1 part 1 Foundation — review (done 2026-12-21)
 
 Plan: `docs/superpowers/plans/2026-12-19-phase1-foundation.md`. Deployed: staging (run 50855908256) and production (run 50856942258); first `live-check` after deploy 7/7 green (run 50857059389).
