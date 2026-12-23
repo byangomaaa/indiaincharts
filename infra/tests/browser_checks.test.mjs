@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName, lcpElement, requestChain, tableScroll } from "../scripts/browser_checks.mjs";
+import * as bc from "../scripts/browser_checks.mjs";
+import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName, lcpElement, requestChain, tableScroll,
+  layoutProblems, heroGapProblem, barValueProblems, homeShadeProblem, HERO_GAP_MAX } from "../scripts/browser_checks.mjs";
 import { headersFor, CSP, EMBED_CSP } from "../scripts/finalize.mjs";
 
 test("parseHeaders on the staging _headers text gives the /* and /embed/* rules", () => {
@@ -100,4 +102,39 @@ test("tableScroll: a wrapper that scrolls sideways fails, a table that fits pass
   assert.deepEqual(tableScroll({ ...fit, sw: 400 }), { sw: 400, cw: 328 });
   assert.deepEqual(tableScroll({ ...fit, right: 900 }), { sw: 900, cw: 358 });
   assert.equal(tableScroll({ ...fit, right: 359 }), null);
+});
+
+
+// Owner review 2026-12-23 (items 1, 4, 5, 15, 16).
+test("pages without a rail: <main> is the full content column; content pages agree on main's left edge", () => {
+  const rail = { left: 96, width: 740, content: 1088, pageLeft: 96 }, full = { left: 96, width: 1088, content: 1088, pageLeft: 96 };
+  const pages = { "/economy/gsdp/assam/": rail, "/tools/inflation-calculator/": rail, "/": full, "/about/": full };
+  assert.deepEqual(layoutProblems(pages, ["/", "/about/"]), []);
+  assert.deepEqual(layoutProblems({ ...pages, "/": rail }, ["/", "/about/"]),
+    ["/ at 1280: main is 740 px wide, not the full content column (1088 px)"]);
+  assert.deepEqual(layoutProblems({ ...pages, "/about/": { ...full, left: 120 } }, ["/", "/about/"]),
+    ["/about/ at 1280: main starts at x=120, not at the content column's left edge (x=96)"]);
+  assert.deepEqual(layoutProblems({ ...pages, "/tools/inflation-calculator/": { ...rail, left: 90 } }, ["/", "/about/"]),
+    ["content pages disagree on main's left edge at 1280: 96, 90"]);
+});
+
+test("ranking hero at 1280: the stand follows the answer by the row gap, not the map's height", () => {
+  assert.equal(heroGapProblem("/economy/richest-state/", 28), null);
+  assert.equal(heroGapProblem("/economy/richest-state/", HERO_GAP_MAX), null);
+  assert.equal(heroGapProblem("/economy/richest-state/", 114), `/economy/richest-state/ at 1280: 114 px between the answer and "The two measures" (at most ${HERO_GAP_MAX})`);
+});
+
+test("ranking bars on a phone: each value on one line and inside its row", () => {
+  assert.deepEqual(barValueProblems("/economy/richest-state/ at 390", [{ text: "46.22", lines: 1, right: 300, row: 358 }]), []);
+  assert.deepEqual(barValueProblems("/x at 360", [{ text: "₹46.22 lakh crore", lines: 2, right: 300, row: 358 }, { text: "6,46,183", lines: 1, right: 362, row: 358 }]),
+    ['/x at 360: bar value "₹46.22 lakh crore" wraps onto 2 lines', '/x at 360: bar value "6,46,183" ends at 362, past its row (358)']);
+});
+
+test("home map: shaded (at least five fills), not one flat fill", () => {
+  assert.equal(homeShadeProblem(["rgb(1, 1, 1)", "rgb(2, 2, 2)", "rgb(3, 3, 3)", "rgb(4, 4, 4)", "rgb(5, 5, 5)", "rgb(5, 5, 5)"], "/ light"), null);
+  assert.equal(homeShadeProblem(["rgb(96, 99, 102)", "rgb(96, 99, 102)"], "/ light"), "/ light: the home map has 1 state fill(s), not the five shades of the state maps");
+});
+
+test("the favicon is no longer exempt: a 404 for /favicon.ico is a page error", () => {
+  assert.equal(bc.BROWSER_FAVICON, undefined);
 });
