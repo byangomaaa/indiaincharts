@@ -46,6 +46,12 @@ test("production build with noindex anywhere fails", () => {
   assert.ok(checkBuild(d, "production").some((p) => /noindex/.test(p) && /a\/index.html/.test(p)));
 });
 
+test("production allows noindex on the embed page only", () => {
+  const meta = '<meta name="robots" content="noindex">';
+  assert.deepEqual(checkBuild(site("production", { "embed/index.html": meta }), "production"), []);
+  assert.ok(checkBuild(site("production", { "embed/other/index.html": meta }), "production").some((p) => /noindex/.test(p)));
+});
+
 test("production build with staging URL inside a .js file fails", () => {
   const d = site("production", { "js/app.js": 'fetch("https://staging.indicharts.com/x")' });
   assert.ok(checkBuild(d, "production").some((p) => /staging\.indicharts\.com/.test(p)));

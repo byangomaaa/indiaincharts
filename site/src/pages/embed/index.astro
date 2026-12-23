@@ -1,0 +1,23 @@
+---
+// The shared chart page (/embed/?chart={id}): embed.js looks the id up in the media manifest and draws the SVG.
+// A bare page on purpose: no masthead, footer or ad slot. noindex; its frame-ancestors and connect-src headers come from the Worker.
+import "../../styles/tokens.css";
+import "../../styles/embed.css";
+import { MEDIA_BASE } from "../../lib/env.ts";
+import { EMBED, SITE_NAME } from "../../strings/en.ts";
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{EMBED.title} | {SITE_NAME}</title>
+<script is:inline src="/js/theme.js"></script>
+</head>
+<body>
+<div id="chart" data-media={MEDIA_BASE} data-missing={EMBED.missing} data-home={EMBED.home}></div>
+<p class="emsg" id="missing" hidden>{EMBED.missing} <a href="/">{EMBED.home}</a></p>
+<script src="/js/embed.js" defer></script>
+</body>
+</html>

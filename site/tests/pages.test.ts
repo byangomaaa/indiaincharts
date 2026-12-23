@@ -131,3 +131,123 @@ test("ranking pages render the texts legend of each measure", on, () => {
     for (const it of lg.items) assert.ok(h.includes(esc(it)), it);
   }
 });
+
+// ---------- home, site pages and the embed page (Task 11) ----------
+const SITE_PAGES = ["/about/", "/contact/", "/methodology/", "/corrections/", "/privacy/", "/terms/"];
+const siteFacts = () => JSON.parse(readFileSync(new URL("../.facts/site.json", import.meta.url), "utf8"));
+const visible = (h: string) => h.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ");
+const ld = (h: string) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+const types = (h: string) => ld(h).flatMap((o) => (o["@graph"] ?? [o]).map((n: { "@type": string }) => n["@type"])).sort();
+
+test("home: H1, three answers, calculator link, links to all 35 content pages", on, () => {
+  const h = page("/");
+  const s = siteFacts();
+  assert.match(h, /<h1[^>]*>Indian state statistics, charted<\/h1>/);
+  for (const a of s.home.answers) {
+    assert.ok(h.includes(esc(a.figure)), a.figure);
+    assert.ok(h.includes(esc(a.name)), a.name);
+    assert.ok(h.includes(`href="${a.path}"`), a.path);
+  }
+  const hrefs = new Set([...h.matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
+  for (const p of content()) assert.ok(hrefs.has(p.path), `home links ${p.path}`);
+  assert.ok(hrefs.has("/tools/inflation-calculator/"));
+});
+
+test("home map: all units and disputed areas drawn, a link on each unit that has a page, none on the others", on, () => {
+  const h = page("/");
+  const m = siteFacts().home.map;
+  const svg = h.match(/<svg[^>]*class="indiamap[\s\S]*?<\/svg>/)![0];
+  assert.equal(m.units.length, 36);
+  assert.equal((svg.match(/<g class="st[ "]/g) ?? []).length, m.units.length + m.disputed.length);
+  const linked = m.units.filter((u: { path: string | null }) => u.path);
+  assert.equal(linked.length, 32);
+  assert.equal(new Set([...svg.matchAll(/<a href="([^"]+)"/g)].map((a) => a[1])).size, linked.length);
+  assert.doesNotMatch(svg, /<a href="[^"]*"><g class="st g2"><title>(Ladakh|Nagaland|Lakshadweep|Dadra and Nagar Haveli and Daman and Diu)<\/title>/);
+  for (const u of m.units) {
+    if (u.path) assert.ok(svg.includes(`<a href="${u.path}"`), u.name);
+    assert.ok(svg.includes(`<title>${esc(u.name)}</title>`), u.name);
+  }
+  assert.equal((h.match(/<ul class="plist">[\s\S]*?<\/ul>/)![0].match(/<a href=/g) ?? []).length, 32);
+  assert.doesNotMatch(svg, /\sstyle=/);
+});
+
+test("ad slots: one on home, none on any site page", on, () => {
+  assert.equal((page("/").match(/class="ad in"/g) ?? []).length, 1);
+  for (const p of SITE_PAGES) assert.doesNotMatch(page(p), /class="ad[ "]/, p);
+});
+
+test("About, Contact, Corrections wording", on, () => {
+  assert.match(visible(page("/about/")), /IndiCharts is an independent project by Byangomaaa\. It publishes official Indian statistics as charts, tables and short summaries, with the source of every figure\./);
+  assert.ok(page("/about/").includes('href="/methodology/"'));
+  const c = page("/contact/");
+  assert.ok(c.includes('<a href="mailto:contact@indicharts.com">contact@indicharts.com</a>'));
+  assert.match(visible(c), /Email: contact@indicharts\.com/);
+  assert.match(visible(c), /Report a data error: GitHub issue form/);
+  const issue = "https://github.com/byangomaaa/indiaincharts/issues/new?template=data-error.yml";
+  assert.ok(c.includes(`href="${issue}"`));
+  const k = page("/corrections/");
+  if (siteFacts().corrections.length === 0) assert.match(k, /No corrections so far\./);
+  assert.ok(k.includes(`href="${issue}"`) && k.includes('href="mailto:contact@indicharts.com"'));
+});
+
+test("Privacy and Terms carry their required sections", on, () => {
+  const p = visible(page("/privacy/"));
+  assert.match(p, /Email you send us/);
+  assert.ok(p.includes("Advertising is not yet shown. This section will describe Google's advertising cookies before any advertisement appears."));
+  assert.match(p, /Cloudflare Web Analytics/);
+  const t = visible(page("/terms/"));
+  for (const w of ["CC BY 4.0", "without warranty", "not endorsed", "emblems"]) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
+});
+
+test("Methodology takes its figures from the facts", on, () => {
+  const h = visible(page("/methodology/"));
+  const calc = facts("inflation-calculator");
+  assert.ok(h.includes(calc.sources[0]), "CPI source line with the link factor");
+  const base = calc.method.find((r: string[]) => r[0] === "Base")[1];
+  assert.ok(h.includes(base), "CPI base row");
+  const assam = facts("gsdp-assam");
+  assert.ok(h.includes(assam.sources[0]), "RBI source line with table numbers");
+  assert.ok(h.includes(assam.method.find((r: string[]) => r[0] === "Base year")[1]));
+  const niti = facts("poorest-state").sources.find((s: string) => s.includes("NITI"));
+  assert.ok(h.includes(niti));
+  assert.ok(h.includes("Boundaries: Survey of India"));
+  assert.doesNotMatch(page("/methodology/"), /href="https?:\/\/[^"]*rbi\.org\.in/);
+});
+
+test("JSON-LD: site pages BreadcrumbList only; home adds Organization and WebSite", on, () => {
+  for (const p of SITE_PAGES) assert.deepEqual(types(page(p)), ["BreadcrumbList"], p);
+  assert.deepEqual(types(page("/")), ["BreadcrumbList", "Organization", "WebSite"].sort());
+});
+
+test("every site page and the home page pass the text standard", on, () => {
+  const banned: string[] = JSON.parse(readFileSync(new URL("../.facts/text-standard.json", import.meta.url), "utf8")).banned;
+  for (const p of ["/", ...SITE_PAGES]) {
+    const t = visible(page(p));
+    for (const w of banned) assert.doesNotMatch(t, new RegExp(`(^|[^\\w'’])${re(w)}($|[^\\w'’])`, "i"), `${p}: ${w}`);
+    assert.ok(!t.includes("?"), `${p}: question mark`);
+    assert.doesNotMatch(page(p), /\sstyle="|\son[a-z]+=/i, p);
+  }
+});
+
+test("twitter:card is summary without an og:image", on, () => {
+  const h = page("/about/");
+  assert.ok(!h.includes('property="og:image"'));
+  assert.match(h, /<meta name="twitter:card" content="summary">/);
+});
+
+test("embed page: noindex, its script, no masthead, no ad, chart and not-found targets", on, () => {
+  const h = readFileSync(new URL("embed/index.html", dist), "utf8");
+  assert.match(h, /<meta name="robots" content="noindex">/);
+  assert.match(h, /<script src="\/js\/embed\.js"/);
+  assert.match(h, /id="chart"/);
+  assert.doesNotMatch(h, /<header|<footer|class="ad[ "]/);
+  assert.doesNotMatch(h, /\sstyle="|\son[a-z]+=/i);
+  assert.match(h, /data-media="\/media"/);
+  assert.ok(visible(h).includes("Chart not found."));
+});
+
+test("data-error issue form has its three fields and label", () => {
+  const y = readFileSync(new URL("../../.github/ISSUE_TEMPLATE/data-error.yml", import.meta.url), "utf8");
+  assert.match(y, /labels:\s*\n?\s*-?\s*\[?\s*"?data-error/);
+  for (const id of ["page_address", "what_looks_wrong", "source_checked"]) assert.ok(y.includes(`id: ${id}`), id);
+});

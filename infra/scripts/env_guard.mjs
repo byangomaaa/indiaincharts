@@ -39,7 +39,8 @@ export function checkBuild(distDir, env) {
       if (!TEXT.has(extname(file))) continue;
       const body = readFileSync(file, "utf8");
       const rel = relative(distDir, file);
-      if (/noindex/i.test(body)) problems.push(`${rel}: production contains 'noindex'`);
+      // The chart embed page must stay out of search results, so its robots meta is the one allowed 'noindex'.
+      if (/noindex/i.test(body) && rel !== join("embed", "index.html")) problems.push(`${rel}: production contains 'noindex'`);
       if (/staging\.indicharts\.com/i.test(body)) problems.push(`${rel}: production contains 'staging.indicharts.com'`);
       if (/\.workers\.dev/i.test(body)) problems.push(`${rel}: production contains a '.workers.dev' address`);
     }

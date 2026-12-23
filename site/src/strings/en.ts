@@ -28,7 +28,6 @@ export const S = {
   licence: "CC BY 4.0",
   licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
   dataNote: "Data from official sources, as published. Not endorsed by any government body.",
-  comingSoon: "Indian government statistics, as charts. Coming soon.",
   // content pages: labels with no data in them (every data-bearing heading and sentence comes from the facts texts)
   note: "Note: ",
   updated: "Updated",
@@ -71,3 +70,28 @@ export const SHARE_MENU = {
 
 // Calculator form labels.
 export const CALC = { amount: "Amount (₹)", from: "From", to: "To", swap: "Swap dates", index: "Index", indexName: "CPI (MoSPI)", loadErr: "The price index could not be loaded. Check the connection and try again." } as const;
+
+// Fixed copy of the home page and the site pages (text standard: no "we", no "our", no adjectives about ourselves).
+export const CONTACT = {
+  email: "contact@indicharts.com",
+  emailLabel: "Email: ",
+  issueLabel: "Report a data error: ",
+  issueText: "GitHub issue form",
+  issueUrl: "https://github.com/byangomaaa/indiaincharts/issues/new?template=data-error.yml",
+} as const;
+
+export const HOME = {
+  title: "Indian state statistics, charted",
+  meta: "Charts, tables and short summaries for each state and union territory of India, with the source of every figure.",
+  lede: "Charts, tables and short summaries for each state and union territory, with the source of every figure.",
+  mapAria: "Map of India: select a state or union territory to open its page",
+  answersH: "Headline answers",
+  statesH: "GDP of each state and union territory",
+  toolH: "Inflation calculator",
+  toolText: "Convert an amount between two years with the Consumer Price Index.",
+  toolLink: "Open the inflation calculator",
+} as const;
+
+export const MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiCharts.";
+
+export const EMBED = { title: "Chart", missing: "Chart not found.", home: "Go to the home page" } as const;

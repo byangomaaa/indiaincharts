@@ -1,0 +1,12 @@
+---
+import SitePage from "../layouts/SitePage.astro";
+import ContactRoutes from "../components/ContactRoutes.astro";
+import { loadSite } from "../lib/facts.ts";
+const rows = loadSite().corrections;
+const cols: [string, string][] = [["date", "Date"], ["page", "Page"], ["what_changed", "What changed"], ["reason", "Reason"]];
+---
+<SitePage name="Corrections" path="/corrections/" meta="Every correction made to a figure or text on IndiCharts, with the date and the reason.">
+  <section aria-labelledby="h-log"><h2 id="h-log">Changes made</h2>
+    {rows.length === 0 ? <p>No corrections so far.</p> : <div class="tablewrap"><table><thead><tr>{cols.map(([, l]) => <th scope="col">{l}</th>)}</tr></thead><tbody>{rows.map((r) => <tr>{cols.map(([k]) => <td>{r[k]}</td>)}</tr>)}</tbody></table></div>}</section>
+  <section aria-labelledby="h-rep"><h2 id="h-rep">Report an error</h2><ContactRoutes /></section>
+</SitePage>

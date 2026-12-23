@@ -1,8 +1,23 @@
 ---
-// Interim page until Task 11 builds the home index from site.json.
+// Interim home: the three headline answers, the India map, every state's page and the calculator, from site.json `home`.
+import "../styles/site.css";
 import Base from "../layouts/Base.astro";
-import { SITE_NAME, S } from "../strings/en.ts";
+import HomeMap from "../components/HomeMap.astro";
+import AdSlot from "../components/AdSlot.astro";
+import { loadSite } from "../lib/facts.ts";
+import { breadcrumbLd, homeLd } from "../lib/site.ts";
+import { HOME as H, SITE_NAME } from "../strings/en.ts";
+const home = loadSite().home;
+const toolHref = "/tools/inflation-calculator/";
+if (!home.links.includes(toolHref)) throw new Error("home: the calculator page is missing from the home links");
 ---
-<Base title={SITE_NAME} meta={S.comingSoon} path="/" crumbs={[]} jsonld={null} ogImage={null} scripts={[]}>
-  <Fragment slot="htext"><h1>{SITE_NAME}</h1><p class="answer">{S.comingSoon}</p></Fragment>
+<Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": [...homeLd(SITE_NAME, H.meta), breadcrumbLd([{ name: "Home", path: "/" }])] }} ogImage={null} scripts={[]} pageClass="sitepage">
+  <Fragment slot="htext"><h1>{H.title}</h1><p class="answer">{H.lede}</p></Fragment>
+  <Fragment slot="hero">
+    <figure class="mapfig"><HomeMap map={home.map} aria={H.mapAria} /></figure>
+    <section class="stand" aria-labelledby="h-ans"><h2 id="h-ans">{H.answersH}</h2><dl>{home.answers.map((a) => <div><dt>{a.label}</dt><dd><a href={a.path}>{a.figure}</a></dd><dd class="sub">{a.name}</dd></div>)}</dl></section>
+  </Fragment>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-states"><h2 id="h-states">{H.statesH}</h2><ul class="plist">{home.states.map((s) => <li><a href={s.path}>{s.name}</a></li>)}</ul></section>
+  <section aria-labelledby="h-tool"><h2 id="h-tool">{H.toolH}</h2><p>{H.toolText}</p><p><a href={toolHref}>{H.toolLink}</a></p></section>
 </Base>

@@ -1,0 +1,31 @@
+---
+import SitePage from "../layouts/SitePage.astro";
+import { loadPage } from "../lib/facts.ts";
+import { methodRows, sourceLine } from "../lib/site.ts";
+import { MAP_CREDIT } from "../strings/en.ts";
+const gdp = loadPage("gsdp-assam");
+const poverty = loadPage("poorest-state");
+const calc = loadPage("inflation-calculator");
+const gdpRows = methodRows(gdp, ["Base year", "Prices", "Growth", "Ranks"]);
+const calcRows = methodRows(calc, ["Index", "Base", "Averages"]);
+---
+<SitePage name="Methodology" path="/methodology/" meta="How the figures on IndiCharts are computed: state GDP, poverty share, the inflation calculator and maps.">
+  <section aria-labelledby="h-m1"><h2 id="h-m1">State GDP</h2>
+    <p>GDP of a state or union territory is its gross state domestic product, from the National Accounts Statistics state series of MoSPI.</p>
+    <dl class="method">{gdpRows.map(([a, b]) => <><dt>{a}</dt><dd>{b}</dd></>)}</dl>
+    <p>Assam and Haryana take their figures from the RBI Handbook of Statistics on Indian States.</p>
+    <p class="credit">{sourceLine(gdp, "Source: RBI")}</p></section>
+  <section aria-labelledby="h-m2"><h2 id="h-m2">Poverty share</h2>
+    <p>The poverty share is the headcount ratio of the National Multidimensional Poverty Index: the share of a state's people who are poor on the index.</p>
+    <p class="credit">{sourceLine(poverty, "NITI Aayog")}</p></section>
+  <section aria-labelledby="h-m3"><h2 id="h-m3">Inflation calculator</h2>
+    <p>The calculator multiplies an amount by the ratio of the Consumer Price Index of the two dates.</p>
+    <dl class="method">{calcRows.map(([a, b]) => <><dt>{a}</dt><dd>{b}</dd></>)}</dl>
+    <p>The average yearly rate is the ratio of the two indices raised to the power of one over the number of years, minus one.</p>
+    <p class="credit">{calc.sources[0]}</p></section>
+  <section aria-labelledby="h-m4"><h2 id="h-m4">Maps</h2>
+    <p>Every map draws all states and union territories, with the boundaries as published by the Survey of India.</p>
+    <p class="credit">{MAP_CREDIT}</p></section>
+  <section aria-labelledby="h-m5"><h2 id="h-m5">Updates and corrections</h2>
+    <p>New releases replace figures only after the checks on units, totals and place names pass. A change to a published figure is recorded on the <a href="/corrections/">corrections page</a>.</p></section>
+</SitePage>
