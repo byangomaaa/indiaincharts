@@ -18,6 +18,8 @@ WORD = {  # (map/leader phrase, bar heading) per measure and direction
     ("p", "min"): ("has the lowest income per person", "Lowest income per person"),
     ("m", "max"): ("has the highest poverty share", "Highest poverty share"),
 }
+# The unit of a bar heading (page bars and card bars): bars print bare numbers under it (owner review 2026-12-23).
+HEAD_UNIT = {"g": "₹ lakh crore", "p": "₹", "m": "%"}
 STAND = {("g", "max"): "Largest economy", ("p", "max"): "Highest income per person",
          ("p", "min"): "Lowest income per person", ("m", "max"): "Highest share in multidimensional poverty"}
 
@@ -148,6 +150,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         if l1 == h1:
             summary.append(f"{name[l1]} is lowest on income per person and highest on poverty share in the figures shown.")
         links_geos = [x for x, _ in lead_rows["p"][:3]]
+        v["survey_round"] = text.NFHS_ROUND
 
     # two measures side by side: the leader and the next two
     two_measures = []
@@ -166,7 +169,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         for g, val in rows:
             r = rank[m["key"]][g]
             out.append({"geo": g, "name": name[g], "rank": r, "value": val, "frac": val / vmax,
-                        "value_str": show(m, val), "is_lead": g == rows[0][0],
+                        "value_str": bare(m, val), "is_lead": g == rows[0][0],
                         "title": f"{name[g]}: {show(m, val)} ({m['year']}), rank {r} of {n}"})
             v[f"bar:{m['key']}:{g}"], v[f"bar:{m['key']}:{g}:rank"] = bare(m, val), str(r)
         return out
@@ -200,6 +203,8 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         have = "; each has a poverty share" if all(g in second["values"] for g in missing) else ""
         notes.append(f"The sources have no {first['year']} income per person figure for "
                      f"{_names(inp, missing)}{have}.")
+    if "m" in by:  # the poverty share is ranked: survey estimates (owner review 2026-12-23)
+        notes.append(text.SURVEY_NOTE)
 
     lead_m = ms[0]
     k0 = lead_m["key"]
@@ -207,20 +212,33 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     lead_geo, lead_val = lead_rows[k0][0]
     card_rows = lead_rows[k0][:CARD_TOP]
     vmax5 = max(val for _, val in card_rows)
+    # the leader's bar is labelled with its place, not a second figure: "1st", or "Lowest" for a lowest-first card
+    v["card_lead_rank"] = fmt.ordinal(1)
+    lead_label = "Lowest" if lead_m["lead"] == "min" else v["card_lead_rank"]
     card_bars = []
     for cg, val in card_rows:
-        card_bars.append({"geo": cg, "name": name[cg], "value": val, "frac": val / vmax5,
+        card_bars.append({"geo": cg, "name": name[cg], "value": val, "frac": val / vmax5, "break": False,
                           # the leader's figure is the card's headline, so its bar carries no second figure
-                          "value_str": "" if cg == lead_geo else card_bare(lead_m, val), "rank_label": "",
-                          "is_self": cg == lead_geo})
+                          "value_str": "" if cg == lead_geo else card_bare(lead_m, val),
+                          "rank_label": lead_label if cg == lead_geo else "", "is_self": cg == lead_geo})
         if cg != lead_geo:
             v[f"card:{cg}"] = card_bare(lead_m, val)
+    # one claim line against the next unit: a ratio or a percentage, so the card keeps one ₹ figure; not red (the
+    # leader's bar is the card's one red mark)
+    next_geo, next_val = card_rows[1]
+    if lead_m["lead"] == "max":
+        v["card_ratio"] = f"{lead_val / next_val:.2f}"
+        claim = f"{v['card_ratio']} times the size of {name[next_geo]} in {lead_m['year']}"
+    else:
+        v["card_below_pct"] = f"{(1 - lead_val / next_val) * 100:.1f}"
+        claim = f"{v['card_below_pct']}% below {name[next_geo]} in {lead_m['year']}"
     title = f"{'Richest' if rich else 'Poorest'} state in India, {year}"
     figure = f"₹{bare(lead_m, lead_val)}"
     unit = "lakh crore at current prices" if k0 == "g" else "per person at current prices"
     card = {
         "title": title, "name": name[lead_geo], "figure": figure, "unit": unit, "year": lead_m["year"],
-        "bars_title": f"{word[1]}, {lead_m['year']}, {lead_m['unit']}",
+        "claim": [claim], "claim_ratio": None,
+        "bars_title": f"{word[1]}, {lead_m['year']}, {HEAD_UNIT[k0]}",
         "bars": card_bars,
         "label": f"Share card: {title}. {name[lead_geo]} {word[0]}, {figure} {unit}.",
     }

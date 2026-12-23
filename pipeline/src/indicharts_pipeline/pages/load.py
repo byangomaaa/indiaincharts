@@ -33,6 +33,8 @@ class Inputs:
     published: dict[str, date | None]                      # dataset_id -> publication date if manual
     reference: dict[str, str]                              # dataset_id -> `reference` of its newest release
     corrections: list[dict[str, str]] = field(default_factory=list)
+    # dataset_id -> (expected date or None, expected_basis) of its next waiting release (release_calendar.csv)
+    next_release: dict[str, tuple[date | None, str]] = field(default_factory=dict)
 
 
 def india_date(fetched_at: str) -> date:
@@ -72,11 +74,20 @@ def load(data_dir: Path, *, datasets: tuple[str, ...] | None = None) -> Inputs:
         reference[r["dataset_id"]] = r["reference"]
         if r["dataset_id"] in manual and r["published"]:
             published[r["dataset_id"]] = date.fromisoformat(r["published"])
+    next_release: dict[str, tuple[date | None, str]] = {}
+    for r in tables.read(data_dir / "release_calendar.csv"):
+        if r["status"] != "waiting":
+            continue
+        when = date.fromisoformat(r["expected"]) if r["expected"] else None
+        had = next_release.get(r["dataset_id"])
+        if had is None or (when and (had[0] is None or when < had[0])):  # the earliest dated waiting release
+            next_release[r["dataset_id"]] = (when, r["expected_basis"] if when else "")
     return Inputs(
         names={g["id"]: g["name"] for g in geo}, types={g["id"]: g["type"] for g in geo},
         nas=nas, cpi=cpi, mpi=mpi,
         release_date={r["id"]: india_date(r["fetched_at"]) for r in rel},
-        published=published, reference=reference, corrections=tables.read(data_dir / "corrections.csv"))
+        published=published, reference=reference, corrections=tables.read(data_dir / "corrections.csv"),
+        next_release=next_release)
 
 
 def last_updated(inp: Inputs, obs: Iterable[Obs]) -> date:

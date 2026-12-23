@@ -198,11 +198,26 @@ def test_home_map(written, site):
     state_map = _page(written, "gsdp-goa")["map"]
     assert (hm["w"], hm["h"]) == (state_map["w"], state_map["h"])
     assert len(hm["units"]) == 36 and hm["disputed"] == state_map["disputed"] and len(hm["disputed"]) == 4
-    assert all(set(u) == {"geo", "name", "d", "marker", "path"} for u in hm["units"])
+    assert all(set(u) == {"geo", "name", "d", "marker", "path", "shade"} for u in hm["units"])
     linked = {u["geo"]: u["path"] for u in hm["units"] if u["path"]}
     assert len(linked) == 32 and set(linked.values()) <= pages
     assert linked["27"] == "/economy/gsdp/maharashtra/"
     assert "layers" not in hm
+
+
+def test_home_map_is_shaded_as_the_state_maps(written, site):
+    """Owner review item 1: the home map shades every unit by GSDP in the rank year (the state maps' g0-g4 classes),
+    with the state maps' legend and caption; no unit is the page's own (no red)."""
+    home, goa = site["home"], _page(written, "gsdp-goa")
+    shade = {u["geo"]: u["shade"] for u in home["map"]["units"]}
+    assert shade == {u["geo"]: u["classes"]["g"] for u in goa["map"]["units"]}
+    assert len(set(shade.values())) == 6 and sum(v == "gnd" for v in shade.values()) == 4
+    assert home["legend"] == goa["texts"]["legend"]
+    assert home["map_caption"] == goa["captions"]["map"] == "Data: 2024-25. Source: MoSPI; RBI. Boundaries: Survey of India."
+    assert all("mine" not in u for u in home["map"]["units"])
+    for e in (p for p in site["pages"] if p["kind"] == "state"):   # one shading on every state map
+        f = _page(written, e["page_id"])
+        assert {u["geo"]: u["classes"]["g"] for u in f["map"]["units"]} == shade and f["texts"]["legend"] == home["legend"]
 
 
 def test_calculator_and_cpi(inp, written):

@@ -70,12 +70,12 @@ class _Map:
             u["title"], u["mine"] = titles[u["geo"]], u["geo"] == mine
         return m
 
-    def outline(self, paths: dict[str, str]) -> dict:
-        """The home map: outlines only, each unit with its state page (None where there is no page)."""
+    def outline(self, paths: dict[str, str], shade: dict[str, str]) -> dict:
+        """The home map: each unit with its state page (None where there is no page) and its shade class."""
         m = self._map_facts([])
         return {"w": m["w"], "h": m["h"], "disputed": m["disputed"],
                 "units": [{"geo": u["geo"], "name": u["name"], "d": u["d"], "marker": u["marker"],
-                           "path": paths.get(u["geo"])} for u in m["units"]]}
+                           "path": paths.get(u["geo"]), "shade": shade[u["geo"]]} for u in m["units"]]}
 
 
 def _label_values(v: dict[str, str], key: str, layer: dict, values: dict[str, float]) -> None:
@@ -168,11 +168,16 @@ def _home(pages: dict[str, dict], mp: _Map, inp: Inputs) -> dict:
         lead = m["ranked"][0][0]  # the figure is the leader's, so the credit names the leader's own source
         return {"key": key, "label": tm["label"], "name": tm["name"], "figure": tm["figure"], "year": m["year"],
                 "path": p["path"], "caption": text.caption(m["year"], text.short(text.measure_datasets(inp, m, [lead])))}
-    states = sorted(({"name": p["name"], "path": p["path"]} for p in pages.values() if p["kind"] == "state"),
-                    key=lambda s: s["name"])
+    state_pages = [p for p in pages.values() if p["kind"] == "state"]
+    states = sorted(({"name": p["name"], "path": p["path"]} for p in state_pages), key=lambda s: s["name"])
+    # shaded as every state map (GSDP in the rank year: one layer, the same on every state page), with its legend
+    # and caption; no unit is red, since the home page has no own state (owner review 2026-12-23)
+    sp = state_pages[0]
+    shade = {u["geo"]: u["classes"]["g"] for u in sp["map"]["units"]}
     return {"answers": [answer(slugs.RICHEST, "g"), answer(slugs.RICHEST, "p"), answer(slugs.POOREST, "m")],
             "states": states, "state_count": len(states), "links": [p["path"] for p in pages.values()],
-            "map": mp.outline({p["geo"]: p["path"] for p in pages.values() if p["kind"] == "state"})}
+            "map": mp.outline({p["geo"]: p["path"] for p in state_pages}, shade),
+            "legend": sp["texts"]["legend"], "map_caption": sp["captions"]["map"]}
 
 
 def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:

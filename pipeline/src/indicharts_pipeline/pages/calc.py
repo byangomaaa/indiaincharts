@@ -106,7 +106,10 @@ def page_facts(inp: Inputs) -> dict:
     for y, val in rows:
         v[f"table:{y}"] = _inr(val)
 
-    notes = ["Annual figures use the average of the twelve monthly indices.", f"Results use the latest month, {lm}."]
+    notes = ["Annual figures use the average of the twelve monthly indices.",
+             f"The result above uses the latest month, {lm}. The table uses yearly averages."]
+    # the card's claim is the page's own average rate, over the period it is computed on (first year to latest month)
+    claim = [f"Prices rose {v['rate']}% a year on average, {first_year}–{lm}"] if rate is not None else []
     obs: list[Obs] = list(inp.cpi.values())
     return {
         "page_id": slugs.CALC, "path": f"/tools/{slugs.CALC}/",
@@ -115,6 +118,6 @@ def page_facts(inp: Inputs) -> dict:
         "index_json": {"months": s["months"], "first": s["first"], "latest": latest},
         "values": v, "summary": [], "notes": notes, "obs": obs, "datasets": {o.dataset for o in obs},
         "card": {"title": f"₹100 in {first_year} is worth", "figure": f"₹{end_label}", "unit": f"in {last_year} prices",
-                 "year": str(last_year), "chart_label": f"Value by year, {first_year}–{last_year}",
+                 "year": str(last_year), "chart_label": f"Value by year, {first_year}–{last_year}", "claim": claim,
                  "label": f"Share card: ₹100 in {first_year} is worth ₹{end_label} in {last_year} prices."},
     }

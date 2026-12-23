@@ -108,8 +108,12 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "share_pct": f"{share:.1f}",
     }
     v = values
-    if len(span_contractions) == 1:
-        v["contraction_n"] = _bare(growth[span_contractions[0]])
+    # the deepest contraction in the since-sentence's span; with two or more, their count too (owner review 2026-12-23)
+    deepest = min(span_contractions, key=lambda y: growth[y]) if span_contractions else None
+    if deepest:
+        v["contraction_n"] = _bare(growth[deepest])
+    if len(span_contractions) >= 2:
+        v["contraction_count"] = str(len(span_contractions))
     if len(contractions) == 1 and contractions != span_contractions:
         v["dip_n"] = _bare(growth[contractions[0]])
 
@@ -129,8 +133,10 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     since_sentence = [
         (f"Since {since}, {name_s} economy has grown {v['nominal_multiple']} times at current prices and "
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
-         + (f" {name_s} only year of real contraction was {span_contractions[0]} "
-            f"({fmt.pct(growth[span_contractions[0]])})." if len(span_contractions) == 1 else ""))] if has_span else []
+         + (f" {name_s} only year of real contraction was {deepest} ({fmt.pct(growth[deepest])})."
+            if len(span_contractions) == 1 else
+            f" {v['contraction_count']} years of real contraction, the deepest in {deepest} ({fmt.pct(growth[deepest])})."
+            if span_contractions else ""))] if has_span else []
     summary = [
         (f"{name_s} economy {moved} in real terms in {latest}, "
          f"{before} in {prev}. At current prices {name_s} GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
@@ -167,13 +173,17 @@ def state_facts(inp: Inputs, geo: str) -> dict:
             rows = rows[:top - 1] + [(geo, cur[ry])]
         return rows
 
+    def gap(rows: list[tuple[str, float]], i: int) -> bool:
+        """A dotted break before the state's own bar when it is not the next in rank (owner review 2026-12-23)."""
+        return rows[i][0] == geo and order.index(geo) > i
+
     rows10 = bars(RANK_TOP)
     vmax10 = rows10[0][1]
     rank_bars = [{"geo": g, "name": inp.names[g], "rank": order.index(g) + 1,
                   "value": val / 1e5, "frac": val / vmax10, "value_str": f"₹{fmt.lakh_crore(val, 1)}",
-                  "is_self": g == geo,
+                  "is_self": g == geo, "break": gap(rows10, i),
                   "title": f"{inp.names[g]}: ₹{fmt.lakh_crore(val)} lakh crore ({ry}), rank {order.index(g) + 1}"}
-                 for g, val in rows10]
+                 for i, (g, val) in enumerate(rows10)]
     for b in rank_bars:
         v[f"bar:{b['geo']}"] = fmt.lakh_crore(b["value"] * 1e5, 1)
         v[f"bar:{b['geo']}:lc"] = fmt.lakh_crore(b["value"] * 1e5)
@@ -183,8 +193,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     rows5 = bars(CARD_TOP)
     vmax5 = rows5[0][1]
     card_bars = []
-    for g, val in rows5:
-        card_bars.append({"geo": g, "name": inp.names[g], "value": val / 1e5, "frac": val / vmax5,
+    for i, (g, val) in enumerate(rows5):
+        card_bars.append({"geo": g, "name": inp.names[g], "value": val / 1e5, "frac": val / vmax5, "break": gap(rows5, i),
                           # the state's own bar carries its rank, not a second GDP figure (one figure per image)
                           "value_str": "" if g == geo else fmt.lakh_crore(val, 1),
                           "rank_label": v["rank"] if g == geo else "",

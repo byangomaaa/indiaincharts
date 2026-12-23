@@ -154,3 +154,47 @@ def test_richest_card_bars_carry_one_decimal(inp):
     for b in c["bars"][1:]:
         assert re.fullmatch(r"\d+\.\d", b["value_str"]), b["value_str"]
         assert f["values"][f"card:{b['geo']}"] == b["value_str"]
+
+
+def test_bar_values_are_bare_numbers(inp):
+    """Owner review item 4: the unit is in the bar heading, so each bar shows only its number."""
+    r, p = ranking.page_facts(inp, "richest"), ranking.page_facts(inp, "poorest")
+    assert [b["value_str"] for b in r["bars"]["g"][:2]] == ["46.22", "31.19"]
+    assert r["bars"]["p"][0]["value_str"] == "6,46,183"
+    assert p["bars"]["p"][0]["value_str"] == "69,211" and p["bars"]["m"][0]["value_str"] == "33.76"
+    for f in (r, p):
+        for rows in f["bars"].values():
+            assert not any(c in b["value_str"] for b in rows for c in "₹% "), rows
+            assert all(b["title"].count("₹") + b["title"].count("%") == 1 for b in rows)
+
+
+def test_poverty_note_on_the_poorest_page(inp):
+    """Owner review item 6: the survey name comes from the NITI source line (NFHS-5, 2019-21)."""
+    p = ranking.page_facts(inp, "poorest")
+    assert p["notes"][-1] == "These are survey estimates (NFHS-5). Small differences between states may not be meaningful."
+    assert len(p["notes"]) == 3
+    assert not any("survey" in n for n in ranking.page_facts(inp, "richest")["notes"])
+
+
+def test_ranking_cards_claim_and_leader_label(inp):
+    """Owner review items 7, 8, 10: one claim line (a ratio or a percentage, never a second ₹ figure), the leader's
+    bar labelled, and one "per person" in the poorest card's bar heading."""
+    r, p = ranking.page_facts(inp, "richest"), ranking.page_facts(inp, "poorest")
+    g = {k: v for k, v in ranking.measures(inp)["g"]["ranked"][:2]}
+    ratio = f"{g['27'] / g['33']:.2f}"
+    assert r["card"]["claim"] == [f"{ratio} times the size of Tamil Nadu in 2024-25"]
+    assert r["card"]["claim_ratio"] is None and r["values"]["card_ratio"] == ratio
+    low = sorted(ranking.measures(inp)["p"]["ranked"], key=lambda gv: gv[1])[:2]
+    pct = f"{(1 - low[0][1] / low[1][1]) * 100:.1f}"
+    assert p["card"]["claim"] == [f"{pct}% below Uttar Pradesh in 2024-25"]
+    assert p["card"]["claim_ratio"] is None and p["values"]["card_below_pct"] == pct
+    for f in (r, p):
+        assert not any("₹" in s for s in f["card"]["claim"])
+    assert r["card"]["bars"][0]["rank_label"] == "1st" and p["card"]["bars"][0]["rank_label"] == "Lowest"
+    assert all(b["rank_label"] == "" for f in (r, p) for b in f["card"]["bars"][1:])
+    assert p["card"]["bars_title"] == "Lowest income per person, 2024-25, ₹"
+    assert r["card"]["bars_title"] == "Largest state economies, 2024-25, ₹ lakh crore"
+    for f in (r, p):
+        have = {t for s in f["values"].values() for t in TOKEN.findall(s)}
+        for s in [*f["card"]["claim"], *(b["rank_label"] for b in f["card"]["bars"])]:
+            assert all(t in have for t in TOKEN.findall(s)), s

@@ -75,3 +75,13 @@ def test_every_printed_number_is_in_values():
 def test_card_chart_label_names_the_line_and_its_years():
     c = calc.page_facts(L.load(FROZEN))["card"]
     assert c["chart_label"] == "Value by year, 2013–2025"
+
+
+def test_notes_and_card_claim():
+    """Owner review items 9 and 11: the result and the table say which prices they use; the card names the page's
+    own average rate with the period it is computed over (2013 to the latest month)."""
+    f = calc.page_facts(L.load(FROZEN))
+    assert f["notes"] == ["Annual figures use the average of the twelve monthly indices.",
+                          "The result above uses the latest month, Nov 2026. The table uses yearly averages."]
+    assert f["card"]["claim"] == ["Prices rose 4.9% a year on average, 2013–Nov 2026"]
+    assert f["values"]["rate"] == "4.9" and "₹" not in f["card"]["claim"][0]
