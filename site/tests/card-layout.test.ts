@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { Resvg } from "@resvg/resvg-js";
 import { loadPage, loadSite, type StateFacts } from "../src/lib/facts.ts";
 import { brandSvg, cardSvg, CARD_FONTS } from "../src/cards/card.ts";
-import { posterSvg } from "../src/lib/poster.ts";
+import { capSvg, posterSvg } from "../src/lib/poster.ts";
 import { textWidth, type Weight } from "../src/lib/textwidth.ts";
 
 const built = process.env.INDICHARTS_ENV
@@ -86,4 +86,28 @@ test("a wrapped caption keeps its unit on one line", async () => {
   const { wrap } = await import("../src/lib/textwidth.ts");
   const lines = wrap("Five largest state economies, 2024-25, ₹ lakh crore", 22, 436);
   assert.ok(lines.some((l) => l.includes("₹ lakh crore")), lines.join(" | "));
+});
+
+const capLines = (svg: string) => [...svg.matchAll(/<text [^>]*font-size="(\d+)"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ size: +m[1], txt: unesc(m[2]) }));
+
+test("a bar caption stays on one line, down to 20 px, as on the approved card", () => {
+  const one = capLines(capSvg("Five largest state economies, 2024-25, ₹ lakh crore", 700, 214, 22, 436));
+  assert.equal(one.length, 1);
+  assert.equal(one[0].size, 20);
+  assert.ok(textWidth(one[0].txt, 20) <= 436);
+  assert.deepEqual(capLines(capSvg("Value by year, 2013–2025", 700, 214, 22, 436)), [{ size: 22, txt: "Value by year, 2013–2025" }]);
+});
+
+test("a caption too long at 20 px wraps at full size, keeping its unit whole", () => {
+  const two = capLines(capSvg("Four largest state economies and Andaman and Nicobar Islands, 2024-25, ₹ lakh crore", 700, 214, 22, 436));
+  assert.equal(two.length, 2);
+  for (const l of two) { assert.equal(l.size, 22); assert.ok(textWidth(l.txt, 22) <= 436, l.txt); }
+  assert.ok(two.some((l) => l.txt.includes("₹ lakh crore")));
+});
+
+test("a wrapped caption is balanced: never one word alone on its last line", () => {
+  const lines = capLines(capSvg("Lowest income per person, 2024-25, ₹ per person", 700, 214, 22, 400));
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].txt.split(" ").length > 1, lines.map((l) => l.txt).join(" | "));
+  for (const l of lines) assert.ok(textWidth(l.txt, 22) <= 400, l.txt);
 });

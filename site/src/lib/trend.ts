@@ -54,7 +54,15 @@ export function niceStep(ymax: number): [number, number] {
 const f1 = (n: number) => n.toFixed(1);
 const g = (n: number) => String(parseFloat(n.toPrecision(6)));  // Python's {:g} for axis ticks
 
-// Grid, value ticks, x axis and x labels (first and last label, evenly spaced: the smallest step that divides the span).
+// The points that get a year label, for any span: the first and the last, every `every`-th point counted from the
+// first, and none closer than `every` points to the last (so a 13-year span ends ..., 10, 13, not 12, 13).
+export function xLabelIndices(n: number, every: number): number[] {
+  const last = n - 1, out: number[] = [];
+  for (let i = 0; i < last; i += every) if (i === 0 || last - i >= every) out.push(i);
+  return [...out, last];
+}
+
+// Grid, value ticks, x axis and x labels (xLabelIndices).
 function frame(b: Box, ymax: number, xs: string[], p?: Paint) {
   const [stepv, ticks] = niceStep(ymax);
   const n = xs.length;
@@ -66,10 +74,7 @@ function frame(b: Box, ymax: number, xs: string[], p?: Paint) {
     out += `<line ${cls("grid", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${f1(yy)}" y2="${f1(yy)}"/><text ${cls("tick", p)} x="${b.L - 8}" y="${f1(yy + 4)}" text-anchor="end">${g(k * stepv)}</text>`;
   }
   out += `<line ${cls("axis", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${b.H - b.B}" y2="${b.H - b.B}"/>`;
-  const span = n - 1;
-  let step = span;
-  for (let d = b.every; d <= span; d++) if (span % d === 0) { step = d; break; }
-  xs.forEach((t, i) => { if (i % step === 0) out += `<text ${cls("tick", p)} x="${f1(x(i))}" y="${b.H - b.B + 20}" text-anchor="middle">${esc(t)}</text>`; });
+  for (const i of xLabelIndices(n, b.every)) out += `<text ${cls("tick", p)} x="${f1(x(i))}" y="${b.H - b.B + 20}" text-anchor="middle">${esc(xs[i])}</text>`;
   return { out, x, y };
 }
 

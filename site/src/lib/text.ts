@@ -20,3 +20,18 @@ export function embedCode(origin: string, chart: string, title: string): string 
   return `<iframe src="${origin}/embed/?chart=${encodeURIComponent(chart)}" width="720" height="420" style="border:0"`
     + ` loading="lazy" title="${esc(title)}"></iframe>`;
 }
+
+// Pieces of `s`, with the financial years ("2024-25") and the licence name ("CC BY 4.0") marked `whole`: the page
+// sets each in a no-wrap span (.nw) so a narrow column does not break it. The pieces join back to `s`.
+const WHOLE = /\b\d{4}-\d{2}\b|CC BY 4\.0/g;
+export function keepWhole(s: string): { text: string; whole: boolean }[] {
+  const out: { text: string; whole: boolean }[] = [];
+  let at = 0;
+  for (const m of s.matchAll(WHOLE)) {
+    if (m.index > at) out.push({ text: s.slice(at, m.index), whole: false });
+    out.push({ text: m[0], whole: true });
+    at = m.index + m[0].length;
+  }
+  if (at < s.length) out.push({ text: s.slice(at), whole: false });
+  return out;
+}

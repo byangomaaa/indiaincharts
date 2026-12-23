@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { niceMax, niceStep, valueSvg, trendSvg, VALUE_BOXES, TREND_BOXES, LIGHT_PAINT } from "../src/lib/trend.ts";
+import { niceMax, niceStep, valueSvg, trendSvg, xLabelIndices, VALUE_BOXES, TREND_BOXES, LIGHT_PAINT } from "../src/lib/trend.ts";
 
 test("nice axis as in the prototype (common.nice_max, nice_step)", () => {
   assert.equal(niceMax(51.006), 60);
@@ -54,4 +54,31 @@ test("the paint colours are the light INK palette of tokens.css", async () => {
   const { readFileSync } = await import("node:fs");
   const light = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8").match(/:root\{--bg[^}]*\}/)![0];
   for (const c of new Set(Object.values(LIGHT_PAINT).join(" ").match(/#[0-9a-f]{6}/g))) assert.ok(light.includes(c), c);
+});
+
+// Year labels as on the approved chart: the first and the last year, every second year (every fourth on phones) counted
+// from the first, and none next to the last label.
+test("year labels for any span: first, last, every second year between, no label crowding the last", () => {
+  const ev = (a: number, b: number, k: number) => Array.from({ length: Math.floor((b - a) / k) + 1 }, (_, i) => a + i * k);
+  assert.deepEqual(xLabelIndices(13, 2), ev(0, 12, 2));            // 13 points, span 12
+  assert.deepEqual(xLabelIndices(14, 2), [...ev(0, 10, 2), 13]);   // span 13: 12 would touch 13
+  assert.deepEqual(xLabelIndices(15, 2), ev(0, 14, 2));            // span 14 (Maharashtra, approved)
+  assert.deepEqual(xLabelIndices(16, 2), [...ev(0, 12, 2), 15]);   // span 15
+  assert.deepEqual(xLabelIndices(13, 4), [0, 4, 8, 12]);           // the calculator's phone axis, approved
+  assert.deepEqual(xLabelIndices(14, 4), [0, 4, 8, 13]);
+  assert.deepEqual(xLabelIndices(15, 4), [0, 4, 8, 14]);
+  for (const n of [2, 3, 13, 14, 15, 16, 20]) for (const every of [2, 4]) {
+    const ix = xLabelIndices(n, every);
+    assert.equal(ix[0], 0);
+    assert.equal(ix.at(-1), n - 1);
+    if (ix.length > 1 && n - 1 >= every) assert.ok(ix.at(-1)! - ix.at(-2)! >= every, `${n}/${every}: ${ix}`);
+  }
+});
+
+test("a 14-year state series (Assam: 2011-12 to 2024-25) labels every second year on desktop", () => {
+  const pts = Array.from({ length: 14 }, (_, i) => ({ year: `${2011 + i}-${String(12 + i).slice(-2)}`, cur: 1 + i, con: 1 + i / 2 }));
+  const s = trendSvg(TREND_BOXES[1], { title: "T", desc: "D", unit: "U", brand: "IndiCharts", points: pts, hits: pts.map(() => ({ cur: "1", con: "1", growth: "1" })),
+    ends: [{ value: "a", name: "b" }, { value: "c", name: "d" }], dip: null });
+  const years = [...s.matchAll(/<text class="tick" x="[\d.]+" y="320" text-anchor="middle">([^<]+)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual(years, ["2011–12", "2013–14", "2015–16", "2017–18", "2019–20", "2021–22", "2024–25"]);
 });

@@ -6,6 +6,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { loadPage, loadSite, type PageFacts } from "../src/lib/facts.ts";
 import { brandSvg, cardPng, cardSvg, CARD_FONTS } from "../src/cards/card.ts";
 import { esc } from "../src/lib/text.ts";
+import { textWidth } from "../src/lib/textwidth.ts";
 
 const built = process.env.INDICHARTS_ENV
   ? {} : { skip: "INDICHARTS_ENV is not set: no generated facts to read (CI generates them before a build)" };
@@ -77,6 +78,18 @@ test("calculator card: the facts title and figure, a value line by year", built,
   assert.ok(svg.includes(esc(f.card.title)) && svg.includes(esc(f.card.figure)) && svg.includes(esc(f.card.unit)));
   assert.match(svg, /<polyline [^>]*points="[\d. ,]+"/);
   assert.ok(svg.includes(`>${f.chart[0][0]}<`) && svg.includes(`>${f.chart[f.chart.length - 1][0]}<`));
+  assert.equal(svg.split(HI).length - 1, 0, "no red: nothing on the calculator is red (design system, one-red rule)");
+});
+
+// The approved card's bars are 420 px; they give way only as far as the leader's rank label needs to end by the margin.
+test("Maharashtra card: the bar caption on one line and the leader's bar from the approved 420 px", built, () => {
+  const f = loadPage("gsdp-maharashtra") as Extract<PageFacts, { kind: "state" }>;
+  const svg = cardSvg(f);
+  assert.ok(svg.includes(`>${esc(f.card.bars_title!)}</text>`), "caption drawn as one text line");
+  const lead = f.card.bars![0];
+  const w = Math.min(420, Math.floor(1200 - 64 - 700 - 12 - textWidth(lead.rank_label, 24, 700)));
+  assert.ok(w > 380, `leader bar ${w}`);
+  assert.ok(svg.includes(`<rect x="700" y="236" width="${w}" height="44" rx="3" fill="${HI}"/>`), `leader bar width ${w}`);
 });
 
 test("brand card: the name, the address and the licence, no figure", built, () => {

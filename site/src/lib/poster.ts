@@ -5,7 +5,7 @@
 // font-stretch as a keyword, the only form resvg reads.
 import type { CardBar, StateFacts } from "./facts.ts";
 import { esc } from "./text.ts";
-import { fitSize, textWidth, wrap } from "./textwidth.ts";
+import { balance, fitSize, textWidth } from "./textwidth.ts";
 import { ORIGIN, S, SITE_NAME } from "../strings/en.ts";
 
 // Fixed image colours (design-system "Build-time card"): ink field, light text, the dark theme's red, bars #343434.
@@ -13,7 +13,7 @@ export const C = { field: "#141414", on: "#f1f1ef", on2: "#a9a9a6", hi: "#e54f3d
 
 const LAYOUT = {
   land: { W: 1200, H: 675, m: 64, title: [96, 30], num: [278, 196], unit: [334, 34], url: [382, 28], claim: [470, 42, 50], cap: [214, 22],
-          bars: [700, 236, 64, 44, 24, 380], foot: [626, 20, 28] },
+          bars: [700, 236, 64, 44, 24, 420], foot: [626, 20, 28] },
   port: { W: 1080, H: 1350, m: 72, title: [124, 46], num: [404, 280], unit: [480, 50], url: [540, 38], claim: [650, 62, 70], cap: [870, 36],
           bars: [72, 900, 62, 48, 36, 760], foot: [1310, 28, 44] },
 } as const;
@@ -57,9 +57,13 @@ export function barsSvg(bars: CardBar[], bx: number, by: number, rh: number, bh:
   }).join("");
 }
 
-// A caption over the bar column, wrapped to its width; the last line sits at `y`, earlier lines above it.
+// A caption over the bar column at `y`: one line, made up to about 10% smaller to fit its width (20 px for the 22 px
+// caption), as on the approved card. A caption that does not fit even then wraps at full size into balanced lines,
+// the last at `y`, earlier lines above it.
 export function capSvg(text: string, x: number, y: number, size: number, maxW: number): string {
-  const lines = wrap(text, size, maxW), lh = Math.round(size * 1.25);
+  const fit = fitSize(text, size, maxW);
+  if (fit >= Math.ceil(size * 0.9)) return t(x, y, fit, esc(text), C.on2);
+  const lines = balance(text, size, maxW), lh = Math.round(size * 1.25);
   return lines.map((l, k) => t(x, y - (lines.length - 1 - k) * lh, size, esc(l), C.on2)).join("");
 }
 

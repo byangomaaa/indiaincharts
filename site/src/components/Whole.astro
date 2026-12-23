@@ -1,0 +1,7 @@
+---
+// A text with its financial years and the licence name in no-wrap spans (text.ts keepWhole), so they never break.
+import { keepWhole } from "../lib/text.ts";
+interface Props { text: string }
+const { text } = Astro.props;
+---
+{keepWhole(text).map((p) => (p.whole ? <span class="nw">{p.text}</span> : p.text))}

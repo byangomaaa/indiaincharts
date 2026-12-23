@@ -1,15 +1,6 @@
 
 (function () {
-  var root = document.documentElement, tb = document.getElementById("theme-toggle");
-  if (tb) {
-    var eff = function () { var t = root.getAttribute("data-theme"); return t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); };
-    var label = function () { var next = eff() === "dark" ? "light" : "dark"; if (!tb.dataset.icon) tb.textContent = next === "dark" ? "Dark theme" : "Light theme"; tb.setAttribute("aria-label", "Switch to " + next + " theme"); tb.title = "Switch to " + next + " theme"; };
-    var h = location.hash.match(/theme=(light|dark)/);  // #theme=dark forces a theme (comparison pages, screenshots)
-    if (h) root.setAttribute("data-theme", h[1]);
-    else try { var s = localStorage.getItem("iic-theme"); if (s === "light" || s === "dark") root.setAttribute("data-theme", s); } catch (e) {}
-    label();
-    tb.addEventListener("click", function () { var n = eff() === "dark" ? "light" : "dark"; root.setAttribute("data-theme", n); label(); try { localStorage.setItem("iic-theme", n); } catch (e) {} });
-  }
+  var root = document.documentElement;
   document.querySelectorAll(".chartbox").forEach(function (box) {
     var svg = box.querySelector("svg.line"), tip = box.querySelector(".tip");
     if (!svg || !tip) return;

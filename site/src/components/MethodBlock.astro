@@ -4,7 +4,8 @@
 import type { MethodRow } from "../lib/facts.ts";
 import { S } from "../strings/en.ts";
 import Citation from "./Citation.astro";
+import Whole from "./Whole.astro";
 interface Props { rows: MethodRow[]; updated: string; credit: string; citation: string }
 const { rows, updated, credit, citation } = Astro.props;
 ---
-<section aria-labelledby="h-method" id="method"><h2 id="h-method">{S.methodH}</h2><dl class="method">{[...rows, [S.updated, updated]].map(([a, b]) => <><dt>{a}</dt><dd>{b}</dd></>)}</dl><p class="mlink"><a href={S.methodologyHref}>{S.methodology}</a></p><p class="credit">{credit}</p><Citation text={citation} /></section>
+<section aria-labelledby="h-method" id="method"><h2 id="h-method">{S.methodH}</h2><dl class="method">{[...rows, [S.updated, updated]].map(([a, b]) => <><dt>{a}</dt><dd>{b}</dd></>)}</dl><p class="mlink"><a href={S.methodologyHref}>{S.methodology}</a></p><p class="credit"><Whole text={credit} /></p><Citation text={citation} /></section>

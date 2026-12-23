@@ -47,3 +47,12 @@ export function wrap(s: string, size: number, maxW: number, weight: Weight = 400
   if (cur) lines.push(cur);
   return lines;
 }
+
+// wrap's lines, balanced: the narrowest width that still needs no more lines, so the last line is not one word alone.
+export function balance(s: string, size: number, maxW: number, weight: Weight = 400): string[] {
+  const n = wrap(s, size, maxW, weight).length;
+  if (n < 2) return wrap(s, size, maxW, weight);
+  let lo = 0, hi = maxW;
+  while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (wrap(s, size, mid, weight).length <= n) hi = mid; else lo = mid; }
+  return wrap(s, size, hi, weight);
+}
