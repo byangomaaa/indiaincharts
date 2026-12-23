@@ -94,6 +94,16 @@ test("a broken link, a missing #fragment and a missing media file give problems"
   assert.deepEqual(run(build({ "x/index.html": OTHER('<a href="/economy/gsdp/assam/#summary">n</a><img src="https://media.indicharts.com/csv/x.csv">') }, { "csv/x.csv": "a" })).filter((p) => /x\//.test(p) && !/no other page/.test(p)), []);
 });
 
+test("relative links resolve from the page's own directory: a typo gives a problem, a good one counts as inbound", () => {
+  has(run(build({ "economy/gsdp/goa/index.html": OTHER('<a href="../asam/">a</a>') }, { "csv/x.csv": "a" })), /^\/economy\/gsdp\/goa\/: href="\.\.\/asam\/": no such file/);
+  has(run(build({ "economy/gsdp/goa/index.html": OTHER('<a href="../assam/#nope">a</a>') }, { "csv/x.csv": "a" })), /id "nope"/);
+  // goa is reached only by a relative link from assam: not an orphan
+  const assam = GOOD.replace('<a href="/">h</a>', '<a href="/">h</a><a href="../goa/">g</a>');
+  assert.deepEqual(run(build({ "economy/gsdp/assam/index.html": assam, "economy/gsdp/goa/index.html": GOOD }, { "csv/x.csv": "a" })), []);
+  // other schemes are not files: mailto, https
+  assert.deepEqual(run(build({ "x/index.html": OTHER('<a href="mailto:a@b.c">m</a><a href="https://example.org/x">e</a>') }, { "csv/x.csv": "a" })).filter((p) => /mailto|example/.test(p)), []);
+});
+
 test("an orphan page gives a problem; embed, 404 and admin are exempt", () => {
   const pages = { "lonely/index.html": OTHER(), "embed/index.html": "<html><body>e</body></html>", "404.html": "<html><body>x</body></html>", "admin/index.html": "<html><body>a</body></html>" };
   const problems = run(build(pages, { "csv/x.csv": "a" }));
