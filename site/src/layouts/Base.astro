@@ -30,7 +30,7 @@ interface Props {
 const { title, meta, path, crumbs, jsonld, ogImage, ogAlt, scripts, toc, pageClass, heroClass } = Astro.props;
 const url = `${ORIGIN}${path}`;
 // "<" escaped so that no source text inside the JSON can close the script element.
-const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
+const ld = jsonld && JSON.stringify(jsonld, (k, v) => (k === "creator" ? undefined : v)).replace(/</g, "\\u003c");
 ---
 <!DOCTYPE html>
 <html lang="en">
