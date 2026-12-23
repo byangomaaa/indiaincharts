@@ -365,6 +365,21 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 
 **Finding:** CPI 2024=100 is served by the public API at `getCPIData` (not `getCPIIndex`), so no MCP endpoint is needed in production. Nov 2026 = 110.43. The linking factor 0.5267 matches the 2025 overlap within 0.26%.
 
+## 2026-12-23 — Internal links between pages (owner decision)
+
+**Decision:** the owner asked that all pages link to each other ("build all four linking parts"), with a visible cue that a link is clickable, including "a subtle change in colour" on hover:
+1. **All-states block** on every content page (32 state pages, both rankings, the calculator): "GDP of 32 states and union territories", the 32 state pages alphabetically in columns, the page's own state as plain text.
+2. **State names are links** in the bar lists (state and ranking pages) and the ranking tables. The page's own state is not a link.
+3. **Clickable maps** on the state and ranking pages, as on the home page: each state with a page opens it; the own state and the 4 units without a page are not links. Caption: "Select a state to open its page." On phones the first tap shows the figure, a second tap opens the page.
+4. **No dead ends:** the calculator and the six site pages end with "Explore:" and links to "GDP by state", "Richest state" and "Poorest state" (a wrapping row, as the sibling links).
+5. **Link styling:** at rest, the text colour over a thin muted underline (phones have no hover); on hover and focus the text and underline turn `--link`, a new muted ink-blue (`#1d4f91` light, `#8cb4e8` dark; 7.2:1 and 8.8:1 on the page, at least 6.4:1 on every panel), used for nothing else. Map states get a `--link` outline; the fill never changes. Never red: the palette is now "Ink and one red, plus a muted link blue on hover only".
+
+**Reason:**
+- Every page links to every state page, so readers and crawlers reach the whole cluster from any page, and no page ends without a way on.
+- A colour change only on hover would leave phones without a cue, so the underline stays at rest; the blue is reserved for hover and focus so that red keeps one meaning.
+- The state pages were 3.7 KB under the 100 KB budget. The links cost about 4.6 KB with absolute addresses, so addresses are written relative to the page where that is shorter (`../goa/`; the Worker always adds the trailing slash) and the block's links sit without list items. `page_checks` now resolves relative addresses, so a typo still fails the build. The largest page (Maharashtra) is 99,786 bytes on staging: about 200 bytes of headroom, which a further year of data may use up (see the task report for options).
+- "GDP by state" is the link text, not "GDP of every state": 4 of the 36 units have no GDP page.
+
 ## 2026-12-23 — Site owner review: 16 changes (owner decision)
 
 **Decision:** the owner approved every recommendation on the review list (`docs/review/2026-12-23.md`):
