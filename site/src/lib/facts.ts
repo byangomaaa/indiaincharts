@@ -160,6 +160,15 @@ export function loadSite(dir = FACTS_DIR): SiteFacts {
   return o as unknown as SiteFacts;
 }
 
+// The media manifest (site/.facts/media.json, written by the media step: hashed card, CSV and embed names per page).
+// Null until that step exists; pages then leave out og:image and the card's build-time download.
+export type MediaFiles = Record<string, { card: string; csv: string; embed?: string }>;
+
+export function loadMedia(dir = FACTS_DIR): MediaFiles | null {
+  const file = join(dir, "media.json");
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as MediaFiles) : null;
+}
+
 export function pagesOf<K extends Kind>(kind: K, dir = FACTS_DIR): Extract<PageFacts, { kind: K }>[] {
   return loadSite(dir).pages.filter((p) => p.kind === kind)
     .map((p) => loadPage(p.page_id, dir) as Extract<PageFacts, { kind: K }>);

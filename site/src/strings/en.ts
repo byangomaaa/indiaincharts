@@ -29,4 +29,45 @@ export const S = {
   licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
   dataNote: "Data from official sources, as published. Not endorsed by any government body.",
   comingSoon: "Indian government statistics, as charts. Coming soon.",
+  // content pages: labels with no data in them (every data-bearing heading and sentence comes from the facts texts)
+  note: "Note: ",
+  updated: "Updated",
+  dash: "\u2014",
+  rankSep: " \u00b7 ",
+  shareH: "Share",
+  summaryH: "Summary",
+  methodH: "Source and method",
+  relatedH: "Related questions",
+  more: "More",
+  cite: "Cite",
+  copyCite: "Copy citation",
+  methodology: "Methodology",
+  methodologyHref: "/methodology/",
+  sortHint: "Select a column name to sort.",
+  measure: "Measure",
+  copyLink: "Copy link",
+  embed: "Embed",
+  csvdl: "Download CSV",
+  sharePre: "Share ",
+  dlMenu: "Download or more",
+  licence2: "Chart: IndiCharts, CC BY 4.0",
 } as const;
+
+// What each share strip shares ("Share the map", "Download this chart as an image").
+export const WHAT = { map: "the map", card: "this card", trend: "this chart", rank: "this chart", chart: "this chart", table: "this table" } as const;
+
+export const SHARE_NETS: [string, string][] = [["wa", "WhatsApp"], ["ig", "Instagram"], ["li", "LinkedIn"], ["x", "X"]];
+
+// The download menu (share.js fills it per picture from this template).
+export const SHARE_MENU = {
+  head: "Download as an image",
+  sizes: [["1080x1350", "Portrait, 1080 × 1350", "LinkedIn and Instagram posts"],
+          ["1200x675", "Landscape, 1200 × 675", "X, WhatsApp and link previews"],
+          ["1080x1920", "Story, 1080 × 1920", "Instagram and WhatsApp status"]],
+  more: "More",
+  fb: "Share on Facebook", fbSub: "Shares the link; Facebook shows the page’s card",
+  csv: "Copy CSV", csvSub: "Paste into a spreadsheet",
+} as const;
+
+// Calculator form labels.
+export const CALC = { amount: "Amount (₹)", from: "From", to: "To", swap: "Swap dates", index: "Index", indexName: "CPI (MoSPI)" } as const;

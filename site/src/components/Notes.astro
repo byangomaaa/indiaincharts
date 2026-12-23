@@ -1,0 +1,8 @@
+---
+// Notes under a table: at most three facts sentences, each with the fixed "Note: " label (textstd.notes_html).
+import { S } from "../strings/en.ts";
+interface Props { notes: string[] }
+const { notes } = Astro.props;
+if (notes.length > 3) throw new Error(`at most three notes, got ${notes.length}`);
+---
+{notes.length > 0 && <ul class="notes">{notes.map((n) => <li>{S.note}{n}</li>)}</ul>}

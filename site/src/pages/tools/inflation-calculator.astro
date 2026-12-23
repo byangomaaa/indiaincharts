@@ -1,0 +1,32 @@
+---
+// "Inflation calculator" (t_calc.py; design-system "Calculator"). The default result is in the HTML; calc.js fetches
+// the index data (cpi.json, served next to this page) on first input and recalculates.
+import "../../styles/calc.css";
+import Base from "../../layouts/Base.astro";
+import CalcCard from "../../components/CalcCard.astro";
+import TrendChart from "../../components/TrendChart.astro";
+import DataTable from "../../components/DataTable.astro";
+import ShareStrip from "../../components/ShareStrip.astro";
+import ShareSprite from "../../components/ShareSprite.astro";
+import Notes from "../../components/Notes.astro";
+import MethodBlock from "../../components/MethodBlock.astro";
+import AdSlot from "../../components/AdSlot.astro";
+import { loadPage, type CalcFacts } from "../../lib/facts.ts";
+import { toCsv } from "../../lib/csv.ts";
+import { mediaOf } from "../../lib/page.ts";
+import { CALC_JS, SHARE_JS, SORT_JS } from "../../lib/scripts.ts";
+import { SITE_NAME } from "../../strings/en.ts";
+const f = loadPage("inflation-calculator") as CalcFacts;
+const t = f.texts;
+const media = mediaOf(f.page_id);
+const value = { title: t.chart_title, desc: t.chart_desc, unit: t.chart_unit, brand: SITE_NAME, points: f.chart, end: f.card.figure };
+const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.value_str }] }));
+---
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={f.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, CALC_JS, SORT_JS]} toc={t.toc} heroClass="ctool">
+  <Fragment slot="htext"><h1>{f.h1}</h1><CalcCard calc={f} /></Fragment>
+  <section aria-labelledby="h-chart" id="chart"><h2 id="h-chart">{t.chart_h2}</h2><figure class="shot"><TrendChart value={value} /><p class="cap">{f.captions.chart}</p><ShareStrip fig="chart" share={t.share.chart} /></figure></section>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
+  <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
+  <ShareSprite slot="end" csv={toCsv(f.csv.header, f.csv.rows)} />
+</Base>

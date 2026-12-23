@@ -1,0 +1,63 @@
+---
+// "GDP of {State}", one page per state and UT (a_atlas.py; docs/design-system.md "State page"). Every heading,
+// sentence and figure is a facts string; the components only place them.
+import Base from "../../../layouts/Base.astro";
+import Answer from "../../../components/Answer.astro";
+import IndiaMap from "../../../components/IndiaMap.astro";
+import MapLegend from "../../../components/MapLegend.astro";
+import ShareStrip from "../../../components/ShareStrip.astro";
+import ShareSprite from "../../../components/ShareSprite.astro";
+import ShareCard from "../../../components/ShareCard.astro";
+import Stand from "../../../components/Stand.astro";
+import TrendChart from "../../../components/TrendChart.astro";
+import RankBars from "../../../components/RankBars.astro";
+import DataTable from "../../../components/DataTable.astro";
+import Notes from "../../../components/Notes.astro";
+import MethodBlock from "../../../components/MethodBlock.astro";
+import Related from "../../../components/Related.astro";
+import AdSlot from "../../../components/AdSlot.astro";
+import { pagesOf, type StateFacts } from "../../../lib/facts.ts";
+import { strong } from "../../../lib/text.ts";
+import { toCsv } from "../../../lib/csv.ts";
+import { mediaOf } from "../../../lib/page.ts";
+import { SHARE_JS, SORT_JS } from "../../../lib/scripts.ts";
+import { ORIGIN, SITE_NAME, S } from "../../../strings/en.ts";
+
+export function getStaticPaths() {
+  return pagesOf("state").map((f) => ({ params: { state: f.slug }, props: { f } }));
+}
+interface Props { f: StateFacts }
+const { f } = Astro.props;
+const t = f.texts;
+const media = mediaOf(f.page_id);
+const byYear = new Map(f.table.map((r) => [r.year, r]));
+const trend = {
+  title: t.trend_title, desc: t.trend_desc, unit: t.trend_unit, brand: SITE_NAME,
+  points: f.trend.points.map((p) => ({ year: p.year, cur: p.nominal_lc, con: p.real_lc })),
+  hits: f.trend.points.map((p) => { const r = byYear.get(p.year)!; return { cur: r.cur, con: r.con, growth: r.growth || S.dash }; }),
+  ends: [{ value: f.trend.labels.nominal, name: t.trend_ends[0] }, { value: f.trend.labels.real, name: t.trend_ends[1] }],
+  dip: f.trend.labels.dip,
+};
+// The embed code readers copy: an iframe of the shared embed page (/embed/?chart=), fixed size.
+const embed = `<iframe src="${ORIGIN}/embed/?chart=${f.page_id}" width="720" height="420" style="border:0" loading="lazy" title="${f.h1}"></iframe>`;
+const bars = f.rank_bars.map((b) => ({ ...b, on: b.is_self }));
+const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.cur }, { v: r.con, rn: r.growth && ` ${r.growth}` }, { v: r.pc }] }));
+---
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={f.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc}>
+  <Answer slot="htext" h1={f.h1} answer={f.answer} />
+  <Fragment slot="hero">
+    <figure class="mapfig shot" id="map"><IndiaMap map={f.map} aria={t.map_aria} /><div class="tip maptip" hidden></div><figcaption><MapLegend legend={t.legend} /><p class="mcredit">{f.captions.map}</p></figcaption><ShareStrip fig="map" share={t.share.map} /></figure>
+    <Stand h2={t.stand_h2} items={f.stand} />
+  </Fragment>
+  <section aria-labelledby="h-share" id="card"><h2 id="h-share">{S.shareH}</h2><figure class="cardfig shot"><ShareCard f={f} /><ShareStrip fig="card" share={t.share.card} card={media.card ?? undefined} /></figure></section>
+  <section aria-labelledby="h-trend" id="trend"><h2 id="h-trend">{t.trend_h2}</h2><p class="lede">{t.trend_lede}</p><div class="shot"><TrendChart trend={trend} /><p class="cap">{f.captions.trend}</p><ShareStrip fig="trend" share={t.share.trend} extras={["embed"]} /></div><pre class="embed" id="embed-code" hidden>{embed}</pre></section>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{t.rank_h2}</h2><p class="lede">{t.rank_lede} <a href={t.rank_all.href}>{t.rank_all.text}</a></p><figure class="shot"><RankBars bars={bars} aria={t.bars_aria} /><div class="capline"><p class="cap">{f.captions.rank}</p><span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} /></figure></section>
+  <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} cls="gt" hint /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-sum" class="summary" id="summary"><h2 id="h-sum">{S.summaryH}</h2>{f.summary.map((p) => <p set:html={strong(p)}></p>)}</section>
+  <AdSlot kind="in" />
+  <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
+  <Related related={f.related} siblings={t.siblings} />
+  <ShareSprite slot="end" csv={toCsv(f.csv.header, f.csv.rows)} />
+</Base>

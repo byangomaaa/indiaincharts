@@ -1,0 +1,10 @@
+---
+// The data table (common.table_html, r_rank.table_and_csv, t_calc): sortable headers (sort.js), caption below.
+// A related figure sits inside the value cell in small muted type (`rn`: real growth, or " · rank"); an empty value
+// shows a dash.
+import { S } from "../strings/en.ts";
+export interface Cell { v: string; rn?: string }
+interface Props { cols: string[]; rows: { th: string; td: Cell[] }[]; caption: string; cls?: string; asis?: boolean; hint?: boolean }
+const { cols, rows, caption, cls, asis = false, hint = false } = Astro.props;
+---
+{hint && <p class="thint">{S.sortHint}</p>}<div class="tablewrap"><div class="tablescroll"><table id="data-table" class={cls} data-asis={asis ? "" : undefined}><caption>{caption}</caption><thead><tr>{cols.map((c) => <th scope="col" tabindex="0">{c}</th>)}</tr></thead><tbody>{rows.map((r) => <tr><th scope="row">{r.th}</th>{r.td.map((c) => <td>{c.v || S.dash}{c.v && c.rn && <span class="rn">{c.rn}</span>}</td>)}</tr>)}</tbody></table></div></div>

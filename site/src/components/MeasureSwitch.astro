@@ -1,0 +1,8 @@
+---
+// The measure switch (r_rank.switch): radio pills; CSS :has(#m-{key}:checked) recolours the map and shows the
+// matching legend, captions, bars and headings. The first measure is checked.
+import { S } from "../strings/en.ts";
+interface Props { options: { key: string; option: string }[] }
+const { options } = Astro.props;
+---
+<fieldset class="mswitch"><legend>{S.measure}</legend>{options.map((o, i) => <><input type="radio" name="m" id={`m-${o.key}`} checked={i === 0}><label for={`m-${o.key}`}>{o.option}</label></>)}</fieldset>

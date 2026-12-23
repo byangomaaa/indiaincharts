@@ -72,3 +72,11 @@ const built = process.env.INDICHARTS_ENV
 test("the real facts carry texts", built, () => {
   for (const kind of ["state", "ranking", "calc"] as const) for (const p of pagesOf(kind)) assert.ok(p.texts.share, p.page_id);
 });
+
+test("loadMedia is null until the media manifest exists, then returns it", async () => {
+  const { loadMedia } = await import("../src/lib/facts.ts");
+  const d = mkdtempSync(join(tmpdir(), "facts-"));
+  assert.equal(loadMedia(d), null);
+  writeFileSync(join(d, "media.json"), JSON.stringify({ "gsdp-goa": { card: "cards/gsdp-goa.2d711642.png", csv: "csv/gsdp-goa.1a2b3c4d.csv" } }));
+  assert.equal(loadMedia(d)?.["gsdp-goa"].card, "cards/gsdp-goa.2d711642.png");
+});

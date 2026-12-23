@@ -26,3 +26,9 @@ export function parseCsv(text: string): Row[] {
 export function readTable(path: string): Row[] {
   return existsSync(path) ? parseCsv(readFileSync(path, "utf8")) : [];
 }
+
+// RFC 4180 text from a header and rows: a field is quoted only when it holds a comma, quote or line end; \n line ends.
+export function toCsv(header: string[], rows: string[][]): string {
+  const field = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  return [header, ...rows].map((r) => r.map(field).join(",")).join("\n") + "\n";
+}

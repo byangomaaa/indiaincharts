@@ -1,6 +1,7 @@
 ---
 // The page frame (atlas_shell.page_shell): head tags, masthead, hero with breadcrumbs, <main>, the desktop rail, footer, scripts.
 // Slots: "htext" (after the breadcrumbs: h1 and answer), "hero" (the hero's figures), default (<main>), "end" (after the footer).
+// theme.js restores the reader's theme on every page, before the page draws (Ruling P25).
 import "../styles/tokens.css";
 import "../styles/atlas.css";
 import "../styles/components.css";
@@ -11,6 +12,7 @@ import Toc from "../components/Toc.astro";
 import AdSlot from "../components/AdSlot.astro";
 import type { Crumb } from "../lib/facts.ts";
 import { ORIGIN, SITE_NAME, S } from "../strings/en.ts";
+import { SHARE_JS, THEME_JS } from "../lib/scripts.ts";
 
 interface Props {
   title: string;
@@ -51,10 +53,11 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 {ogAlt && <meta property="og:image:alt" content={ogAlt}>}
 </>}
 <meta name="twitter:card" content="summary_large_image">
+<script is:inline src={THEME_JS}></script>
 {ld && <script type="application/ld+json" set:html={ld}></script>}
 </head>
 <body>
-<Masthead path={path} toggle={scripts.includes("/js/share.js")} />
+<Masthead path={path} toggle={scripts.includes(SHARE_JS)} />
 <div class:list={["page", pageClass]}>
   <div class:list={["hero", heroClass]}>
     <div class="htext"><Crumbs crumbs={crumbs} /><slot name="htext" /></div>

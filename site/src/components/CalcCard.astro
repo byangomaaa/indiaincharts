@@ -1,0 +1,13 @@
+---
+// The calculator card (t_calc): amount, from, to, swap, index; the default result is in the HTML, so the page works
+// without script; calc.js recalculates. The fields carry names, so submitting the form (Enter) reloads the page with
+// ?amount=&from=&to=, which calc.js reads.
+import type { CalcFacts } from "../lib/facts.ts";
+import { CALC as C } from "../strings/en.ts";
+interface Props { calc: CalcFacts }
+const { calc } = Astro.props;
+const d = calc.default;
+const select = (id: string, name: string, sel: string) => ({ id, name, sel });
+const fields = [select("c-from", "from", d.from), select("c-to", "to", d.to)];
+---
+<form id="calc" class="ccard" action={calc.path} method="get"><div class="f"><label for="c-amount">{C.amount}</label><input id="c-amount" name="amount" inputmode="decimal" value={String(d.amount)} autocomplete="off"></div><div class="dates">{fields.map((s, i) => <>{i === 1 && <button type="button" class="swap" id="c-swap" aria-label={C.swap}><span aria-hidden="true">↔</span></button>}<div class="f"><label for={s.id}>{i ? C.to : C.from}</label><select id={s.id} name={s.name}>{calc.months.map((o) => <option value={o.value} selected={o.value === s.sel}>{o.label}</option>)}</select></div></>)}</div><div class="f idx"><label for="c-index">{C.index}</label><select id="c-index" disabled><option>{C.indexName}</option></select></div><div class="out"><p class="cres"><span id="c-lead">{d.lead}</span> <output id="c-result">{d.value_str}</output> <span id="c-when">{d.when}</span></p><p id="c-rate" class="crate">{d.rate_str}</p><p class="cerr" role="alert" hidden></p></div></form>
