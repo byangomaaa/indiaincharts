@@ -65,6 +65,10 @@ test("loadPage requires the page texts on every content kind", () => {
   }
 });
 
-test("the real facts carry texts", () => {
+// Reads the generated site/.facts (git-ignored): it runs where a build runs, as pages.test.ts does.
+const built = process.env.INDICHARTS_ENV
+  ? {} : { skip: "INDICHARTS_ENV is not set: no generated facts to read (CI generates them before a build)" };
+
+test("the real facts carry texts", built, () => {
   for (const kind of ["state", "ranking", "calc"] as const) for (const p of pagesOf(kind)) assert.ok(p.texts.share, p.page_id);
 });

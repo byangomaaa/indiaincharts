@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from conftest import DATA, FROZEN
 
-from indicharts_pipeline.pages import build, calc, fmt, gsdp, slugs, text
+from indicharts_pipeline.pages import build, calc, fmt, gsdp, ranking, slugs, text, texts
 from indicharts_pipeline.pages import load as L
 
 GEO = DATA / "geo" / "india-states.json"
@@ -290,7 +290,7 @@ def test_texts_written_per_page(inp, written, site):
     """Every content page carries its texts; sibling links and share links point at pages of this release."""
     paths = {p["path"] for p in site["pages"]}
     mh = _page(written, "gsdp-maharashtra")
-    assert mh["texts"] == json.loads(json.dumps(text.texts_for("state", gsdp.state_facts(inp, "27"), inp)))
+    assert mh["texts"] == json.loads(json.dumps(texts.texts_for("state", gsdp.state_facts(inp, "27"), inp)))
     legend = mh["map"]["layers"][0]["legend"]   # the drawn shades and the legend text agree
     assert mh["texts"]["legend"]["items"] == [f"₹{b['lo']}–{b['hi']}" for b in legend]
     assert mh["texts"]["updated_long"] == fmt.date_long(date.fromisoformat(mh["last_updated"]))
@@ -300,3 +300,20 @@ def test_texts_written_per_page(inp, written, site):
         for fig in t["share"].values():
             assert fig["link"].startswith("https://indicharts.com/")
             assert fig["link"].removeprefix("https://indicharts.com").split("#")[0] in paths, i
+
+
+def test_ranking_legends_match_the_map_shades(written):
+    """Each ranking legend range is the lowest and highest value of one drawn shade (map.layers[k].bins)."""
+    for pid in (slugs.RICHEST, slugs.POOREST):
+        p = _page(written, pid)
+        measures = {m["key"]: m for m in p["measures"]}
+        for layer in p["map"]["layers"]:
+            m = measures[layer["key"]]
+            shades: dict[int, list[float]] = {}
+            for g, b in layer["bins"].items():
+                shades.setdefault(b, []).append(m["values"][g])
+            want = []
+            for b in sorted(shades):
+                lo, hi = ranking.bare(m, min(shades[b])), ranking.bare(m, max(shades[b]))
+                want.append(lo if lo == hi else f"{lo}–{hi}")
+            assert p["texts"]["legend"][layer["key"]]["items"] == want, (pid, layer["key"])

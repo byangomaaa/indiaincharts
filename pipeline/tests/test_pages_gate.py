@@ -3,7 +3,7 @@ import copy
 import pytest
 from conftest import DATA, FROZEN
 
-from indicharts_pipeline.pages import calc, gate, gsdp, ranking, text
+from indicharts_pipeline.pages import calc, gate, gsdp, ranking, text, texts
 from indicharts_pipeline.pages import load as L
 
 
@@ -19,13 +19,13 @@ def build_pages(inp) -> list[dict]:
                     "captions": text.captions(kind, f, inp),
                     "citation": text.citation(text.h1(kind, f), f["path"], 2026, L.last_updated(inp, f["obs"]),
                                               text.publishers(f, inp))})
-        out[-1]["texts"] = text.texts_for(kind, f, inp)
+        out[-1]["texts"] = texts.texts_for(kind, f, inp)
     return out
 
 
 def with_texts(kind: str, f: dict, inp) -> dict:
     """A page's facts plus its texts (the facts command adds them)."""
-    return {**f, "texts": text.texts_for(kind, f, inp)}
+    return {**f, "texts": texts.texts_for(kind, f, inp)}
 
 
 @pytest.fixture(scope="module")

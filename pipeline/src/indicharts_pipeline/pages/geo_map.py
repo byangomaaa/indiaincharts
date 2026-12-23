@@ -1,6 +1,6 @@
 """The India map as data: units by LGD id, quintile shading classes, fitted value labels, tooltips.
 
-Ported from site/prototype/options/common.py (_norm, ALIASES, compact_path, _map_units, _dispute_shape, _bins, _leader,
+Ported from site/prototype/options/common.py (_norm, ALIASES, compact_path, _map_units, _dispute_shape, bins, _leader,
 measure_map). The output holds no markup: positions, classes and text only. The site draws it.
 """
 import json
@@ -117,7 +117,7 @@ def map_units(geo_json: Path, inp: Inputs, *, geography: Path | None = None
     return units, disputed, geo["width"], geo["height"]
 
 
-def _bins(values: dict[str, float]) -> dict[str, int]:
+def bins(values: dict[str, float]) -> dict[str, int]:
     """Quintile bin 0-4 per unit, over the units that have a value."""
     ordered = sorted(values.values())
     return {g: min(4, int(ordered.index(v) * 5 / len(ordered))) for g, v in values.items()}
@@ -132,7 +132,7 @@ def measure_layer(units: dict[str, dict], values: dict[str, float], key: str, le
     `tip(name, value, rank)` and `no_figure(name)` write the tooltips (names default to the geo id)."""
     names = names or {}
     name = lambda g: names.get(g, g)
-    bins = _bins(values)
+    shade = bins(values)
     order = sorted(values, key=lambda g: (-values[g], name(g)))
     lead_geo = order[-1] if lead == "min" else order[0]
     groups: list[list[float]] = [[] for _ in range(5)]
@@ -155,7 +155,7 @@ def measure_layer(units: dict[str, dict], values: dict[str, float], key: str, le
             tips[g] = tip(name(g), values[g], order.index(g) + 1)
         elif g not in values and no_figure:
             tips[g] = no_figure(name(g))
-    return {"key": key, "bins": bins, "lead": lead_geo, "legend": legend, "labels": labels, "tips": tips}
+    return {"key": key, "bins": shade, "lead": lead_geo, "legend": legend, "labels": labels, "tips": tips}
 
 
 def map_facts(geo_json: Path, inp: Inputs, layers: list[dict], marker_below_px2: float = 60, *,

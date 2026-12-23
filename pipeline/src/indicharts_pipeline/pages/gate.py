@@ -25,7 +25,10 @@ VISIBLE = {  # data-bearing visible parts per kind (number match and banned phra
 }
 OPTIONAL = ("title", "meta")  # added by the facts command; matched when present
 FIXED = ("sources", "method", "citation", "captions", "crumbs")  # fixed wording: banned phrases only
-TEXTS_FIXED = ("source", "credit", "updated_long")  # keys inside `texts` holding source lines and dates: likewise
+# Keys inside `texts` with fixed wording and no data figures, read for banned phrases only: source and credit lines and
+# the date (they carry release dates and RBI table numbers), table captions ("1 lakh crore = ₹1 trillion", "rank,
+# 1 = highest value") and the table share sub-title. A dotted entry names a path under `texts`.
+TEXTS_FIXED = ("source", "credit", "updated_long", "table_caption", "share.table.sub")
 SKIP = {  # keys whose values are ids, addresses, raw numbers or form values, never printed as text
     "geo", "href", "path", "slug", "page_id", "key", "fmt", "value", "values", "ranked", "obs", "datasets",
     "index_json", "d", "marker", "classes", "from", "to", "amount", "link", "id",
@@ -58,7 +61,9 @@ def _strings(x, where: str) -> Iterator[tuple[str, str]]:
 
 
 def _texts_fixed(where: str) -> bool:
-    return any(seg.split("[")[0] in TEXTS_FIXED for seg in where.split(".")[1:])
+    segs = [seg.split("[")[0] for seg in where.split(".")[1:]]
+    path = ".".join(segs)
+    return any(path == k or path.startswith(k + ".") if "." in k else k in segs for k in TEXTS_FIXED)
 
 
 def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:

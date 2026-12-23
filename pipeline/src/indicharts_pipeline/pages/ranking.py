@@ -22,12 +22,12 @@ STAND = {("g", "max"): "Largest economy", ("p", "max"): "Highest income per pers
          ("p", "min"): "Lowest income per person", ("m", "max"): "Highest share in multidimensional poverty"}
 
 
-def _bare(m: dict, v: float) -> str:
+def bare(m: dict, v: float) -> str:
     return {"lakh_crore": fmt.lakh_crore, "indian": fmt.indian, "pct2": lambda x: f"{x:.2f}"}[m["fmt"]](v)
 
 
 def show(m: dict, v: float) -> str:
-    b = _bare(m, v)
+    b = bare(m, v)
     return {"lakh_crore": f"₹{b} lakh crore", "indian": f"₹{b}", "pct2": f"{b}%"}[m["fmt"]]
 
 
@@ -80,7 +80,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     def put(prefix: str, m: dict, rows: list[tuple[str, float]], n: int = 1) -> None:
         for i, (g, val) in enumerate(rows[:n], 1):
             suffix = f"_{i}" if n > 1 else ""
-            v[f"{prefix}{suffix}_name"], v[f"{prefix}{suffix}"] = name[g], _bare(m, val)
+            v[f"{prefix}{suffix}_name"], v[f"{prefix}{suffix}"] = name[g], bare(m, val)
 
     for m in ms:
         k = m["key"]
@@ -125,7 +125,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         v["lead_over_india_m"] = f"{lead_rows['m'][0][1] / m['all_india']:.1f}"
         (l1, l1v), (l2, l2v), (l3, l3v) = lead_rows["p"][:3]
         (h1, h1v), (h2, h2v), (h3, h3v) = lead_rows["m"][:3]
-        mv = f"{_bare(m, h1v)}%, {m['year']}"
+        mv = f"{bare(m, h1v)}%, {m['year']}"
         answer = (f"{name[l1]} has both the lowest income per person ({show(p, l1v)}, {p['year']}) and the highest share of "
                   f"people in multidimensional poverty ({mv})." if l1 == h1 else
                   f"{name[l1]} has the lowest income per person ({show(p, l1v)}, {p['year']}) and {name[h1]} the highest "
@@ -163,7 +163,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
             out.append({"geo": g, "name": name[g], "rank": r, "value": val, "frac": val / vmax,
                         "value_str": show(m, val), "is_lead": g == rows[0][0],
                         "title": f"{name[g]}: {show(m, val)} ({m['year']}), rank {r} of {n}"})
-            v[f"bar:{m['key']}:{g}"], v[f"bar:{m['key']}:{g}:rank"] = _bare(m, val), str(r)
+            v[f"bar:{m['key']}:{g}"], v[f"bar:{m['key']}:{g}:rank"] = bare(m, val), str(r)
         return out
 
     all_bars = {m["key"]: bars(m, BAR_TOP) for m in ms}
@@ -179,7 +179,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         for m in (first, second):
             k = m["key"]
             if u in m["values"]:
-                row[f"value_{k}"], row[f"rank_{k}"] = _bare(m, m["values"][u]), str(rank[k][u])
+                row[f"value_{k}"], row[f"rank_{k}"] = bare(m, m["values"][u]), str(rank[k][u])
                 v[f"table:{u}:{k}"], v[f"table:{u}:{k}:rank"] = row[f"value_{k}"], row[f"rank_{k}"]
             else:
                 row[f"value_{k}"] = row[f"rank_{k}"] = "—"
@@ -206,12 +206,12 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     for cg, val in card_rows:
         card_bars.append({"geo": cg, "name": name[cg], "value": val, "frac": val / vmax5,
                           # the leader's figure is the card's headline, so its bar carries no second figure
-                          "value_str": "" if cg == lead_geo else _bare(lead_m, val), "rank_label": "",
+                          "value_str": "" if cg == lead_geo else bare(lead_m, val), "rank_label": "",
                           "is_self": cg == lead_geo})
         if cg != lead_geo:
-            v[f"card:{cg}"] = _bare(lead_m, val)
+            v[f"card:{cg}"] = bare(lead_m, val)
     title = f"{'Richest' if rich else 'Poorest'} state in India, {year}"
-    figure = f"₹{_bare(lead_m, lead_val)}"
+    figure = f"₹{bare(lead_m, lead_val)}"
     unit = "lakh crore at current prices" if k0 == "g" else "per person at current prices"
     card = {
         "title": title, "name": name[lead_geo], "figure": figure, "unit": unit, "year": lead_m["year"],
