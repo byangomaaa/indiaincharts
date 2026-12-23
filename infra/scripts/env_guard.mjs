@@ -45,6 +45,8 @@ export function checkBuild(distDir, env) {
       const rel = relative(distDir, file);
       if (/noindex/i.test(body) && rel !== join("embed", "index.html")) problems.push(`${rel}: production contains 'noindex'`);
       if (/staging\.indicharts\.com/i.test(body)) problems.push(`${rel}: production contains 'staging.indicharts.com'`);
+      if (/class="ad /.test(body)) problems.push(`${rel}: production contains an ad box (class="ad ")`);
+      if (/(?:src|href)="\/media\//.test(body)) problems.push(`${rel}: production contains a /media/ path (media is served from the media host)`);
       if (/\.workers\.dev/i.test(body)) problems.push(`${rel}: production contains a '.workers.dev' address`);
     }
   }

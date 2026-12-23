@@ -136,3 +136,16 @@ test("production build with an admin page fails", () => {
   writeFileSync(join(d, "admin", "index.html"), "<p>x</p>");
   assert.ok(checkBuild(d, "production").some((p) => /admin/.test(p)));
 });
+
+test("production build with an ad box fails; staging may have one", () => {
+  const ad = '<div class="ad in" aria-hidden="true"></div>';
+  assert.ok(checkBuild(site("production", { "a/index.html": ad }), "production").some((p) => /class="ad /.test(p) && /a\/index\.html/.test(p)));
+  assert.deepEqual(checkBuild(site("staging", { "a/index.html": ad }), "staging"), []);
+});
+
+test("production build with a /media/ path fails; staging may use it", () => {
+  for (const html of ['<img src="/media/cards/x.png">', '<a href="/media/csv/x.csv">x</a>']) {
+    assert.ok(checkBuild(site("production", { "a/index.html": html }), "production").some((p) => /\/media\//.test(p)), html);
+    assert.deepEqual(checkBuild(site("staging", { "a/index.html": html }), "staging"), [], html);
+  }
+});
