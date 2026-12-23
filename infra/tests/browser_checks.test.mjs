@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName, lcpElement, requestChain } from "../scripts/browser_checks.mjs";
+import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName, lcpElement, requestChain, tableScroll } from "../scripts/browser_checks.mjs";
 import { headersFor, CSP, EMBED_CSP } from "../scripts/finalize.mjs";
 
 test("parseHeaders on the staging _headers text gives the /* and /embed/* rules", () => {
@@ -91,4 +91,13 @@ test("requestChain: request count, bytes and the longest chain with the local or
     longest: [{ url: "/economy/gsdp/assam/", end_ms: 24, kb: 76 }, { url: "/_astro/page.css", end_ms: 26, kb: 14.8 }],
   });
   assert.equal(requestChain({}, O), null);
+});
+
+test("tableScroll: a wrapper that scrolls sideways fails, a table that fits passes", () => {
+  const fit = { sw: 328, cw: 328, wsw: 328, wcw: 328, right: 358, wright: 358 };
+  assert.equal(tableScroll(fit), null);
+  assert.deepEqual(tableScroll({ ...fit, sw: 900, cw: 900, wsw: 900 }), { sw: 900, cw: 328 });
+  assert.deepEqual(tableScroll({ ...fit, sw: 400 }), { sw: 400, cw: 328 });
+  assert.deepEqual(tableScroll({ ...fit, right: 900 }), { sw: 900, cw: 358 });
+  assert.equal(tableScroll({ ...fit, right: 359 }), null);
 });

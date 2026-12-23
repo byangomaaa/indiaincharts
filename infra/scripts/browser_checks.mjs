@@ -184,14 +184,29 @@ async function openPage(browser, url, viewport, colorScheme = "light") {
   return { page, finish };
 }
 
-const overflow = (page) =>
-  page.evaluate(() => ({
+// A table scrolls sideways if it overflows itself, or if the nearest ancestor that scrolls
+// horizontally (its wrapper) overflows, or the table pokes out past the wrapper's right edge (1 px rounding).
+export function tableScroll(m) {
+  if (m.sw > m.cw) return { sw: m.sw, cw: m.cw };
+  if (m.wsw > m.wcw) return { sw: m.wsw, cw: m.wcw };
+  if (m.right > m.wright + 1) return { sw: Math.round(m.right), cw: Math.round(m.wright) };
+  return null;
+}
+
+const overflow = async (page) => {
+  const o = await page.evaluate(() => ({
     doc: document.documentElement.scrollWidth,
     inner: innerWidth,
-    tables: [...document.querySelectorAll("table")]
-      .map((t, i) => ({ i, sw: t.scrollWidth, cw: t.clientWidth }))
-      .filter((t) => t.sw > t.cw),
+    tables: [...document.querySelectorAll("table")].map((t) => {
+      let w = t.parentElement;
+      while (w && w.tagName !== "MAIN" && !["auto", "scroll"].includes(getComputedStyle(w).overflowX)) w = w.parentElement;
+      w ??= document.documentElement;
+      return { sw: t.scrollWidth, cw: t.clientWidth, wsw: w.scrollWidth, wcw: w.clientWidth, right: t.getBoundingClientRect().right, wright: w.getBoundingClientRect().right };
+    }),
   }));
+  o.tables = o.tables.map((m, i) => ({ i, ...tableScroll(m) })).filter((t) => t.sw !== undefined);
+  return o;
+};
 
 const mineBottom = (page) =>
   page.evaluate(() => {
