@@ -54,3 +54,6 @@ design-report/
 
 # Browser check screenshots and Lighthouse figures (infra/scripts/browser_checks.mjs); kept out of git
 browser-report/
+
+# Media folder assembled for the production media deploy (infra/scripts/media_assemble.mjs)
+infra/media/out/

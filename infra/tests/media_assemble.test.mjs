@@ -1,0 +1,152 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { assemble, ageDays, safeName, readLiveManifest } from "../scripts/media_assemble.mjs";
+
+const TODAY = "2026-12-23";
+const STATIC = fileURLToPath(new URL("../media/public/", import.meta.url));
+const enc = new TextEncoder();
+
+// A content-hashed name for bytes, as site/src/lib/media.ts hashName makes it.
+const named = (prefix, id, ext, text) => {
+  const bytes = enc.encode(text);
+  return { name: `${prefix}/${id}.${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.${ext}`, bytes };
+};
+
+// A fresh media build: the given files plus manifest.json, all first served today.
+function freshDir(files) {
+  const dir = mkdtempSync(join(tmpdir(), "fresh-"));
+  for (const f of files) {
+    mkdirSync(dirname(join(dir, f.name)), { recursive: true });
+    writeFileSync(join(dir, f.name), f.bytes);
+  }
+  mkdirSync(join(dir, "embed"), { recursive: true });
+  writeFileSync(join(dir, "embed", "index.json"), "{}\n");
+  const manifest = Object.fromEntries(files.map((f) => [f.name, { first_served: TODAY }]));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify({ files: manifest }));
+  return dir;
+}
+
+// A fake live media site: name -> bytes; records what was fetched.
+function liveSite(files) {
+  const fetched = [];
+  const fetchFile = async (rel) => {
+    fetched.push(rel);
+    const f = files.find((x) => x.name === rel);
+    if (!f) throw new Error(`404 ${rel}`);
+    return f.bytes;
+  };
+  return { fetched, fetchFile };
+}
+
+const outDir = () => join(mkdtempSync(join(tmpdir(), "out-")), "out");
+const manifestOf = (out) => JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")).files;
+
+const now = named("cards", "gsdp-goa", "png", "card today");
+const month = named("cards", "gsdp-goa", "png", "card 30 days ago");
+const old = named("csv", "gsdp-goa", "csv", "csv 120 days ago");
+
+test("ageDays counts whole days between two dates", () => {
+  assert.equal(ageDays("2026-11-23", TODAY), 30);
+  assert.equal(ageDays(TODAY, TODAY), 0);
+  assert.throws(() => ageDays("23-11-2026", TODAY), /first_served/);
+});
+
+test("a 30-day-old live file is kept, a 120-day-old one is dropped", async () => {
+  const out = outDir();
+  const live = { files: { [month.name]: { first_served: "2026-11-23" }, [old.name]: { first_served: "2026-08-25" } } };
+  const site = liveSite([month, old]);
+  const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
+  assert.deepEqual(r, { kept: 1, added: 1 });
+  assert.deepEqual(site.fetched, [month.name]);
+  assert.deepEqual(readFileSync(join(out, month.name)), Buffer.from(month.bytes));
+  assert.ok(!existsSync(join(out, old.name)));
+  assert.deepEqual(manifestOf(out), { [month.name]: { first_served: "2026-11-23" }, [now.name]: { first_served: TODAY } });
+});
+
+test("a fresh file that is already live keeps its earlier first_served and is not fetched", async () => {
+  const out = outDir();
+  const live = { files: { [now.name]: { first_served: "2026-10-01" } } };
+  const site = liveSite([]);
+  const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
+  assert.deepEqual(r, { kept: 0, added: 0 });
+  assert.deepEqual(site.fetched, []);
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: "2026-10-01" } });
+  assert.deepEqual(readFileSync(join(out, now.name)), Buffer.from(now.bytes));
+});
+
+test("no live manifest without firstDeploy refuses; with firstDeploy the fresh build alone is assembled", async () => {
+  const args = { fresh: freshDir([now]), staticDir: STATIC, liveManifest: null, fetchFile: liveSite([]).fetchFile, today: TODAY };
+  await assert.rejects(assemble({ ...args, out: outDir() }), { message: "live manifest missing: refusing to drop old media files" });
+  const out = outDir();
+  assert.deepEqual(await assemble({ ...args, out, firstDeploy: true }), { kept: 0, added: 1 });
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: TODAY } });
+});
+
+test("_headers and healthcheck.txt are always in out, byte for byte from the static folder", async () => {
+  for (const liveManifest of [null, { files: {} }]) {
+    const out = outDir();
+    await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest, firstDeploy: true, fetchFile: liveSite([]).fetchFile, today: TODAY });
+    for (const f of ["_headers", "healthcheck.txt"]) assert.deepEqual(readFileSync(join(out, f)), readFileSync(join(STATIC, f)), f);
+    assert.ok(existsSync(join(out, "embed", "index.json")));
+  }
+});
+
+test("out is emptied first: nothing from an earlier assembly survives", async () => {
+  const out = outDir();
+  mkdirSync(join(out, "cards"), { recursive: true });
+  writeFileSync(join(out, "cards", "stale.00000000.png"), "x");
+  await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: { files: {} }, fetchFile: liveSite([]).fetchFile, today: TODAY });
+  assert.ok(!existsSync(join(out, "cards", "stale.00000000.png")));
+});
+
+test("a live manifest entry that could leave out/ is refused before anything is fetched", async () => {
+  for (const bad of ["../x.png", "/etc/passwd", "cards\\x.png", "cards/../../x.png", ""]) {
+    const site = liveSite([]);
+    const live = { files: { [bad]: { first_served: TODAY } } };
+    await assert.rejects(
+      assemble({ fresh: freshDir([now]), staticDir: STATIC, out: outDir(), liveManifest: live, fetchFile: site.fetchFile, today: TODAY }),
+      /unsafe media file name/, JSON.stringify(bad));
+    assert.deepEqual(site.fetched, []);
+  }
+  assert.equal(safeName("cards/gsdp-goa.1234abcd.png"), "cards/gsdp-goa.1234abcd.png");
+});
+
+test("fetched bytes must match the hash in their name", async () => {
+  const live = { files: { [month.name]: { first_served: "2026-11-23" } } };
+  const wrong = { name: month.name, bytes: enc.encode("an error page") };
+  await assert.rejects(
+    assemble({ fresh: freshDir([now]), staticDir: STATIC, out: outDir(), liveManifest: live, fetchFile: liveSite([wrong]).fetchFile, today: TODAY }),
+    /does not match its name/);
+});
+
+test("a failed fetch of a kept file fails the assembly", async () => {
+  const live = { files: { [month.name]: { first_served: "2026-11-23" } } };
+  await assert.rejects(
+    assemble({ fresh: freshDir([now]), staticDir: STATIC, out: outDir(), liveManifest: live, fetchFile: liveSite([]).fetchFile, today: TODAY }),
+    /404/);
+});
+
+// A fake fetch answering the manifest request with one status and body.
+const answer = (status, body = "") => async (url, opts) => {
+  assert.equal(url, "https://media.indicharts.com/manifest.json");
+  assert.match(opts.headers["user-agent"], /^IndiCharts-deploy \(\+https:\/\/indicharts\.com\)$/);
+  assert.ok(opts.signal, "a timeout signal");
+  return new Response(body, { status });
+};
+
+test("readLiveManifest: 200 gives the manifest; 404 is a first deploy only with MEDIA_FIRST_DEPLOY=1", async () => {
+  const live = { files: { [now.name]: { first_served: TODAY } } };
+  assert.deepEqual(await readLiveManifest(answer(200, JSON.stringify(live)), {}), { liveManifest: live, firstDeploy: false });
+  assert.deepEqual(await readLiveManifest(answer(404), { MEDIA_FIRST_DEPLOY: "1" }), { liveManifest: null, firstDeploy: true });
+  await assert.rejects(readLiveManifest(answer(404), {}), /404.*MEDIA_FIRST_DEPLOY=1/);
+  await assert.rejects(readLiveManifest(answer(404), { MEDIA_FIRST_DEPLOY: "true" }), /404/);
+  await assert.rejects(readLiveManifest(answer(500), { MEDIA_FIRST_DEPLOY: "1" }), /500/);
+  await assert.rejects(readLiveManifest(answer(200, "<html>"), {}), /manifest/);
+  await assert.rejects(readLiveManifest(answer(200, "{}"), {}), /manifest/);
+  await assert.rejects(readLiveManifest(async () => { throw new Error("network down"); }, { MEDIA_FIRST_DEPLOY: "1" }), /network down/);
+});

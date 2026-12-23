@@ -15,7 +15,8 @@
 // At 1280, home and /about/ keep <main> in the content pages' left column (same left edge, wider than 300 px), and
 // the home map's state fill is not lighter than the page text in dark mode (system setting and switch).
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
-// best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json.
+// best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
+// LCP element and a summary of the request chain, so a miss can be diagnosed).
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -95,6 +96,38 @@ export function headersForPath(rules, path) {
     for (const [k, v] of Object.entries(r.headers)) out[k] = k in out ? `${out[k]}, ${v}` : v;
   }
   return out;
+}
+
+// Diagnosis for each Lighthouse run, so a miss in CI can be read from lighthouse.json. Lighthouse 13 replaced
+// largest-contentful-paint-element with lcp-breakdown-insight and critical-request-chains with
+// network-dependency-tree-insight; the old name is read first. Subparts and chain times are the observed (unthrottled)
+// load, not the simulated LCP.
+const detailItems = (audit) => (audit?.details?.type === "list" ? audit.details.items ?? [] : []);
+const kb = (bytes) => Math.round((bytes / 1024) * 10) / 10;
+
+export function lcpElement(audits) {
+  const items = detailItems(audits["largest-contentful-paint-element"] ?? audits["lcp-breakdown-insight"]);
+  const tables = items.filter((i) => i.type === "table");
+  const n = items.find((i) => i.type === "node") ?? tables.flatMap((t) => t.items ?? []).find((r) => r.node?.type === "node")?.node;
+  if (!n) return null;
+  const subparts_ms = {};
+  for (const r of tables.flatMap((t) => t.items ?? [])) if (r.subpart) subparts_ms[r.subpart] = Math.round(r.duration);
+  return { selector: n.selector, snippet: n.snippet, label: n.nodeLabel, subparts_ms };
+}
+
+// Request count and bytes in the tree, plus the longest chain (the isLongest path), addresses without `origin`.
+export function requestChain(audits, origin) {
+  const tree = detailItems(audits["network-dependency-tree-insight"]).find((i) => i.value?.type === "network-tree")?.value;
+  if (!tree) return null;
+  let requests = 0, bytes = 0;
+  const walk = (chains) => {
+    for (const c of Object.values(chains ?? {})) { requests++; bytes += c.transferSize ?? 0; walk(c.children); }
+  };
+  walk(tree.chains);
+  const longest = [];
+  for (let level = tree.chains, c; (c = Object.values(level ?? {}).find((x) => x.isLongest)); level = c.children)
+    longest.push({ url: c.url.startsWith(origin) ? c.url.slice(origin.length) : c.url, end_ms: c.navStartToEndTime, kb: kb(c.transferSize ?? 0) });
+  return { requests, kb: kb(bytes), longest_ms: tree.longestChain?.duration ?? null, longest };
 }
 
 export const best = (runs) => ({ lcp: Math.min(...runs.map((r) => r.lcp)), cls: Math.min(...runs.map((r) => r.cls)) });
@@ -244,6 +277,8 @@ async function lighthouseRuns(lighthouse, url, port) {
       lcp: Math.round(lhr.audits["largest-contentful-paint"].numericValue),
       cls: Math.round(lhr.audits["cumulative-layout-shift"].numericValue * 10000) / 10000,
       score: lhr.categories.performance.score,
+      lcp_element: lcpElement(lhr.audits),
+      chain: requestChain(lhr.audits, new URL(url).origin),
     });
   }
   return { runs, settings };

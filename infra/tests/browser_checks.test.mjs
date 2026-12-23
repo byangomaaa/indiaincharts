@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName } from "../scripts/browser_checks.mjs";
+import { parseHeaders, headersForPath, best, luminance, PAGES, WIDTHS, PHONES, reportName, lcpElement, requestChain } from "../scripts/browser_checks.mjs";
 import { headersFor, CSP, EMBED_CSP } from "../scripts/finalize.mjs";
 
 test("parseHeaders on the staging _headers text gives the /* and /embed/* rules", () => {
@@ -60,4 +60,35 @@ test("the six pages, three widths and two phone sizes from the brief", () => {
   for (const ph of PHONES) assert.ok(WIDTHS.some((w) => w.width === ph.width && w.height === ph.height), `${ph.width} is a checked width`);
   assert.equal(reportName("/economy/gsdp/assam/", 360), "gsdp-assam-360.png");
   assert.equal(reportName("/", 1280), "home-1280.png");
+});
+
+// Audit shapes as Lighthouse 13.9.1 writes them (lcp-breakdown-insight replaces largest-contentful-paint-element,
+// network-dependency-tree-insight replaces critical-request-chains).
+const node = { type: "node", selector: "div.page > div.hero > div.htext > p.answer", snippet: '<p class="answer">', nodeLabel: "Assam's GDP …" };
+const subparts = { type: "table", items: [{ subpart: "timeToFirstByte", duration: 3.702 }, { subpart: "elementRenderDelay", duration: 95.64 }] };
+const O = "http://127.0.0.1:4173";
+const tree = {
+  type: "list", items: [{ type: "list-section", value: { type: "network-tree", longestChain: { duration: 26 }, chains: {
+    A: { url: `${O}/economy/gsdp/assam/`, navStartToEndTime: 24, transferSize: 77851, isLongest: true, children: {
+      B: { url: `${O}/_astro/page.css`, navStartToEndTime: 26, transferSize: 15139, isLongest: true, children: {} },
+      C: { url: `${O}/js/theme.js`, navStartToEndTime: 25, transferSize: 1394, children: {} },
+    } },
+  } } }, { type: "list-section", value: { type: "text", value: "No origins were preconnected" } }],
+};
+
+test("lcpElement: the LCP node and its subparts, from either audit name", () => {
+  const want = { selector: node.selector, snippet: node.snippet, label: node.nodeLabel, subparts_ms: { timeToFirstByte: 4, elementRenderDelay: 96 } };
+  assert.deepEqual(lcpElement({ "lcp-breakdown-insight": { details: { type: "list", items: [subparts, node] } } }), want);
+  assert.deepEqual(lcpElement({ "largest-contentful-paint-element": { details: { type: "list", items: [{ type: "table", items: [{ node }] }] } } }),
+    { selector: node.selector, snippet: node.snippet, label: node.nodeLabel, subparts_ms: {} });
+  assert.equal(lcpElement({}), null);
+  assert.equal(lcpElement({ "lcp-breakdown-insight": { details: undefined } }), null);
+});
+
+test("requestChain: request count, bytes and the longest chain with the local origin removed", () => {
+  assert.deepEqual(requestChain({ "network-dependency-tree-insight": { details: tree } }, O), {
+    requests: 3, kb: 92.2, longest_ms: 26,
+    longest: [{ url: "/economy/gsdp/assam/", end_ms: 24, kb: 76 }, { url: "/_astro/page.css", end_ms: 26, kb: 14.8 }],
+  });
+  assert.equal(requestChain({}, O), null);
 });

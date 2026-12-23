@@ -33,14 +33,52 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Facts
+        working-directory: pipeline
+        run: uv sync --locked && uv run indicharts-pipeline facts --out ../site/.facts
       - run: npm ci
         working-directory: site
       - run: npm run build
         working-directory: site
+        env:
+          INDICHARTS_ENV: ${{ matrix.env }}
       - run: node infra/scripts/finalize.mjs site/dist ${{ matrix.env }}
       - run: node infra/scripts/env_guard.mjs build site/dist ${{ matrix.env }}
       - run: node infra/scripts/env_guard.mjs configs infra/wrangler.production.json infra/wrangler.staging.json infra/wrangler.media.json
       - run: node infra/scripts/budget.mjs site/dist
+      - run: node infra/scripts/page_checks.mjs site/dist site/.media ${{ matrix.env }}
+      - name: Node tests that read this build
+        run: INDICHARTS_ENV=${{ matrix.env }} node --test site/tests/ infra/tests/
+  pages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Facts
+        working-directory: pipeline
+        run: uv sync --locked && uv run indicharts-pipeline facts --out ../site/.facts
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+        env:
+          INDICHARTS_ENV: staging
+      - run: node infra/scripts/finalize.mjs site/dist staging
+      - run: npx playwright install --with-deps chromium
+        working-directory: site
+      - name: Browser checks
+        run: npm run check:browser
+        working-directory: site
+      - name: Upload the browser report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report
+          path: site/browser-report/
+          if-no-files-found: warn
   data-only:
     runs-on: ubuntu-24.04
     steps:
