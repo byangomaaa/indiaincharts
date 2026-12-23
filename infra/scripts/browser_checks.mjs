@@ -19,7 +19,8 @@
 // /favicon.ico included (owner review 2026-12-23).
 // Internal links (Task 19, LINK_CHECKS): at 1280 a link's text colour (a map unit: its outline) changes on hover and
 // a click opens the linked page; on a touch phone (390) a first tap on a map state shows its figure and keeps the
-// page, a second tap on the same state opens its page.
+// page, a second tap on the same state opens its page. Keyboard focus on a map state (home, no share.js; Maharashtra,
+// share.js) shows a ring: the browser's outline, or the ring share.js draws.
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
@@ -78,6 +79,13 @@ export function hoverProblem(label, rest, hover, link) {
   if (link && hover.color !== link) return `${label}: hover colour ${hover.color} is not --link (${link})`;
   return null;
 }
+
+// f: the focused map state's computed outline style and width, and whether share.js drew its ring (.hov).
+export function focusProblem(label, f) {
+  if (f.drawn || (f.outline !== "none" && parseFloat(f.width) > 0)) return null;
+  return `${label}: no visible focus ring on a keyboard-focused map state`;
+}
+export const FOCUS_PAGES = ["/", "/economy/gsdp/maharashtra/"];
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -382,7 +390,29 @@ async function clickOpens(page, loc, label, fail, tap = false) {
   if (e) fail(e);
 }
 
+// Tab from the top until a map state has the focus; its ring as focusProblem reads it (null: no map state reached).
+async function tabToMap(page) {
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    if (await page.evaluate(() => !!document.activeElement?.closest?.(".indiamap"))) break;
+  }
+  return page.evaluate(() => {
+    const a = document.activeElement;
+    if (!a?.closest?.(".indiamap")) return null;
+    const cs = getComputedStyle(a);
+    return { outline: cs.outlineStyle, width: cs.outlineWidth, drawn: !!document.querySelector(".indiamap .hov") };
+  });
+}
+
 export async function linkChecks(browser, origin, fail) {
+  for (const path of FOCUS_PAGES) {
+    const label = `${path} at ${DESKTOP}: map state`;
+    const { page, finish } = await openPage(browser, origin + path, WIDTHS.find((w) => w.width === DESKTOP));
+    const f = await tabToMap(page);
+    if (!f) fail(`${label}: no map state reached with the Tab key`);
+    else { const e = focusProblem(label, f); if (e) fail(e); }
+    for (const problem of await finish()) fail(`${label}: ${problem}`);
+  }
   for (const c of LINK_CHECKS) {
     const label = `${c.path} at ${DESKTOP}: ${c.what}`;
     const { page, finish } = await openPage(browser, origin + c.path, WIDTHS.find((w) => w.width === DESKTOP));

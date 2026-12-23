@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pageWeights, checkBudget } from "../scripts/budget.mjs";
@@ -40,4 +40,12 @@ test("external scripts and styles are not counted", () => {
 
 test("a missing local stylesheet is a problem", () => {
   assert.ok(checkBudget(site({ "index.html": '<link rel="stylesheet" href="/gone.css">' })).some((p) => /gone\.css/.test(p)));
+});
+
+// Headroom (Task 19 fix): a further data year must not push a page over the limit, so every built page keeps at
+// least 10,000 bytes of HTML+CSS spare (the map's vertices are whole display units for this).
+const DIST = join(import.meta.dirname, "..", "..", "site", "dist");
+test("the real build keeps at least 10,000 bytes of HTML+CSS headroom on every page", { skip: !existsSync(join(DIST, "index.html")) && "site/dist is missing: build the site first" }, () => {
+  const tight = pageWeights(DIST).filter((w) => w.htmlCss > 90000).map((w) => `${w.page} ${w.htmlCss}`);
+  assert.deepEqual(tight, []);
 });

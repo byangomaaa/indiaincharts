@@ -149,3 +149,10 @@ test("internal links: a click must open the linked page; hover must change the t
   assert.equal(bc.hoverProblem("x", { color: "rgb(255, 255, 255)", line: "underline" }, { color: "rgb(29, 79, 145)", line: "underline" }, "rgb(29, 79, 145)"), null);
   assert.deepEqual(bc.LINK_CHECKS.map((c) => c.path), ["/economy/gsdp/maharashtra/", "/economy/richest-state/"]);
 });
+
+test("keyboard focus on a map state shows a ring: an outline, or share.js's drawn ring (Task 19 fix)", () => {
+  assert.equal(bc.focusProblem("x", { outline: "auto", width: "2px", drawn: false }), null);
+  assert.equal(bc.focusProblem("x", { outline: "none", width: "0px", drawn: true }), null);
+  assert.match(bc.focusProblem("/ at 1280: map state", { outline: "none", width: "0px", drawn: false }), /no visible focus ring/);
+  assert.match(bc.focusProblem("x", { outline: "solid", width: "0px", drawn: false }), /no visible focus ring/);
+});

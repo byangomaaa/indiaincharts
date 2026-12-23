@@ -1,8 +1,10 @@
 // A small static file server for the local browser scripts (design_shots.mjs, browser_checks.mjs): directory URLs
 // serve their index.html, paths that would leave the root get 404, and an optional function adds headers per path.
+// Text files (html, css, js, svg, json) are compressed as Cloudflare serves them: br, else gzip, by accept-encoding.
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { join, resolve, sep, extname } from "node:path";
+import { brotliCompressSync, gzipSync, constants } from "node:zlib";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -17,6 +19,15 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml",
 };
+const COMPRESS = new Set([".html", ".css", ".js", ".mjs", ".svg", ".json"]);
+
+// The encoding to send for an accept-encoding header: "br", then "gzip", else null. A coding with q=0 is refused.
+export function pickEncoding(accept = "") {
+  const ok = new Set(accept.split(",").map((x) => x.trim().split(";")).filter(([, q]) => !/^\s*q=0(\.0*)?\s*$/.test(q ?? ""))
+    .map(([c]) => c.trim().toLowerCase()));
+  return ["br", "gzip"].find((c) => ok.has(c)) ?? null;
+}
+
 export const contentType = (file) => TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
 
 const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
@@ -48,7 +59,16 @@ export function serve(root, { port = 0, headers = () => ({}) } = {}) {
       res.writeHead(404, { "content-type": "text/plain" }).end("not found");
       return;
     }
-    res.writeHead(200, { ...headers(url.split(/[?#]/)[0]), "content-type": contentType(file) }).end(readFileSync(file));
+    const head = { ...headers(url.split(/[?#]/)[0]), "content-type": contentType(file) };
+    let body = readFileSync(file);
+    if (COMPRESS.has(extname(file).toLowerCase())) {
+      head.vary = "accept-encoding";
+      const enc = pickEncoding(req.headers["accept-encoding"]);
+      if (enc === "br") body = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } });
+      else if (enc === "gzip") body = gzipSync(body);
+      if (enc) head["content-encoding"] = enc;
+    }
+    res.writeHead(200, head).end(body);
   });
   return new Promise((ok, fail) => {
     server.once("error", (e) =>

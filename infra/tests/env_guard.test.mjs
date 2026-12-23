@@ -108,6 +108,17 @@ test("config with a Worker script (main) fails", () => {
     .some((p) => /main/.test(p)));
 });
 
+test("a site Worker (assets from site/dist) must keep html_handling auto-trailing-slash; relative links need it", () => {
+  const site = (h) => cfg({ name: "x", workers_dev: false, preview_urls: false, assets: { directory: "../site/dist", ...(h ? { html_handling: h } : {}) } });
+  assert.deepEqual(checkConfigs([site("auto-trailing-slash")]), []);
+  for (const bad of [site(undefined), site("drop-trailing-slash"), site("none")])
+    assert.ok(checkConfigs([bad]).some((p) => /html_handling must be "auto-trailing-slash"/.test(p)), bad);
+  // the media Worker serves files, not pages: no rule
+  assert.deepEqual(checkConfigs([cfg({ name: "m", workers_dev: false, preview_urls: false, assets: { directory: "./media/out" } })]), []);
+  const root = join(import.meta.dirname, "..");
+  assert.deepEqual(checkConfigs(["wrangler.production.json", "wrangler.staging.json", "wrangler.media.json"].map((f) => join(root, f))), []);
+});
+
 test("both environments need the CSP and HSTS headers on /*", () => {
   for (const env of ["staging", "production"]) {
     const d = site(env);

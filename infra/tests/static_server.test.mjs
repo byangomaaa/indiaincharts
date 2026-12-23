@@ -66,3 +66,42 @@ test("serve fails with a clear message when its port is busy", async () => {
     first.server.close();
   }
 });
+
+// Compression as Cloudflare serves the site (Task 19 fix: the Lighthouse check measured uncompressed bytes).
+import { get as httpGet } from "node:http";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
+const raw = (url, enc) => new Promise((ok, fail) => {
+  httpGet(url, { headers: enc === undefined ? {} : { "accept-encoding": enc } }, (res) => {
+    const parts = [];
+    res.on("data", (c) => parts.push(c));
+    res.on("end", () => ok({ headers: res.headers, body: Buffer.concat(parts) }));
+  }).on("error", fail);
+});
+
+test("serve compresses html, css, js, svg and json: br first, then gzip, with vary; not images or fonts", async () => {
+  const root = site();
+  const page = "<p>" + "assam ".repeat(500) + "</p>";
+  writeFileSync(join(root, "economy", "gsdp", "assam", "index.html"), page);
+  for (const f of ["a.css", "a.js", "a.svg", "a.json"]) writeFileSync(join(root, f), "x".repeat(2000));
+  writeFileSync(join(root, "a.png"), "y".repeat(2000));
+  const { server, origin } = await serve(root);
+  try {
+    const br = await raw(origin + "/economy/gsdp/assam/", "gzip, deflate, br");
+    assert.equal(br.headers["content-encoding"], "br");
+    assert.equal(br.headers.vary, "accept-encoding");
+    assert.equal(brotliDecompressSync(br.body).toString(), page);
+    const gz = await raw(origin + "/economy/gsdp/assam/", "gzip");
+    assert.equal(gz.headers["content-encoding"], "gzip");
+    assert.equal(gunzipSync(gz.body).toString(), page);
+    const plain = await raw(origin + "/economy/gsdp/assam/");
+    assert.equal(plain.headers["content-encoding"], undefined);
+    assert.equal(plain.body.toString(), page);
+    assert.equal((await raw(origin + "/economy/gsdp/assam/", "br;q=0, gzip")).headers["content-encoding"], "gzip");
+    for (const f of ["a.css", "a.js", "a.svg", "a.json"]) assert.equal((await raw(origin + "/" + f, "br")).headers["content-encoding"], "br", f);
+    const png = await raw(origin + "/a.png", "br, gzip");
+    assert.equal(png.headers["content-encoding"], undefined);
+    assert.equal(png.body.length, 2000);
+  } finally {
+    server.close();
+  }
+});
