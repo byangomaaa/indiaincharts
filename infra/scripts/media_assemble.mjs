@@ -1,15 +1,17 @@
 // Assembles the folder the media Worker deploys (infra/wrangler.media.json assets.directory), so that a production
-// deploy never drops a file a page, a share or an embed served in the last 90 days.
+// deploy never drops a file that a page, a share or an embed pointed at in the last 90 days.
 //
 //   node infra/scripts/media_assemble.mjs <fresh media build> <static folder> <out>
 //   (deploy-production: site/.media infra/media/public infra/media/out)
 //
 // out = the fresh build (site/scripts/media.ts) + every file of the live manifest that the fresh build no longer has
-// and that was first served at most KEEP_DAYS days ago (fetched from the live media site) + the static folder
-// (_headers, healthcheck.txt; copied last, so they are always exactly those files) + manifest.json for both, where a
-// fresh file already live keeps its first_served date.
+// and that was last served at most KEEP_DAYS days ago (fetched from the live media site) + the static folder
+// (_headers, healthcheck.txt; copied last, so they are always exactly those files) + manifest.json for both.
+// Manifest entries: {first_served, last_served}. A fresh file is last served today and keeps its live first_served; a
+// kept file keeps both dates. An entry without last_served (a manifest from before this field) counts by first_served.
 // The live manifest is https://media.indicharts.com/manifest.json. A 404 means a first deploy only when the owner has
-// set MEDIA_FIRST_DEPLOY=1 by hand; any other failure exits 1, so old files are never dropped by accident.
+// set MEDIA_FIRST_DEPLOY=1 by hand; the flag with a live manifest, or any other failure, exits 1, so old files are
+// never dropped by accident (a forgotten flag plus a later 404, say after a media rollback, would drop them all).
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,7 +25,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // Whole days from a YYYY-MM-DD date to another.
 export function ageDays(from, to) {
-  for (const d of [from, to]) if (!DAY.test(d ?? "") || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) throw new Error(`not a first_served date: "${d}"`);
+  for (const d of [from, to]) if (!DAY.test(d ?? "") || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) throw new Error(`not a served date (YYYY-MM-DD): "${d}"`);
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 }
 
@@ -53,19 +55,20 @@ export async function assemble({ fresh, staticDir, out, liveManifest, fetchFile,
   const liveFiles = liveManifest === null ? {} : manifestFiles(liveManifest, "live manifest");
   // Every live name is checked before anything is written or fetched.
   const old = Object.entries(liveFiles).filter(([name]) => !(safeName(name) in freshFiles));
-  const keep = old.filter(([, v]) => ageDays(v?.first_served, today) <= keepDays);
+  const keep = old.filter(([, v]) => ageDays(v?.last_served ?? v?.first_served, today) <= keepDays);
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(fresh, out, { recursive: true });
   const manifest = {};
-  for (const [name, v] of Object.entries(freshFiles)) manifest[name] = { first_served: liveFiles[name]?.first_served ?? v.first_served };
+  for (const [name, v] of Object.entries(freshFiles))
+    manifest[name] = { first_served: liveFiles[name]?.first_served ?? v.first_served, last_served: today };
   for (const [name, v] of keep) {
     const bytes = await fetchFile(name);
     checkHash(name, bytes);
     mkdirSync(dirname(join(out, name)), { recursive: true });
     writeFileSync(join(out, name), bytes);
-    manifest[name] = { first_served: v.first_served };
+    manifest[name] = v.last_served ? { first_served: v.first_served, last_served: v.last_served } : { first_served: v.first_served };
   }
   cpSync(staticDir, out, { recursive: true });
   const sorted = Object.fromEntries(Object.keys(manifest).sort().map((n) => [n, manifest[n]]));
@@ -76,15 +79,23 @@ export async function assemble({ fresh, staticDir, out, liveManifest, fetchFile,
 const request = (fetchImpl, url) =>
   fetchImpl(url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error" });
 
-// The live manifest, or null on a 404 when MEDIA_FIRST_DEPLOY=1. Anything else that is not a manifest throws.
+// Whether a deploy is the first one, from the live manifest's HTTP status and the hand-set flag. Only a 404 with the
+// flag is; a 200 without the flag is a normal deploy; everything else stops the deploy.
+export function decideFirstDeploy({ status, flag }) {
+  const url = `${MEDIA_HOST}/manifest.json`;
+  if (status === 404 && flag) return true;
+  if (status === 404) throw new Error(`${url}: 404. If this is the first media deploy, set the repository variable MEDIA_FIRST_DEPLOY=1 for it (then remove it)`);
+  if (status === 200 && flag)
+    throw new Error(`${url}: the live manifest exists, so this is not a first deploy: remove the repository variable MEDIA_FIRST_DEPLOY, then run the deploy again`);
+  if (status === 200) return false;
+  throw new Error(`${url}: HTTP ${status}`);
+}
+
+// The live manifest, or null on a first deploy (decideFirstDeploy). Anything else that is not a manifest throws.
 export async function readLiveManifest(fetchImpl = fetch, env = process.env) {
   const url = `${MEDIA_HOST}/manifest.json`;
   const r = await request(fetchImpl, url);
-  if (r.status === 404) {
-    if (env.MEDIA_FIRST_DEPLOY === "1") return { liveManifest: null, firstDeploy: true };
-    throw new Error(`${url}: 404. If this is the first media deploy, set the repository variable MEDIA_FIRST_DEPLOY=1 for it (then remove it)`);
-  }
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (decideFirstDeploy({ status: r.status, flag: env.MEDIA_FIRST_DEPLOY === "1" })) return { liveManifest: null, firstDeploy: true };
   let m;
   try {
     m = JSON.parse(await r.text());
@@ -111,8 +122,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     for (const d of [fresh, staticDir]) if (!existsSync(d)) throw new Error(`${d} not found`);
     const { liveManifest, firstDeploy } = await readLiveManifest();
-    if (!firstDeploy && process.env.MEDIA_FIRST_DEPLOY === "1")
-      console.log("media_assemble: the live manifest exists; MEDIA_FIRST_DEPLOY=1 is no longer needed, remove the variable");
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
     const r = await assemble({ fresh, staticDir, out, liveManifest, firstDeploy, fetchFile: (n) => fetchLive(n), today });
     console.log(`media_assemble: ${out} has the fresh build (${r.added} new files), ${r.kept} kept from the live site` +

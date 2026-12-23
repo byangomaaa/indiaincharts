@@ -167,7 +167,7 @@ Methodology holds the full method text that the pages link to. Corrections lists
 - Names carry the first 8 hex characters of the file's SHA-256: `cards/{page-id}.{hash}.png`, `csv/{page-id}.{hash}.csv`, `embed/{chart-id}.{hash}.svg`. All are built from `MEDIA_BASE` and cached as immutable.
 - **Staging:** files go under `staging.indicharts.com/media/` (inside the staging Worker, behind Access).
 - **Production:** files go to `media.indicharts.com`, deployed before the pages (already the order in `deploy-production`).
-- **Keeping old files:** each production media build writes `manifest.json`, listing every file with its first-served date. The next media deploy downloads the live manifest and the files it lists, and re-serves every file first served within the last 90 days. If the live manifest can't be fetched, the deploy fails rather than dropping old files. The first deploy has no manifest and starts fresh.
+- **Keeping old files:** each production media build writes `manifest.json`, listing every file with its first-served and last-served dates. The next media deploy downloads the live manifest and the files it lists, and re-serves every file last served within the last 90 days. If the live manifest can't be fetched, the deploy fails rather than dropping old files. The first deploy has no manifest and starts fresh, only when the owner sets the repository variable `MEDIA_FIRST_DEPLOY=1`; with the variable still set and a live manifest present, the deploy fails.
 
 **Embed.** One page, `/embed/?chart={chart-id}`.
 - `embed.js` (about 2 KB) checks the id against `embed/index.json`, fetches that chart's SVG from `MEDIA_BASE` and inserts it, with the credit line and a link to the source page.
@@ -280,7 +280,7 @@ Adding `pages` to the required checks of `staging` and `main` is a branch-protec
 | Porting the fact code changes a number | Golden test against the prototype; number-match test on every page |
 | resvg renders text differently from the browser | Card uses the same font file; cards reviewed on staging; the PNG test checks size and that the file is not blank |
 | Lighthouse is noisy in CI | Best of 3, simulated throttling, thresholds from CLAUDE.md; a failure is investigated, never retried until green |
-| A 90-day media rule drops a file a social site still shows | 90 days exceeds known preview caches (LinkedIn about 7 days); the deploy fails rather than drops files if the manifest is missing |
+| A 90-day media rule drops a file a social site still shows | A file stays 90 days after it was last served, which exceeds known preview caches (LinkedIn about 7 days); the deploy fails rather than drops files if the manifest is missing |
 | The CSS `:has()` switch is unsupported in an old browser | The default measure shows correctly without `:has()`; only switching is lost |
 | Privacy and Terms are not legal advice | Plain-language drafts; the owner reviews; marked for review again before AdSense |
 

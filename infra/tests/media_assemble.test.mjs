@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assemble, ageDays, safeName, readLiveManifest } from "../scripts/media_assemble.mjs";
+import { assemble, ageDays, safeName, readLiveManifest, decideFirstDeploy } from "../scripts/media_assemble.mjs";
 
 const TODAY = "2026-12-23";
 const STATIC = fileURLToPath(new URL("../media/public/", import.meta.url));
@@ -53,29 +53,54 @@ const old = named("csv", "gsdp-goa", "csv", "csv 120 days ago");
 test("ageDays counts whole days between two dates", () => {
   assert.equal(ageDays("2026-11-23", TODAY), 30);
   assert.equal(ageDays(TODAY, TODAY), 0);
-  assert.throws(() => ageDays("23-11-2026", TODAY), /first_served/);
+  assert.throws(() => ageDays("23-11-2026", TODAY), /served date/);
 });
 
-test("a 30-day-old live file is kept, a 120-day-old one is dropped", async () => {
+test("a live file last served 30 days ago is kept, one last served 120 days ago is dropped", async () => {
   const out = outDir();
-  const live = { files: { [month.name]: { first_served: "2026-11-23" }, [old.name]: { first_served: "2026-08-25" } } };
+  const live = { files: {
+    [month.name]: { first_served: "2026-08-01", last_served: "2026-11-23" },
+    [old.name]: { first_served: "2026-08-01", last_served: "2026-08-25" },
+  } };
   const site = liveSite([month, old]);
   const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
   assert.deepEqual(r, { kept: 1, added: 1 });
   assert.deepEqual(site.fetched, [month.name]);
   assert.deepEqual(readFileSync(join(out, month.name)), Buffer.from(month.bytes));
   assert.ok(!existsSync(join(out, old.name)));
-  assert.deepEqual(manifestOf(out), { [month.name]: { first_served: "2026-11-23" }, [now.name]: { first_served: TODAY } });
+  assert.deepEqual(manifestOf(out), {
+    [month.name]: { first_served: "2026-08-01", last_served: "2026-11-23" },
+    [now.name]: { first_served: TODAY, last_served: TODAY },
+  });
 });
 
-test("a fresh file that is already live keeps its earlier first_served and is not fetched", async () => {
+test("a file first served 120 days ago but last served yesterday is kept, with both dates carried", async () => {
   const out = outDir();
-  const live = { files: { [now.name]: { first_served: "2026-10-01" } } };
+  const live = { files: { [old.name]: { first_served: "2026-08-25", last_served: "2026-12-22" } } };
+  const site = liveSite([old]);
+  const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
+  assert.deepEqual(r, { kept: 1, added: 1 });
+  assert.deepEqual(readFileSync(join(out, old.name)), Buffer.from(old.bytes));
+  assert.deepEqual(manifestOf(out)[old.name], { first_served: "2026-08-25", last_served: "2026-12-22" });
+});
+
+test("a live entry without last_served (older manifest) is kept by its first_served", async () => {
+  const out = outDir();
+  const live = { files: { [month.name]: { first_served: "2026-11-23" }, [old.name]: { first_served: "2026-08-25" } } };
+  const site = liveSite([month, old]);
+  assert.deepEqual(await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY }), { kept: 1, added: 1 });
+  assert.deepEqual(site.fetched, [month.name]);
+  assert.deepEqual(manifestOf(out)[month.name], { first_served: "2026-11-23" });
+});
+
+test("a fresh file that is already live keeps its earlier first_served, is last served today and is not fetched", async () => {
+  const out = outDir();
+  const live = { files: { [now.name]: { first_served: "2026-10-01", last_served: "2026-12-01" } } };
   const site = liveSite([]);
   const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
   assert.deepEqual(r, { kept: 0, added: 0 });
   assert.deepEqual(site.fetched, []);
-  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: "2026-10-01" } });
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: "2026-10-01", last_served: TODAY } });
   assert.deepEqual(readFileSync(join(out, now.name)), Buffer.from(now.bytes));
 });
 
@@ -84,7 +109,7 @@ test("no live manifest without firstDeploy refuses; with firstDeploy the fresh b
   await assert.rejects(assemble({ ...args, out: outDir() }), { message: "live manifest missing: refusing to drop old media files" });
   const out = outDir();
   assert.deepEqual(await assemble({ ...args, out, firstDeploy: true }), { kept: 0, added: 1 });
-  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: TODAY } });
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: TODAY, last_served: TODAY } });
 });
 
 test("_headers and healthcheck.txt are always in out, byte for byte from the static folder", async () => {
@@ -139,6 +164,15 @@ const answer = (status, body = "") => async (url, opts) => {
   return new Response(body, { status });
 };
 
+test("decideFirstDeploy: 404 is a first deploy only with the flag; the flag with a live manifest is refused", () => {
+  assert.equal(decideFirstDeploy({ status: 200, flag: false }), false);
+  assert.equal(decideFirstDeploy({ status: 404, flag: true }), true);
+  assert.throws(() => decideFirstDeploy({ status: 404, flag: false }), /404.*set the repository variable MEDIA_FIRST_DEPLOY=1/);
+  assert.throws(() => decideFirstDeploy({ status: 200, flag: true }), /live manifest exists.*remove the repository variable MEDIA_FIRST_DEPLOY/);
+  for (const status of [301, 403, 500, 503]) for (const flag of [true, false])
+    assert.throws(() => decideFirstDeploy({ status, flag }), new RegExp(`HTTP ${status}`));
+});
+
 test("readLiveManifest: 200 gives the manifest; 404 is a first deploy only with MEDIA_FIRST_DEPLOY=1", async () => {
   const live = { files: { [now.name]: { first_served: TODAY } } };
   assert.deepEqual(await readLiveManifest(answer(200, JSON.stringify(live)), {}), { liveManifest: live, firstDeploy: false });
@@ -146,6 +180,7 @@ test("readLiveManifest: 200 gives the manifest; 404 is a first deploy only with 
   await assert.rejects(readLiveManifest(answer(404), {}), /404.*MEDIA_FIRST_DEPLOY=1/);
   await assert.rejects(readLiveManifest(answer(404), { MEDIA_FIRST_DEPLOY: "true" }), /404/);
   await assert.rejects(readLiveManifest(answer(500), { MEDIA_FIRST_DEPLOY: "1" }), /500/);
+  await assert.rejects(readLiveManifest(answer(200, JSON.stringify(live)), { MEDIA_FIRST_DEPLOY: "1" }), /remove the repository variable MEDIA_FIRST_DEPLOY/);
   await assert.rejects(readLiveManifest(answer(200, "<html>"), {}), /manifest/);
   await assert.rejects(readLiveManifest(answer(200, "{}"), {}), /manifest/);
   await assert.rejects(readLiveManifest(async () => { throw new Error("network down"); }, { MEDIA_FIRST_DEPLOY: "1" }), /network down/);
