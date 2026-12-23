@@ -17,7 +17,7 @@ import MethodBlock from "../../../components/MethodBlock.astro";
 import Related from "../../../components/Related.astro";
 import AdSlot from "../../../components/AdSlot.astro";
 import { pagesOf, type StateFacts } from "../../../lib/facts.ts";
-import { strong } from "../../../lib/text.ts";
+import { embedCode, strong } from "../../../lib/text.ts";
 import { toCsv } from "../../../lib/csv.ts";
 import { mediaOf } from "../../../lib/page.ts";
 import { SHARE_JS, SORT_JS } from "../../../lib/scripts.ts";
@@ -38,8 +38,8 @@ const trend = {
   ends: [{ value: f.trend.labels.nominal, name: t.trend_ends[0] }, { value: f.trend.labels.real, name: t.trend_ends[1] }],
   dip: f.trend.labels.dip,
 };
-// The embed code readers copy: an iframe of the shared embed page (/embed/?chart=), fixed size.
-const embed = `<iframe src="${ORIGIN}/embed/?chart=${f.page_id}" width="720" height="420" style="border:0" loading="lazy" title="${f.h1}"></iframe>`;
+// The embed code readers copy (embedCode: iframe of the shared embed page, title escaped).
+const embed = embedCode(ORIGIN, f.page_id, f.h1);
 const bars = f.rank_bars.map((b) => ({ ...b, on: b.is_self }));
 const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.cur }, { v: r.con, rn: r.growth && ` ${r.growth}` }, { v: r.pc }] }));
 ---

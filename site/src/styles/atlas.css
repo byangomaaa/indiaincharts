@@ -1,5 +1,5 @@
 /* Atlas page frame: BASE_CSS from site/prototype/options/atlas_shell.py, unchanged except: the prototype banner (.proto)
-   is dropped, the ad rules fit AdSlot.astro (<aside class="ad ad-in|ad-side"><p class="adlbl">), the ranking bars are
+   is dropped, the ad rules fit AdSlot.astro (<aside class="ad in|side"><p class="adlbl">), the ranking bars are
    SVG (Ruling P23: .hbars svg/rect replace the --w width), the unused .budget and .differ rules, the state ring
    (now in components.css) and the unused SVG bar-chart rules (.bars) are removed (Ruling P24; budget lever 3). */
 *{box-sizing:border-box}
@@ -120,9 +120,9 @@ thead th::after{content:" ↕";color:var(--muted);font-weight:400}
 thead th[aria-sort=ascending]::after{content:" ↑";color:var(--ink)}thead th[aria-sort=descending]::after{content:" ↓";color:var(--ink)}
 tbody th{font-weight:600}
 .summary p{margin:0 0 1rem;max-width:64ch}
-.ad{border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);text-align:center;padding:8px}.ad-in{height:280px;margin-top:16px}
+.ad{border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);text-align:center;padding:8px}.ad.in{height:280px;margin-top:16px}
 .adlbl{margin:0;font-size:.75rem}
-.ad-side{height:600px;width:300px;background:var(--bg)}
+.ad.side{height:600px;width:300px;background:var(--bg)}
 @media (max-width:999px){body{padding-bottom:84px}#toast{bottom:100px}}
 dl.method{display:grid;grid-template-columns:minmax(0,8rem) minmax(0,1fr);gap:8px 18px;margin:0}
 dl.method dt{color:var(--muted)}dl.method dd{margin:0;text-wrap:pretty}

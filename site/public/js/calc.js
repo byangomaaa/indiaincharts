@@ -57,7 +57,8 @@
     return loading || (loading = fetch("/tools/inflation-calculator/cpi.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { s = fromMonths(d.months); }, function (e) { loading = null; throw e; }));
   }
-  function go() { load().then(run, function () {}); }
+  function go() { load().then(run, failed); }
+  function failed() { var err = f.querySelector(".cerr"); err.textContent = err.dataset.load; err.hidden = false; }  // fixed text from the page
   function run() {
     var amt = parseAmount(f.querySelector("#c-amount").value), frm = f.querySelector("#c-from").value, to = f.querySelector("#c-to").value;
     var err = f.querySelector(".cerr");
@@ -82,6 +83,7 @@
   if (p.from && f.querySelector('#c-from option[value="' + p.from + '"]')) f.querySelector("#c-from").value = p.from;
   if (p.to && f.querySelector('#c-to option[value="' + p.to + '"]')) f.querySelector("#c-to").value = p.to;
   f.addEventListener("input", go);
+  f.addEventListener("submit", function (e) { e.preventDefault(); go(); });  // Enter: in place; GET stays the no-script path
   var sw = f.querySelector("#c-swap");
   if (sw) sw.addEventListener("click", function () {
     var a = f.querySelector("#c-from"), b = f.querySelector("#c-to"), v = a.value;

@@ -70,4 +70,4 @@ export const SHARE_MENU = {
 } as const;
 
 // Calculator form labels.
-export const CALC = { amount: "Amount (₹)", from: "From", to: "To", swap: "Swap dates", index: "Index", indexName: "CPI (MoSPI)" } as const;
+export const CALC = { amount: "Amount (₹)", from: "From", to: "To", swap: "Swap dates", index: "Index", indexName: "CPI (MoSPI)", loadErr: "The price index could not be loaded. Check the connection and try again." } as const;

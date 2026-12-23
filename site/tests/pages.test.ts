@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { CALC } from "../src/strings/en.ts";
 
 const dist = new URL("../dist/", import.meta.url);
 const page = (p: string) => readFileSync(new URL(p.replace(/^\//, "") + "index.html", dist), "utf8");
@@ -27,7 +28,9 @@ test("Maharashtra answer, figure and red state", on, () => {
   const f = facts("gsdp-maharashtra");
   assert.match(h, /<h1[^>]*>GDP of Maharashtra<\/h1>/);
   assert.match(h, new RegExp(`<strong>${re(esc(f.answer.figure))}</strong>`));
-  assert.match(h, /class="[^"]*\bmine\b/);
+  const svg = h.match(/<svg[^>]*class="indiamap[\s\S]*?<\/svg>/)![0];
+  const mine = f.map.units.find((u: { mine: boolean }) => u.mine);
+  assert.ok(svg.includes(`<g class="st mine"><title>${esc(mine.title)}</title>`), "own unit drawn red inside the map");
   assert.doesNotMatch(h, /\sstyle="/);
 });
 
@@ -42,16 +45,53 @@ test("Assam credits RBI with its publication date and the note", on, () => {
   assert.doesNotMatch(h, /href="https?:\/\/[^"]*rbi\.org\.in/);
 });
 
+test("Haryana and Jammu and Kashmir show their facts notes", on, () => {
+  for (const id of ["gsdp-haryana", "gsdp-jammu-and-kashmir"]) {
+    const f = facts(id);
+    assert.ok(f.notes.length > 0, `${id} has notes`);
+    const h = page(f.path);
+    for (const n of f.notes) assert.ok(h.includes(esc("Note: " + n)), n);
+  }
+});
+
+// Map labels: on a state page the own unit's label sits on the red fill (class hl); on a ranking page the leader's.
+const labelRe = (t: { x: number; y: number; text: string }, cls: string) =>
+  new RegExp(`<text class="${cls}" x="${t.x}" y="${t.y}">${re(esc(t.text))}</text>`);
+test("state map: the own state's label is hl, the national leader's is not", on, () => {
+  const f = facts("gsdp-arunachal-pradesh");
+  const h = page(f.path);
+  const l = f.map.layers[0];
+  const mine = f.map.units.find((u: { mine: boolean }) => u.mine).geo;
+  assert.notEqual(l.lead, mine);
+  assert.ok(l.labels[mine], "Arunachal has a label");
+  assert.match(h, labelRe(l.labels[mine], "hl"));
+  assert.ok(l.labels[l.lead], "the leader has a label");
+  assert.doesNotMatch(h, labelRe(l.labels[l.lead], "hl"));
+  assert.match(h, labelRe(l.labels[l.lead], `b${l.bins[l.lead]}`));
+  assert.equal((h.match(/<text class="hl"/g) ?? []).length, 1);
+});
+test("ranking map: each measure's leader label is hl", on, () => {
+  const f = facts("richest-state");
+  const h = page(f.path);
+  for (const l of f.map.layers) if (l.labels[l.lead]) assert.match(h, labelRe(l.labels[l.lead], "hl"), l.key);
+});
+
 test("staging shows ad boxes, three on a state page", on, () => {
-  assert.equal((page("/economy/gsdp/goa/").match(/class="ad ad-in"/g) ?? []).length, 3);
-  assert.equal((page("/economy/richest-state/").match(/class="ad ad-in"/g) ?? []).length, 2);
-  assert.equal((page("/tools/inflation-calculator/").match(/class="ad ad-in"/g) ?? []).length, 1);
+  // Classes as share.js reads them (.ad.in, .ad.side) so its menu avoids the boxes.
+  const n = (p: string) => (page(p).match(/class="ad in"/g) ?? []).length;
+  assert.equal(n("/economy/gsdp/goa/"), 3);
+  assert.equal(n("/economy/richest-state/"), 2);
+  assert.equal(n("/economy/poorest-state/"), 2);
+  assert.equal(n("/tools/inflation-calculator/"), 1);
+  assert.match(page("/economy/gsdp/goa/"), /<aside class="ad side">/);
+  assert.doesNotMatch(page("/economy/gsdp/goa/"), /ad-in|ad-side/);
 });
 
 test("calculator works without script: default result in HTML", on, () => {
   const h = page("/tools/inflation-calculator/");
   assert.match(h, /<output[^>]*>₹[\d,]+\.\d\d<\/output>/);
   assert.ok(h.includes(`>${esc(facts("inflation-calculator").default.value_str)}</output>`));
+  assert.ok(h.includes(`<p class="cerr" role="alert" data-load="${esc(CALC.loadErr)}" hidden></p>`), "load error label");
 });
 
 test("the map is never cropped: all units and disputed areas are drawn, one SVG per page", on, () => {

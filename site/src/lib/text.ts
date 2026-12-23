@@ -13,3 +13,10 @@ export function strong(s: string): string {
 export function tidyPath(d: string): string {
   return d.replace(/(\d*\.\d+) (?=\.)/g, "$1");
 }
+
+// The embed code readers copy: an iframe of the shared embed page (/embed/?chart=), fixed size; the title is escaped
+// for its attribute so the copied snippet stays valid HTML.
+export function embedCode(origin: string, chart: string, title: string): string {
+  return `<iframe src="${origin}/embed/?chart=${encodeURIComponent(chart)}" width="720" height="420" style="border:0"`
+    + ` loading="lazy" title="${esc(title)}"></iframe>`;
+}
