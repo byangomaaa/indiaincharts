@@ -17,6 +17,9 @@
 // brightest state fill is not lighter than the page text in dark mode (system setting and switch). On the ranking
 // pages at both phone widths every bar value stays on one line inside its row. Any failed request is an error,
 // /favicon.ico included (owner review 2026-12-23).
+// Internal links (Task 19, LINK_CHECKS): at 1280 a link's text colour (a map unit: its outline) changes on hover and
+// a click opens the linked page; on a touch phone (390) a first tap on a map state shows its figure and keeps the
+// page, a second tap on the same state opens its page.
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
@@ -56,6 +59,25 @@ export const HERO_GAP_MAX = 32;  // the hero's row gap (28 px) and rounding
 export const RANKING = ["/economy/richest-state/", "/economy/poorest-state/"];
 export const LIMITS = { lcp: 1800, cls: 0.05 };
 export const RUNS = 3;
+
+// One check per kind of new link: a map unit on a state page, a state name in the ranking table.
+export const LINK_CHECKS = [
+  { path: "/economy/gsdp/maharashtra/", what: "map state", sel: ".indiamap a.st[href]", touch: true },
+  { path: "/economy/richest-state/", what: "table name", sel: "#data-table tbody th a[href]", touch: false },
+];
+
+export const navProblem = (label, want, got) => {
+  const at = new URL(got).pathname;
+  return at === want ? null : `${label}: opened ${at}, not ${want}`;
+};
+
+// rest, hover: {color, line} (computed color and text-decoration-line) of one link; link: the computed --link.
+export function hoverProblem(label, rest, hover, link) {
+  if (!/underline/.test(rest.line)) return `${label}: no underline at rest (phones have no hover)`;
+  if (rest.color === hover.color) return `${label}: the same colour at rest and on hover (${rest.color})`;
+  if (link && hover.color !== link) return `${label}: hover colour ${hover.color} is not --link (${link})`;
+  return null;
+}
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -162,8 +184,8 @@ const CSP_PROBE = () => {
     window.__csp.push(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} (${e.sourceFile || "?"}:${e.lineNumber})`));
 };
 
-async function openPage(browser, url, viewport, colorScheme = "light") {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme, acceptDownloads: true });
+async function openPage(browser, url, viewport, colorScheme = "light", extra = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme, acceptDownloads: true, ...extra });
   await context.addInitScript(CSP_PROBE);
   const page = await context.newPage();
   const problems = [];
@@ -317,6 +339,69 @@ async function themeClick(page, fail, label) {
   if (kept !== want) fail(`${label}: theme ${want} not kept after a reload (data-theme ${kept})`);
 }
 
+// A point inside the link where the link itself is the element hit (a map state's bounding box also covers others).
+const pointIn = (loc) => loc.evaluate((el) => {
+  el.scrollIntoView({ block: "center" });
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 400; i++) {
+    const x = r.left + r.width * (((i % 20) + 0.5) / 20), y = r.top + r.height * ((Math.floor(i / 20) + 0.5) / 20);
+    const hit = document.elementFromPoint(x, y);
+    if (hit && hit.closest("a") === el) return { x, y };
+  }
+  return null;
+});
+
+// A map state's outline colour (map) or a link's text colour and decoration line; and --link, as a computed colour.
+const looks = (loc, map) => loc.evaluate((el, map) => {
+  const cs = getComputedStyle(map ? el.querySelector("path") : el);
+  return { color: map ? cs.stroke : cs.color, line: map ? "underline" : cs.textDecorationLine };
+}, map);
+const linkColour = (page) => page.evaluate(() => {
+  const i = document.createElement("i");
+  i.style.color = "var(--link)";
+  document.body.append(i);
+  const c = getComputedStyle(i).color;
+  i.remove();
+  return c;
+});
+
+async function clickOpens(page, loc, label, fail, tap = false) {
+  const want = new URL(await loc.getAttribute("href"), page.url()).pathname;
+  const pt = await pointIn(loc);
+  if (!pt) return fail(`${label}: no visible point inside the link`);
+  const go = () => (tap ? page.touchscreen.tap(pt.x, pt.y) : page.mouse.click(pt.x, pt.y));
+  if (tap) {  // first tap: the figure, and the page stays
+    await go();
+    await page.waitForTimeout(400);
+    const tip = await page.evaluate(() => { const t = document.querySelector(".maptip"); return t && !t.hidden && t.textContent; });
+    if (new URL(page.url()).pathname === want) return fail(`${label}: the first tap opened ${want} instead of showing the figure`);
+    if (!tip) fail(`${label}: the first tap showed no figure`);
+  }
+  await Promise.all([page.waitForURL((u) => u.pathname === want, { timeout: 10000 }).catch(() => {}), go()]);
+  const e = navProblem(label, want, page.url());
+  if (e) fail(e);
+}
+
+export async function linkChecks(browser, origin, fail) {
+  for (const c of LINK_CHECKS) {
+    const label = `${c.path} at ${DESKTOP}: ${c.what}`;
+    const { page, finish } = await openPage(browser, origin + c.path, WIDTHS.find((w) => w.width === DESKTOP));
+    const loc = page.locator(c.sel).first();
+    const rest = await looks(loc, c.touch);
+    const pt = await pointIn(loc);
+    if (pt) await page.mouse.move(pt.x, pt.y);
+    const e = hoverProblem(label, rest, await looks(loc, c.touch), await linkColour(page));
+    if (e) fail(e);
+    await clickOpens(page, loc, label, fail);
+    for (const problem of await finish()) fail(`${label}: ${problem}`);
+    if (!c.touch) continue;
+    const phone = `${c.path} at ${SHARE_WIDTH} (touch): ${c.what}`;
+    const t = await openPage(browser, origin + c.path, WIDTHS.find((w) => w.width === SHARE_WIDTH), "light", { hasTouch: true, isMobile: true });
+    await clickOpens(t.page, t.page.locator(c.sel).first(), phone, fail, true);
+    for (const problem of await t.finish()) fail(`${phone}: ${problem}`);
+  }
+}
+
 async function lighthouseRuns(lighthouse, url, port) {
   const runs = [];
   let settings;
@@ -395,6 +480,7 @@ export async function run(distDir, outDir = "browser-report") {
     checkDarkFill(dc, "/ at 1280, dark by the system setting", (m) => failures.push(m));
     const de = homeShadeProblem(dc.fills, "/ at 1280, dark by the system setting"); if (de) failures.push(de);
     for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
+    await linkChecks(browser, origin, (m) => failures.push(m));
     // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
     failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));
