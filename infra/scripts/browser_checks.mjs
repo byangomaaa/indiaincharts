@@ -1,0 +1,343 @@
+// Browser checks of the built staging site (Task 15): Playwright for layout, the live security policy and the share
+// menu; Lighthouse for LCP and CLS.
+//
+//   node infra/scripts/browser_checks.mjs site/dist [report folder, default browser-report]
+//   (cd site && npm run check:browser)
+//
+// Serves {dist} on 127.0.0.1:4173 with the headers from {dist}/_headers (so the CSP is tested live) and /media/ from
+// {dist}/media (finalize.mjs copies the media build there for staging). On each page in PAGES:
+//   - at 360 x 740, 390 x 844 and 1280 x 800: no sideways scroll (document and every table);
+//   - state pages at 390 x 844 and 360 x 740: the red state (.indiamap .mine) ends above the 84 px anchor ad band;
+//   - no console error, failed request or CSP violation during load, one click on a share button (download) and one
+//     on the download menu item that draws the 1080 x 1350 image (it must arrive as a download);
+//   - at 1280: a click on the theme switch flips <html data-theme> and keeps it in localStorage across a reload;
+//   - full page height and a full-page screenshot.
+// At 1280, home and /about/ keep <main> in the content pages' left column (same left edge, wider than 300 px), and
+// the home map's state fill is not lighter than the page text in dark mode (system setting and switch).
+// Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
+// best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json.
+// Exit 1 on any failure, after the reports are written.
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { serve } from "./static_server.mjs";
+import { builtName } from "./design_shots.mjs";
+
+export const PORT = 4173;
+export const PAGES = [
+  { path: "/economy/gsdp/maharashtra/", state: true, share: true },
+  { path: "/economy/gsdp/assam/", state: true, share: true },
+  { path: "/economy/richest-state/", state: false, share: true },
+  { path: "/economy/poorest-state/", state: false, share: true },
+  { path: "/tools/inflation-calculator/", state: false, share: true },
+  { path: "/", state: false, share: false },
+];
+// Pages without a rail whose <main> must still sit in the content column at 1280.
+export const LAYOUT = ["/", "/about/"];
+export const WIDTHS = [
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+];
+export const PHONES = [
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
+];
+export const DESKTOP = 1280;
+export const SHARE_WIDTH = 390;
+export const ANCHOR_BAND = 84;
+export const MIN_MAIN_WIDTH = 300;
+export const LIMITS = { lcp: 1800, cls: 0.05 };
+export const RUNS = 3;
+// The browser asks for /favicon.ico on its own; the site has no favicon yet, so that one 404 is not a page error.
+export const BROWSER_FAVICON = "/favicon.ico";
+
+export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
+
+// Cloudflare _headers text -> [{pattern, headers: {lower-case name: value}, detach: [lower-case names]}].
+// A line starting at column 0 opens a rule; indented lines are "Name: value" or "! Name" (detach).
+export function parseHeaders(text) {
+  const rules = [];
+  for (const line of text.split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    if (!/^\s/.test(line)) {
+      rules.push({ pattern: t, headers: {}, detach: [] });
+      continue;
+    }
+    const rule = rules.at(-1);
+    if (!rule) throw new Error(`_headers: "${t}" comes before any rule`);
+    if (t.startsWith("!")) {
+      rule.detach.push(t.slice(1).trim().toLowerCase());
+      continue;
+    }
+    const i = t.indexOf(":");
+    if (i < 1) throw new Error(`_headers: "${t}" is not "Name: value"`);
+    const name = t.slice(0, i).trim().toLowerCase(), value = t.slice(i + 1).trim();
+    rule.headers[name] = name in rule.headers ? `${rule.headers[name]}, ${value}` : value;
+  }
+  return rules;
+}
+
+// "*" matches anything (also "/"), ":name" one path part.
+const patternRe = (pattern) =>
+  new RegExp("^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/:[A-Za-z]\w*/g, "[^/]+") + "$");
+
+// The headers Cloudflare sends for a path: every matching rule in order; "! Name" drops what earlier rules set, and
+// a header set again is joined with ", ".
+export function headersForPath(rules, path) {
+  const p = path.split(/[?#]/)[0], out = {};
+  for (const r of rules) {
+    if (!patternRe(r.pattern).test(p)) continue;
+    for (const d of r.detach) delete out[d];
+    for (const [k, v] of Object.entries(r.headers)) out[k] = k in out ? `${out[k]}, ${v}` : v;
+  }
+  return out;
+}
+
+export const best = (runs) => ({ lcp: Math.min(...runs.map((r) => r.lcp)), cls: Math.min(...runs.map((r) => r.cls)) });
+
+// WCAG relative luminance of a computed colour, "rgb(r, g, b)" or "rgba(r, g, b, a)", four decimals.
+export function luminance(css) {
+  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(css);
+  if (!m) throw new Error(`not an rgb colour: "${css}"`);
+  const [r, g, b] = m.slice(1, 4).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return Math.round((0.2126 * r + 0.7152 * g + 0.0722 * b) * 10000) / 10000;
+}
+
+const freePort = () =>
+  new Promise((ok, fail) => {
+    const s = createServer();
+    s.once("error", fail);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => ok(port));
+    });
+  });
+
+// Collects CSP violations from the first byte of the document (init scripts run outside the page's policy).
+const CSP_PROBE = () => {
+  window.__csp = [];
+  document.addEventListener("securitypolicyviolation", (e) =>
+    window.__csp.push(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} (${e.sourceFile || "?"}:${e.lineNumber})`));
+};
+
+async function openPage(browser, url, viewport, colorScheme = "light") {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme, acceptDownloads: true });
+  await context.addInitScript(CSP_PROBE);
+  const page = await context.newPage();
+  const problems = [];
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const at = m.location().url;
+    if (at && new URL(at).pathname === BROWSER_FAVICON) return;
+    problems.push(`console error: ${m.text()}${at ? ` (${at})` : ""}`);
+  });
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("requestfailed", (r) => problems.push(`request failed: ${r.url()}`));
+  page.on("response", (r) => { if (r.status() >= 400) problems.push(`${r.status()}: ${r.url()}`); });
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  const finish = async () => {
+    for (const v of await page.evaluate(() => window.__csp)) problems.push(`CSP violation: ${v}`);
+    await context.close();
+    return problems;
+  };
+  return { page, finish };
+}
+
+const overflow = (page) =>
+  page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    inner: innerWidth,
+    tables: [...document.querySelectorAll("table")]
+      .map((t, i) => ({ i, sw: t.scrollWidth, cw: t.clientWidth }))
+      .filter((t) => t.sw > t.cw),
+  }));
+
+const mineBottom = (page) =>
+  page.evaluate(() => {
+    scrollTo(0, 0);
+    const el = document.querySelector(".indiamap .mine");
+    return el ? { bottom: el.getBoundingClientRect().bottom, limit: innerHeight } : null;
+  });
+
+const mainBox = (page) =>
+  page.evaluate(() => {
+    const r = document.querySelector("main").getBoundingClientRect();
+    return { left: Math.round(r.left), width: Math.round(r.width) };
+  });
+
+// Brightest state fill on the home map against the page text colour (computed, the current theme).
+const homeColours = (page) =>
+  page.evaluate(() => ({
+    fills: [...document.querySelectorAll(".indiamap.home .st path")].map((p) => getComputedStyle(p).fill).filter((f) => f.startsWith("rgb")),
+    text: getComputedStyle(document.body).color,
+  }));
+
+function checkDarkFill(colours, label, fail) {
+  if (!colours.fills.length) return fail(`${label}: no state fills found on the home map`);
+  const text = luminance(colours.text), fill = Math.max(...colours.fills.map(luminance));
+  if (fill > text) fail(`${label}: home map state fill (luminance ${fill}) is lighter than the page text (${text})`);
+}
+
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    scrollTo(0, 0);
+  });
+  await page.waitForLoadState("networkidle");
+}
+
+// Download button on the first share strip, then the menu item that draws the 1080 x 1350 picture.
+async function shareClick(page, fail, label) {
+  const btn = page.locator('.si[data-net="dl"]').first();
+  if (!(await btn.count())) return fail(`${label}: no share strip download button`);
+  await btn.scrollIntoViewIfNeeded();
+  await btn.click();
+  const item = page.locator(`#${await btn.getAttribute("aria-controls")} [data-act="img"][data-size="1080x1350"]`);
+  if (!(await item.isVisible())) return fail(`${label}: the download menu has no visible 1080 x 1350 item after the click`);
+  try {
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), item.click()]);
+    const name = download.suggestedFilename();
+    if (!name.endsWith("-1080x1350.png")) fail(`${label}: the drawn picture arrived as "${name}"`);
+  } catch (e) {
+    fail(`${label}: the 1080 x 1350 picture did not arrive as a download (${e.message.split("\n")[0]})`);
+  }
+}
+
+// Theme switch: flips <html data-theme> from the effective theme, stores it, and keeps it after a reload.
+async function themeClick(page, fail, label) {
+  const eff = () => page.evaluate(() => document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  const before = await eff();
+  const tb = page.locator("#theme-toggle");
+  if (!(await tb.isVisible())) return fail(`${label}: no visible theme switch (#theme-toggle)`);
+  await tb.click();
+  const want = before === "dark" ? "light" : "dark";
+  const after = await page.evaluate(() => [document.documentElement.getAttribute("data-theme"), localStorage.getItem("iic-theme")]);
+  if (after[0] !== want || after[1] !== want) return fail(`${label}: theme switch gave data-theme ${after[0]}, stored ${after[1]}; expected ${want}`);
+  await page.reload({ waitUntil: "networkidle" });
+  const kept = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  if (kept !== want) fail(`${label}: theme ${want} not kept after a reload (data-theme ${kept})`);
+}
+
+async function lighthouseRuns(lighthouse, url, port) {
+  const runs = [];
+  let settings;
+  for (let i = 0; i < RUNS; i++) {
+    const result = await lighthouse(url, {
+      port, output: "json", logLevel: "error", onlyCategories: ["performance"], formFactor: "mobile", throttlingMethod: "simulate",
+    });
+    const lhr = result.lhr;
+    if (lhr.runtimeError) throw new Error(`Lighthouse on ${url}: ${lhr.runtimeError.code} ${lhr.runtimeError.message}`);
+    const c = lhr.configSettings;
+    settings = { lighthouse: lhr.lighthouseVersion, formFactor: c.formFactor, mobileScreen: c.screenEmulation.mobile, throttlingMethod: c.throttlingMethod, throttling: c.throttling };
+    runs.push({
+      lcp: Math.round(lhr.audits["largest-contentful-paint"].numericValue),
+      cls: Math.round(lhr.audits["cumulative-layout-shift"].numericValue * 10000) / 10000,
+      score: lhr.categories.performance.score,
+    });
+  }
+  return { runs, settings };
+}
+
+export async function run(distDir, outDir = "browser-report") {
+  const dist = resolve(distDir);
+  if (!existsSync(join(dist, "_headers"))) throw new Error(`${dist}/_headers not found: run finalize.mjs on the staging build first`);
+  if (!existsSync(join(dist, "media"))) throw new Error(`${dist}/media not found: run finalize.mjs on the staging build first`);
+  const { chromium } = createRequire(new URL("../../site/package.json", import.meta.url))("playwright");
+  mkdirSync(outDir, { recursive: true });
+  const rules = parseHeaders(readFileSync(join(dist, "_headers"), "utf8"));
+  const failures = [];
+  const heights = {}, mains = {}, mine = {}, lh = { limits: LIMITS, runs: RUNS, pages: {} };
+  const { server, origin } = await serve(dist, { port: PORT, headers: (p) => headersForPath(rules, p) });
+  const debugPort = await freePort();
+  let browser;
+  try {
+    // Full Chromium (new headless), with a debugging port for Lighthouse.
+    browser = await chromium.launch({ channel: "chromium", args: [`--remote-debugging-port=${debugPort}`] });
+    const visits = [...PAGES, ...LAYOUT.filter((p) => !PAGES.some((q) => q.path === p)).map((path) => ({ path, layoutOnly: true }))];
+    for (const p of visits) {
+      for (const v of p.layoutOnly ? WIDTHS.filter((w) => w.width === DESKTOP) : WIDTHS) {
+        const label = `${p.path} at ${v.width}`, fail = (m) => failures.push(m);
+        const { page, finish } = await openPage(browser, origin + p.path, v);
+        const o = await overflow(page);
+        if (o.doc > o.inner) fail(`${label}: page scrolls sideways (scrollWidth ${o.doc} > ${o.inner})`);
+        for (const t of o.tables) fail(`${label}: table ${t.i + 1} scrolls sideways (${t.sw} > ${t.cw})`);
+        if (p.state && PHONES.some((ph) => ph.width === v.width && ph.height === v.height)) {
+          const m = await mineBottom(page);
+          if (m) mine[`${p.path} at ${v.width}x${v.height}`] = { bottom: Math.round(m.bottom), limit: m.limit - ANCHOR_BAND };
+          if (!m) fail(`${label}: no .indiamap .mine on a state page`);
+          else if (m.bottom >= m.limit - ANCHOR_BAND)
+            fail(`${label}: the red state ends at ${Math.round(m.bottom)} px, not above ${m.limit - ANCHOR_BAND} (anchor ad band)`);
+        }
+        if (v.width === DESKTOP) mains[p.path] = await mainBox(page);
+        await scrollThrough(page);
+        const file = reportName(p.path, v.width);
+        heights[file] = await page.evaluate(() => document.documentElement.scrollHeight);
+        await page.screenshot({ path: join(outDir, file), fullPage: true, animations: "disabled" });
+        if (p.share && v.width === SHARE_WIDTH) await shareClick(page, fail, label);
+        if (v.width === DESKTOP) {
+          await themeClick(page, fail, label);
+          if (p.path === "/") checkDarkFill(await homeColours(page), `${label}, dark by the switch`, fail);
+        }
+        for (const problem of await finish()) fail(`${label}: ${problem}`);
+      }
+    }
+    // Home in dark mode from the system setting, no switch.
+    const dark = await openPage(browser, origin + "/", WIDTHS.find((w) => w.width === DESKTOP), "dark");
+    checkDarkFill(await homeColours(dark.page), "/ at 1280, dark by the system setting", (m) => failures.push(m));
+    for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
+    // <main> in the content column: every content page agrees on the left edge; home and /about/ match it.
+    const content = PAGES.filter((p) => !LAYOUT.includes(p.path)).map((p) => mains[p.path]);
+    const left = content[0].left;
+    if (content.some((m) => m.left !== left)) failures.push(`content pages disagree on main's left edge at 1280: ${content.map((m) => m.left).join(", ")}`);
+    for (const path of LAYOUT) {
+      const m = mains[path];
+      if (m.left !== left) failures.push(`${path} at 1280: main starts at x=${m.left}, not in the content column (x=${left})`);
+      if (m.width <= MIN_MAIN_WIDTH) failures.push(`${path} at 1280: main is ${m.width} px wide, not wider than ${MIN_MAIN_WIDTH}`);
+    }
+    const site = createRequire(new URL("../../site/package.json", import.meta.url));
+    const { default: lighthouse } = await import(pathToFileURL(site.resolve("lighthouse")).href);
+    for (const p of PAGES) {
+      const { runs, settings } = await lighthouseRuns(lighthouse, origin + p.path, debugPort);
+      lh.settings = settings;
+      const b = best(runs);
+      const pass = b.lcp < LIMITS.lcp && b.cls < LIMITS.cls;
+      lh.pages[p.path] = { runs, best: b, pass };
+      if (!pass) failures.push(`${p.path}: Lighthouse best LCP ${b.lcp} ms, best CLS ${b.cls} (limits ${LIMITS.lcp} ms, ${LIMITS.cls})`);
+    }
+  } finally {
+    if (browser) await browser.close();
+    server.close();
+  }
+  writeFileSync(join(outDir, "heights.json"), JSON.stringify({ heights, main_1280: mains, mine_bottom: mine }, null, 1) + "\n");
+  writeFileSync(join(outDir, "lighthouse.json"), JSON.stringify(lh, null, 1) + "\n");
+  return { failures, heights, lighthouse: lh };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [distDir, outDir] = process.argv.slice(2);
+  if (!distDir) {
+    console.error("usage: node infra/scripts/browser_checks.mjs <site dist> [report folder]");
+    process.exit(2);
+  }
+  try {
+    const { failures, lighthouse } = await run(distDir, outDir);
+    for (const [path, r] of Object.entries(lighthouse.pages)) console.log(`${path}: best LCP ${r.best.lcp} ms, CLS ${r.best.cls}`);
+    for (const f of failures) console.error(`FAIL ${f}`);
+    console.log(failures.length ? `browser_checks: ${failures.length} failure(s)` : "browser_checks: all checks passed");
+    process.exit(failures.length ? 1 : 0);
+  } catch (e) {
+    console.error(`browser_checks: ${e.message}`);
+    process.exit(1);
+  }
+}

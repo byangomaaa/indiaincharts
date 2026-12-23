@@ -51,3 +51,6 @@ data/geo/*
 
 # Design check screenshots (infra/scripts/design_shots.mjs); kept out of git
 design-report/
+
+# Browser check screenshots and Lighthouse figures (infra/scripts/browser_checks.mjs); kept out of git
+browser-report/

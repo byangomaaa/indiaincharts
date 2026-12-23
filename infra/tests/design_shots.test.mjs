@@ -1,47 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { resolveFile, contentType, shotName, builtName, plan, pairDiffs, pngSize, PAIRS, EXTRA, WIDTHS, THEMES, CARDS } from "../scripts/design_shots.mjs";
-
-const site = () => {
-  const root = mkdtempSync(join(tmpdir(), "shots-"));
-  mkdirSync(join(root, "economy", "gsdp", "assam"), { recursive: true });
-  writeFileSync(join(root, "index.html"), "home");
-  writeFileSync(join(root, "economy", "gsdp", "assam", "index.html"), "assam");
-  writeFileSync(join(root, "a-atlas.html"), "atlas");
-  return root;
-};
-
-test("resolveFile maps directory URLs to index.html and files to themselves", () => {
-  const root = site();
-  assert.equal(resolveFile(root, "/"), join(root, "index.html"));
-  assert.equal(resolveFile(root, "/economy/gsdp/assam/"), join(root, "economy", "gsdp", "assam", "index.html"));
-  assert.equal(resolveFile(root, "/economy/gsdp/assam"), join(root, "economy", "gsdp", "assam", "index.html"));
-  assert.equal(resolveFile(root, "/a-atlas.html?x=1#theme=dark"), join(root, "a-atlas.html"));
-});
-
-test("resolveFile returns null for missing files and for paths that leave the root", () => {
-  const root = site();
-  assert.equal(resolveFile(root, "/nothing.css"), null);
-  assert.equal(resolveFile(root, "/economy/"), null);
-  assert.equal(resolveFile(root, "/../../etc/passwd"), null);
-  assert.equal(resolveFile(root, "/%2e%2e/%2e%2e/etc/passwd"), null);
-});
-
-test("contentType covers the site's file kinds", () => {
-  assert.equal(contentType("a/index.html"), "text/html; charset=utf-8");
-  assert.equal(contentType("x.css"), "text/css; charset=utf-8");
-  assert.equal(contentType("x.js"), "text/javascript; charset=utf-8");
-  assert.equal(contentType("x.mjs"), "text/javascript; charset=utf-8");
-  assert.equal(contentType("x.svg"), "image/svg+xml");
-  assert.equal(contentType("x.png"), "image/png");
-  assert.equal(contentType("x.woff2"), "font/woff2");
-  assert.equal(contentType("x.json"), "application/json");
-  assert.equal(contentType("x.csv"), "text/csv; charset=utf-8");
-  assert.equal(contentType("x.bin"), "application/octet-stream");
-});
+import { shotName, builtName, plan, pairDiffs, pngSize, PAIRS, EXTRA, WIDTHS, THEMES, CARDS } from "../scripts/design_shots.mjs";
 
 test("shot names: side, name, width, theme", () => {
   assert.equal(shotName("built", "gsdp-maharashtra", 390, "light"), "built-gsdp-maharashtra-390-light.png");

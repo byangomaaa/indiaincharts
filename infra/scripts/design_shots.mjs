@@ -13,11 +13,11 @@
 //                                        pairs: {"{page} vs {file}": {"{width}-{theme}": {built, proto, diff_pct}}} }
 // diff_pct is (built - proto) / proto x 100, one decimal. The card names come from {facts}/media.json; the cards
 // themselves from {dist}/media/ (finalize.mjs copies them there for staging).
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync, statSync, copyFileSync } from "node:fs";
-import { join, resolve, sep, extname } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { serve } from "./static_server.mjs";
 
 export const WIDTHS = [
   { width: 390, height: 844 },
@@ -34,39 +34,7 @@ export const EXTRA = ["/economy/gsdp/assam/", "/"];
 export const CARDS = ["gsdp-maharashtra", "richest-state", "poorest-state", "inflation-calculator"];
 const DEFAULT_FACTS = fileURLToPath(new URL("../../site/.facts/", import.meta.url));
 
-const TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-  ".json": "application/json",
-  ".csv": "text/csv; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml",
-};
-export const contentType = (file) => TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
-
 const isFile = (p) => statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
-const isDir = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory() ?? false;
-
-// The file a URL path names under root: a directory serves its index.html. Null when there is none, or when the
-// decoded path would leave root.
-export function resolveFile(root, urlPath) {
-  let path;
-  try {
-    path = decodeURIComponent(urlPath.split(/[?#]/)[0]);
-  } catch {
-    return null;
-  }
-  const base = resolve(root);
-  const full = resolve(base, "." + path);
-  if (full !== base && !full.startsWith(base + sep)) return null;
-  if (isDir(full)) return isFile(join(full, "index.html")) ? join(full, "index.html") : null;
-  return isFile(full) ? full : null;
-}
 
 export const shotName = (side, name, width, theme) => `${side}-${name}-${width}-${theme}.png`;
 // "/" -> "home"; "/economy/gsdp/{state}/" -> "gsdp-{state}"; else the last path part.
@@ -113,21 +81,6 @@ export function pairDiffs(heights) {
 export function pngSize(buf) {
   if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error("not a PNG");
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
-}
-
-function serve(root) {
-  const server = createServer((req, res) => {
-    const file = resolveFile(root, req.url ?? "/");
-    if (!file) {
-      res.writeHead(404, { "content-type": "text/plain" }).end("not found");
-      return;
-    }
-    res.writeHead(200, { "content-type": contentType(file) }).end(readFileSync(file));
-  });
-  return new Promise((ok, fail) => {
-    server.once("error", fail);
-    server.listen(0, "127.0.0.1", () => ok({ server, origin: `http://127.0.0.1:${server.address().port}` }));
-  });
 }
 
 async function shoot(browser, url, shot, outPath) {
