@@ -365,6 +365,31 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 
 **Finding:** CPI 2024=100 is served by the public API at `getCPIData` (not `getCPIIndex`), so no MCP endpoint is needed in production. Nov 2026 = 110.43. The linking factor 0.5267 matches the 2025 overlap within 0.26%.
 
+## 2026-12-23 — Site owner review: 16 changes (owner decision)
+
+**Decision:** the owner approved every recommendation on the review list (`docs/review/2026-12-23.md`):
+1. **Home map:** shaded like the state maps (GSDP, rank year), with legend, brand and data and boundary credit; no red.
+2. **States outside the top bars:** a dotted break before the state's own bar, on the page and on the card.
+3. **Contraction years:** two or more real contraction years in the growth span get "{n} years of real contraction, the deepest in {year} ({−x.x}%)."; one keeps the single-year wording.
+4. **Ranking bars on a phone:** the unit once in the bar heading, bare numbers on the bars.
+5. **Ranking hero gap:** closed; the answer row is no longer stretched by the map.
+6. **Poverty ranking note:** "These are survey estimates (NFHS-5). Small differences between states may not be meaningful."
+7. **Ranking cards:** one claim line, a ratio (richest) or a percentage below the second-lowest (poorest); never a second ₹ figure.
+8. **Leader's bar label:** "1st" on the richest card, "Lowest" on the poorest card.
+9. **Calculator card:** a claim line with the page's average rate and its period.
+10. **Poorest card heading:** "per person" once.
+11. **Calculator note:** "The result above uses the latest month, {month}. The table uses yearly averages."
+12. **Next update:** a row in Source and method from `release_calendar.csv`, "(expected)" when estimated, "No fixed date." without a date.
+13. **Sitemap dates:** no change.
+14. **Phone share strip:** no change (two rows accepted).
+15. **Pages without a rail:** one column from 1000 px.
+16. **Favicon:** "IC" on an ink tile with a red dot (SVG, 32 × 32 ICO, 180 × 180 touch icon).
+
+**Reason:**
+- Each change answers a question found in the design check; the owner chose the recommended option for each.
+- The calculator card's rate is the page's own figure, computed from 2013 to the latest month, so the claim names that period ("2013–Nov 2026") rather than the chart's annual span; writing "2013–2025" beside it would misstate it.
+- MoSPI's state accounts and NITI's MPI have no expected date in the release calendar, so their pages say "No fixed date" instead of a guessed date.
+
 ## 2026-12-22 — Phase 1 site: Python facts and Astro pages, map outlines committed, dates, contact, interim home (owner decisions)
 
 **Decision:**
