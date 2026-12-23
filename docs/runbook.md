@@ -50,6 +50,34 @@ A production deploy sends the media host first, then the site. If the site deplo
 
 GitHub → Actions → rollback → Run workflow → pick the Worker and give a reason. This puts the previous version back on Cloudflare. Then fix the problem with a normal pull request, so git matches what is live.
 
+**Production: roll back `indicharts` (the pages) only, never `indicharts-media` alone.** The pages point at media files by versioned name. An older media version lacks the files the current pages use, so their cards and CSVs return 404, and it puts an older `manifest.json` live, which the next deploy reads to decide which old files to keep. A rolled-back page version still finds its media, because every deploy keeps the files of the last 90 days. The workflow refuses `indicharts-media` unless `confirm_media` is typed as `indicharts-media`; use that only when the media Worker itself is broken (for example a bad `_headers`), and run a normal production deploy straight after.
+
+## Site build
+
+Order, locally and in CI (`.github/workflows/ci.yml`):
+
+1. **Facts.** `cd pipeline && uv run indicharts-pipeline facts --out ../site/.facts`. Computes every number and sentence from `/data`, checks each page against the quality gate and writes one JSON file per page. Nothing is written if a check fails.
+2. **Build.** `cd site && INDICHARTS_ENV=staging npm run build` (or `production`). Writes `site/dist` and the media files (cards, CSVs, embed SVGs) to `site/.media`.
+3. **Finalize.** `node infra/scripts/finalize.mjs site/dist staging` (or `production`). Writes `_headers` and `robots.txt`; staging gets the media under `/media/`, production loses `/admin/`.
+4. **Checks.** `env_guard.mjs build site/dist <env>`, `budget.mjs site/dist`, `page_checks.mjs site/dist site/.media <env>`. Then the Node tests that read the build: `INDICHARTS_ENV=<env> node --test site/tests/ infra/tests/` (without the variable, 58 of them skip).
+5. **Browser checks.** `cd site && npm run check:browser` (needs `npx playwright install chromium` once). Checks for sideways scroll, the red state above the anchor ad band, the live security policy, and Lighthouse on six pages. The `pages` CI job runs this and keeps the screenshots as the `browser-report` artifact.
+
+**A facts-gate failure** prints `facts: FAIL: N problem(s)` and then one line per problem, each starting with the page id (for example `gsdp-assam: ...`). Typical causes: a number in a sentence that does not match the data, a missing source line for a dataset, a note without a full stop, or a link to a page that does not exist. Fix the data or the text code in `pipeline/src/indicharts_pipeline/pages/`, then re-run. Do not edit the JSON files.
+
+**A page_checks problem** prints `page_checks: <page>: <problem>`. Read the page path first, then the problem: `missing <section>` (a required section is absent), `banned word "x": "...context..."` (text standard), `inline style=" attribute` or `inline <script>` (all styles and scripts are files), `Dataset needs <field>` (structured data), or a link or media address that does not resolve. Fix the template or the facts text, rebuild, re-run.
+
+**Adding a correction.** Append one row to `data/corrections.csv` (header: `date,page,what_changed,reason`), for example `2026-12-30,/economy/gsdp/assam/,Corrected the 2023-24 growth figure,MoSPI revised the series`. The file is only appended to; never edit or delete an earlier row. The facts step reads it and the `/corrections/` page lists every row, so the next build shows it. Do this through a pull request.
+
+**Media retention.** Media files (cards, CSVs, embed SVGs) have versioned names. A production deploy (`infra/scripts/media_assemble.mjs`) sends the fresh build plus every file of the live manifest (`https://media.indicharts.com/manifest.json`) that was served in the last 90 days, so an old share link or embed keeps working. Each manifest entry has `first_served` and `last_served`; fresh files also carry `current: true`. A file marked current in the live manifest that the new build replaces counts as served until that deploy (last served = deploy day), so a gap of more than 90 days between deploys drops nothing that pages used until then. After that its `last_served` is never touched again, so a replaced file expires 90 days after the deploy that replaced it. A live manifest from before `current` (no entry has it) is read by the old rule: the entries with the newest `last_served` are the current ones. Each file fetched from the live site is checked against the hash in its name. If the live manifest is missing, the deploy refuses with "live manifest missing: refusing to drop old media files" rather than drop old files.
+
+**First production deploy.** The first media deploy has no live manifest, so the owner allows it once:
+
+1. GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable `MEDIA_FIRST_DEPLOY` = `1`.
+2. Merge the release PR into `main`.
+3. Delete the variable right after `deploy-production` is green. Any later deploy with the variable set exits 1 on purpose, because a live manifest then exists.
+
+**Manual media deploy.** Assemble first: `node infra/scripts/media_assemble.mjs site/.media infra/media/public infra/media/out`. Then `cd site && npx wrangler deploy -c ../infra/wrangler.media.json`. Without `infra/media/out` the deploy has nothing to send.
+
 ## Data robot
 
 - **Daily:** `data-refresh` runs at 06:30 India time from `staging`. No change → nothing. Change → snapshot Release, PR `data/refresh-…` into `staging`: **pass** merges itself; **hold** is labelled `needs-review` and assigned to the owner. While any robot refresh PR is open, no new one is opened (merge or close it to let updates flow again). **Fail** → red run, GitHub emails the owner.

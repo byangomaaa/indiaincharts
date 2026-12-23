@@ -6,11 +6,13 @@
 
 ---
 
-## Current status (updated 2026-12-22)
+## Current status (updated 2026-12-23)
 
 **Phase 1 part 1 — Foundation: done (2026-12-21).** Three Cloudflare Workers (static assets only) deploy from GitHub Actions after the checks pass: `indicharts.com` (locked with Access until launch), `staging.indicharts.com` (locked with Access), `media.indicharts.com` (public). Branch protection on `staging` and `main`; every check was made to fail once on purpose and a rollback was proven (`tasks/todo.md`). Claude merges into `staging`; the owner merges into `main`.
 
 **Phase 1 part 2 — Data pipeline: done (2026-12-22).** `pipeline/` (Python standard library + httpx + pypdf) fills `/data` with append-only CSV tables: MoSPI state GDP/per capita and CPI (both bases, linked ×0.5267), RBI Handbook for Assam and Haryana, NITI MPI. Every run ends in pass, hold or fail. The data robot (GitHub App `indicharts-data-robot`, environment `data-robot`) runs daily at 06:30 IST: a pass merges itself into staging and is promoted to main after a green staging deploy; a hold waits for the owner; reminder issues for downloads due and late releases; admin page at `staging.indicharts.com/admin/` (staging only). Fail, hold, no-duplicate and reminder proven (`tasks/todo.md`); the first real pass is expected with CPI Dec 2026 (~12 Jan 2027). Runbook: `docs/runbook.md` → Data robot. **Next:** Phase 1 part 3, the Site spec.
+
+**Phase 1 part 3 — Site: built (2026-12-23); PR into staging pending; owner review next.** `site/` (Astro) renders 35 content pages (32 state GDP, richest, poorest, inflation calculator) plus home, 6 site pages and the embed page from the facts that `pipeline/` computes and checks (`indicharts-pipeline facts`); share cards, CSVs and embed SVGs go to the media host. New checks: `page_checks` (sections, text standard, links, JSON-LD) and browser checks with Lighthouse in the `pages` job. Review list: `docs/review/2026-12-23.md`. Runbook: `docs/runbook.md` → Site build. First production deploy needs the owner's `MEDIA_FIRST_DEPLOY=1` variable (runbook).
 
 **Phase 0 — Discovery: done** (PRs #1 and #2 merged).
 
@@ -280,9 +282,9 @@ Pages are unlimited in principle; this workflow only decides **order**.
 
 **Code flow:** `feature/*` → PR into `staging` → CI checks + owner looks at staging → PR `staging` → `main` → production deploy. Branch protection: no direct pushes to `main` or `staging`; merges only via PR with green CI. Claude merges into `staging`; the owner merges into `main`.
 
-**CI checks (must pass to merge, in place since 2026-12-21):** `tests`, `build (staging)` and `build (production)` (each runs `env-guard`: staging must be noindex, production must not contain staging URLs or noindex, Worker configs must keep `workers.dev` and previews off; and `budget`: HTML+CSS < 100 KB, JS < 50 KB), and `data-only` (robot `data/*` branches may change `data/` only). After every deploy and daily, `live-check` confirms the Access locks, the www redirect, media cache headers and that `workers.dev` serves nothing of ours.
+**CI checks (must pass to merge, in place since 2026-12-21):** `tests`, `build (staging)` and `build (production)` (each runs `env-guard`: staging must be noindex, production must not contain staging URLs or noindex, Worker configs must keep `workers.dev` and previews off; and `budget`: HTML+CSS < 100 KB, JS < 50 KB), and `data-only` (robot `data/*` branches may change `data/` only). Since part 3 the build jobs also run `page_checks` (built-page sections, text standard, no inline code, links, structured data) and the Node tests that read the build (`INDICHARTS_ENV` set), and the `pages` job runs the browser checks (no sideways scroll, red state above the anchor band, live security policy) and Lighthouse; `pages` becomes a required check when the owner agrees. Facts are computed before every build and the gate stops a run on a wrong number. After every deploy and daily, `live-check` confirms the Access locks, the www redirect, media cache headers and that `workers.dev` serves nothing of ours.
 **Data checks (since 2026-12-22):** every pipeline run validates schema, units, paging totals, place names, the CPI link and RBI vs MoSPI; holds go to the owner (`docs/runbook.md` → Data robot).
-**Still to add (later parts):** summary number-match test; link checker; structured-data validation; Lighthouse/CWV on sample pages.
+**Done in part 3:** summary number-match test (facts gate); link checker; structured-data validation; Lighthouse on sample pages. **Still to add:** weekly uptime/CWV summary.
 
 **Data flow:** pipeline always writes to **staging** first → validation → promotion to production.
 - Updates to **existing live pages** (new release values) that pass every check are **auto-promoted** (keeps release-day speed).

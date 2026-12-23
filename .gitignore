@@ -19,6 +19,8 @@ __pycache__/
 node_modules/
 site/dist/
 site/.astro/
+site/.facts/
+site/.media/
 
 # Local data scratch (raw snapshots live in R2, not git)
 data/raw/
@@ -44,4 +46,14 @@ pipeline/manual/**/*.xml
 pipeline/manual/**/*.geojson
 pipeline/manual/**/*.aspx
 # Boundary data derived from Survey of India files stays off the public repo (terms: no sharing of the data)
-data/geo/
+data/geo/*
+!data/geo/india-states.json
+
+# Design check screenshots (infra/scripts/design_shots.mjs); kept out of git
+design-report/
+
+# Browser check screenshots and Lighthouse figures (infra/scripts/browser_checks.mjs); kept out of git
+browser-report/
+
+# Media folder assembled for the production media deploy (infra/scripts/media_assemble.mjs)
+infra/media/out/

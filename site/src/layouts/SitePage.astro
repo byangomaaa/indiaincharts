@@ -1,0 +1,16 @@
+---
+// A fixed-copy page (About, Contact, Methodology, Corrections, Privacy, Terms): the base frame, one H1, sections in <main>,
+// and a BreadcrumbList as its only structured data. No ad slot, no scripts but theme.js.
+import "../styles/site.css";
+import Base from "./Base.astro";
+import { breadcrumbLd } from "../lib/site.ts";
+import { brandImage } from "../lib/page.ts";
+import { SITE_NAME } from "../strings/en.ts";
+interface Props { name: string; path: string; meta: string }
+const { name, path, meta } = Astro.props;
+const trail = [{ name: "Home", path: "/" }, { name, path }];
+---
+<Base title={`${name} | ${SITE_NAME}`} meta={meta} path={path} crumbs={trail} jsonld={{ "@context": "https://schema.org", "@graph": [breadcrumbLd(trail)] }} ogImage={brandImage()} scripts={[]} pageClass="sitepage">
+  <Fragment slot="htext"><h1>{name}</h1></Fragment>
+  <slot />
+</Base>

@@ -1,0 +1,6 @@
+---
+// "Where {State} stands" / "The two measures": a definition list of label, figure and a muted line under it.
+interface Props { h2: string; items: { label: string; figure: string; sub: string }[] }
+const { h2, items } = Astro.props;
+---
+<section class="stand" aria-labelledby="h-stand" id="stand"><h2 id="h-stand">{h2}</h2><dl>{items.map((it) => <div><dt>{it.label}</dt><dd>{it.figure}</dd><dd class="sub">{it.sub}</dd></div>)}</dl></section>

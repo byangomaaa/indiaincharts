@@ -1,14 +1,26 @@
 ---
+// Interim home: the three headline answers, the India map, every state's page and the calculator, from site.json `home`.
+import "../styles/site.css";
+import Base from "../layouts/Base.astro";
+import HomeMap from "../components/HomeMap.astro";
+import AdSlot from "../components/AdSlot.astro";
+import Whole from "../components/Whole.astro";
+import { loadSite } from "../lib/facts.ts";
+import { homeLd } from "../lib/site.ts";
+import { brandImage } from "../lib/page.ts";
+import { HOME as H, SITE_NAME } from "../strings/en.ts";
+const home = loadSite().home;
+const n = home.state_count;
+const toolHref = "/tools/inflation-calculator/";
+if (!home.links.includes(toolHref)) throw new Error("home: the calculator page is missing from the home links");
 ---
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="indicharts-build" content="indicharts" />
-    <title>IndiCharts</title>
-  </head>
-  <body>
-    <main><h1>IndiCharts</h1><p>Indian government statistics, as charts. Coming soon.</p></main>
-  </body>
-</html>
+<Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta(n)} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": homeLd(SITE_NAME, H.meta(n)) }} ogImage={brandImage()} scripts={[]} pageClass="sitepage">
+  <Fragment slot="htext"><h1>{H.title}</h1><p class="answer">{H.lede(n)}</p></Fragment>
+  <Fragment slot="hero">
+    <figure class="mapfig"><HomeMap map={home.map} aria={H.mapAria} /><figcaption><p class="mcredit">{H.mapCredit}</p></figcaption></figure>
+    <section class="stand" aria-labelledby="h-ans"><h2 id="h-ans">{H.answersH}</h2><dl>{home.answers.map((a) => <div><dt><Whole text={a.label} /></dt><dd><a href={a.path}>{a.figure}</a></dd><dd class="sub">{a.name}</dd><dd class="sub">{a.caption}</dd></div>)}</dl></section>
+  </Fragment>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-states"><h2 id="h-states">{H.statesH(n)}</h2><ul class="plist">{home.states.map((s) => <li><a href={s.path}>{s.name}</a></li>)}</ul></section>
+  <section aria-labelledby="h-tool"><h2 id="h-tool">{H.toolH}</h2><p>{H.toolText}</p><p><a href={toolHref}>{H.toolLink}</a></p></section>
+</Base>

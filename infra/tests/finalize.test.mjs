@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { headersFor, robotsFor, finalize, CSP } from "../scripts/finalize.mjs";
+import { headersFor, robotsFor, finalize, CSP, mediaOutDir, MEDIA_OUT } from "../scripts/finalize.mjs";
 
 test("staging headers carry noindex and every security header", () => {
   const h = headersFor("staging");
@@ -21,9 +21,59 @@ test("production headers have no noindex", () => {
   assert.match(headersFor("production"), /Content-Security-Policy:/);
 });
 
-test("robots: staging blocks all, production allows", () => {
+test("robots: staging blocks all, production allows and names the sitemap", () => {
   assert.equal(robotsFor("staging"), "User-agent: *\nDisallow: /\n");
-  assert.equal(robotsFor("production"), "User-agent: *\nAllow: /\n");
+  assert.equal(robotsFor("production"), "User-agent: *\nAllow: /\nSitemap: https://indicharts.com/sitemap-index.xml\n");
+});
+
+// The rule blocks of a _headers text: { "/*": ["Content-Security-Policy: ...", ...], "/embed/*": [...] }.
+const blocks = (h) => {
+  const out = {};
+  let cur = null;
+  for (const line of h.split("\n")) {
+    if (!line.trim()) continue;
+    if (!/^\s/.test(line)) out[(cur = line)] = [];
+    else out[cur].push(line.trim());
+  }
+  return out;
+};
+
+test("img-src allows blob: (share images) and connect-src the media host, on every page", () => {
+  for (const env of ["staging", "production"]) {
+    const csp = blocks(headersFor(env))["/*"].find((l) => l.startsWith("Content-Security-Policy:"));
+    assert.match(csp, /img-src 'self' https:\/\/media\.indicharts\.com data: blob:;/);
+    assert.match(csp, /connect-src 'self' https:\/\/media\.indicharts\.com;/);
+    assert.match(csp, /frame-ancestors 'none'/, "/* keeps frame-ancestors 'none'");
+  }
+});
+
+test("/embed/* detaches the global CSP, then sets its own with frame-ancestors *", () => {
+  for (const env of ["staging", "production"]) {
+    const b = blocks(headersFor(env))["/embed/*"];
+    assert.ok(b, `${env}: an /embed/* block`);
+    const detach = b.indexOf("! Content-Security-Policy");
+    const own = b.findIndex((l) => l.startsWith("Content-Security-Policy:"));
+    assert.ok(detach >= 0 && own > detach, `${env}: the detach line comes before the embed CSP`);
+    assert.match(b[own], /frame-ancestors \*/);
+    assert.match(b[own], /connect-src 'self' https:\/\/media\.indicharts\.com;/);
+    assert.doesNotMatch(b[own], /frame-ancestors 'none'/);
+  }
+});
+
+test("staging finalize copies the media build into dist/media; production leaves it out", () => {
+  const media = mkdtempSync(join(tmpdir(), "media-"));
+  mkdirSync(join(media, "cards"));
+  writeFileSync(join(media, "cards", "x.1a2b3c4d.png"), "png");
+  for (const env of ["staging", "production"]) {
+    const d = mkdtempSync(join(tmpdir(), "fm-"));
+    finalize(d, env, media);
+    assert.equal(existsSync(join(d, "media", "cards", "x.1a2b3c4d.png")), env === "staging", env);
+  }
+});
+
+test("staging finalize fails when the media build is missing", () => {
+  const d = mkdtempSync(join(tmpdir(), "fm-"));
+  assert.throws(() => finalize(d, "staging", join(d, "no-such-media")), /media/);
 });
 
 test("unknown environment is refused", () => {
@@ -54,4 +104,11 @@ test("production finalize removes the admin page; staging keeps it", () => {
     finalize(d, env);
     assert.equal(existsSync(join(d, "admin")), env === "staging");
   }
+});
+
+test("MEDIA_OUT must be an absolute path; unset means site/.media", () => {
+  assert.equal(mediaOutDir({}), MEDIA_OUT);
+  assert.ok(MEDIA_OUT.endsWith(join("site", ".media") + "/") || MEDIA_OUT.endsWith(join("site", ".media")));
+  assert.equal(mediaOutDir({ MEDIA_OUT: "/tmp/m" }), "/tmp/m");
+  assert.throws(() => mediaOutDir({ MEDIA_OUT: "site/.media" }), /absolute/);
 });

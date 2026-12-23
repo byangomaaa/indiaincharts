@@ -1,0 +1,278 @@
+{
+  "note": "Computed strings from the prototype models (gsdp_model, rank_model, cpi_model) on the 2026-10-09 MoSPI snapshot; no source data.",
+  "state": {
+    "Maharashtra": {
+      "latest": "2025-26",
+      "rank_year": "2024-25",
+      "facts": {
+        "gsdp_latest_lc": "51.01",
+        "growth_real_latest": "7.9",
+        "growth_real_prev": "7.3",
+        "nominal_multiple": "4.0",
+        "real_multiple": "2.25",
+        "real_cagr": "6.0",
+        "rank": "1st",
+        "ratio_next": "1.48",
+        "runner_up": "Tamil Nadu",
+        "runner_up_lc": "31.19",
+        "pc_latest": "3,47,903",
+        "pc_rank": "9th"
+      },
+      "direct_answer_text": "Maharashtra's GDP (Gross State Domestic Product) was ₹51.01 lakh crore in 2025-26 at current prices, the largest of any state or UT in 2024-25 (MoSPI, 2011-12 base).",
+      "summary_text": [
+        "Maharashtra's economy grew 7.9% in real terms in 2025-26, after 7.3% in 2024-25. At current prices its GSDP reached ₹51.01 lakh crore.",
+        "Since 2011-12, the economy has grown 4.0 times at current prices and 2.25 times after adjusting for prices, an average real growth of 6.0% a year. The only year of real contraction was 2020-21 (−9.5%).",
+        "In 2024-25, the latest year with a figure for every reporting state and UT (30 of 36), Maharashtra ranked 1st by GSDP, 1.48 times the size of second-placed Tamil Nadu (₹31.19 lakh crore).",
+        "Maharashtra's income per person (per-capita net state domestic product) was ₹3,47,903 in 2025-26, and in 2024-25 it ranked 9th of 30."
+      ],
+      "table": [
+        [
+          "2025-26",
+          "51.01",
+          "28.83",
+          "+7.9%",
+          "3,47,903"
+        ],
+        [
+          "2024-25",
+          "46.22",
+          "26.71",
+          "+7.3%",
+          "3,17,801"
+        ],
+        [
+          "2023-24",
+          "41.18",
+          "24.89",
+          "+8.9%",
+          "2,85,290"
+        ],
+        [
+          "2022-23",
+          "36.65",
+          "22.86",
+          "+11.0%",
+          "2,54,468"
+        ],
+        [
+          "2021-22",
+          "31.44",
+          "20.59",
+          "+11.2%",
+          "2,19,620"
+        ],
+        [
+          "2020-21",
+          "26.11",
+          "18.52",
+          "−9.5%",
+          "1,82,454"
+        ],
+        [
+          "2019-20",
+          "26.57",
+          "20.47",
+          "+4.6%",
+          "1,89,843"
+        ],
+        [
+          "2018-19",
+          "25.29",
+          "19.57",
+          "+3.6%",
+          "1,82,865"
+        ],
+        [
+          "2017-18",
+          "23.53",
+          "18.89",
+          "+4.5%",
+          "1,72,663"
+        ],
+        [
+          "2016-17",
+          "21.98",
+          "18.07",
+          "+9.2%",
+          "1,63,726"
+        ],
+        [
+          "2015-16",
+          "19.66",
+          "16.54",
+          "+7.2%",
+          "1,46,815"
+        ],
+        [
+          "2014-15",
+          "17.79",
+          "15.43",
+          "+6.3%",
+          "1,32,836"
+        ],
+        [
+          "2013-14",
+          "16.50",
+          "14.52",
+          "+6.9%",
+          "1,25,261"
+        ],
+        [
+          "2012-13",
+          "14.60",
+          "13.58",
+          "+6.1%",
+          "1,12,092"
+        ],
+        [
+          "2011-12",
+          "12.80",
+          "12.80",
+          "",
+          "99,597"
+        ]
+      ]
+    }
+  },
+  "richest": {
+    "lead_g": [
+      "Maharashtra",
+      "46.22"
+    ],
+    "lead_p": [
+      "Sikkim",
+      "6,46,183"
+    ],
+    "top3_g": [
+      [
+        "Maharashtra",
+        "46.22"
+      ],
+      [
+        "Tamil Nadu",
+        "31.19"
+      ],
+      [
+        "Uttar Pradesh",
+        "30.25"
+      ]
+    ],
+    "top3_p": [
+      [
+        "Sikkim",
+        "6,46,183"
+      ],
+      [
+        "Goa",
+        "6,36,703"
+      ],
+      [
+        "Delhi",
+        "4,92,592"
+      ]
+    ],
+    "n_ranked_g": 30,
+    "n_ranked_p": 30,
+    "year_g": "2024-25",
+    "year_p": "2024-25"
+  },
+  "poorest": {
+    "low_p": [
+      "Bihar",
+      "69,211"
+    ],
+    "low3_p": [
+      [
+        "Bihar",
+        "69,211"
+      ],
+      [
+        "Uttar Pradesh",
+        "1,09,844"
+      ],
+      [
+        "Jharkhand",
+        "1,16,663"
+      ]
+    ],
+    "high_m": [
+      "Bihar",
+      "33.76"
+    ],
+    "high3_m": [
+      [
+        "Bihar",
+        "33.76"
+      ],
+      [
+        "Jharkhand",
+        "28.81"
+      ],
+      [
+        "Meghalaya",
+        "27.79"
+      ]
+    ],
+    "india_m": "14.96"
+  },
+  "calc": {
+    "cases": [
+      {
+        "amount": 100,
+        "from": "2013",
+        "to": "2025",
+        "value": 177.29,
+        "annual_rate": 4.9
+      },
+      {
+        "amount": 100,
+        "from": "2015",
+        "to": "2025",
+        "value": 158.46,
+        "annual_rate": 4.7
+      },
+      {
+        "amount": 100,
+        "from": "2020",
+        "to": "2025",
+        "value": 127.12,
+        "annual_rate": 4.9
+      },
+      {
+        "amount": 100,
+        "from": "2025",
+        "to": "2013",
+        "value": 56.4,
+        "annual_rate": 4.9
+      },
+      {
+        "amount": 100,
+        "from": "2025",
+        "to": "2015",
+        "value": 63.11,
+        "annual_rate": 4.7
+      },
+      {
+        "amount": 100,
+        "from": "2025",
+        "to": "2020",
+        "value": 78.67,
+        "annual_rate": 4.9
+      }
+    ],
+    "decade_rows": [
+      [
+        "2013",
+        177.29
+      ],
+      [
+        "2015",
+        158.46
+      ],
+      [
+        "2020",
+        127.12
+      ]
+    ]
+  }
+}

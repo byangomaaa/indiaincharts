@@ -1,0 +1,9 @@
+---
+// The share card in the Poster layout (docs/design-system.md "Build-time card"): portrait on phones, landscape from
+// 640 px. share.js draws the other image sizes from these SVGs.
+import type { StateFacts } from "../lib/facts.ts";
+import { posterSvg } from "../lib/poster.ts";
+interface Props { f: StateFacts }
+const { f } = Astro.props;
+---
+<div class="m" set:html={posterSvg(f, "port")}></div><div class="d" set:html={posterSvg(f, "land")}></div>

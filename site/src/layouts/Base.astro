@@ -1,0 +1,71 @@
+---
+// The page frame (atlas_shell.page_shell): head tags, masthead, hero with breadcrumbs, <main>, the desktop rail, footer, scripts.
+// Slots: "htext" (after the breadcrumbs: h1 and answer), "hero" (the hero's figures), default (<main>), "end" (after the footer).
+// theme.js restores the reader's theme on every page, before the page draws (Ruling P25), and drives the theme switch.
+import "../styles/tokens.css";
+import "../styles/atlas.css";
+import "../styles/components.css";
+import Masthead from "../components/Masthead.astro";
+import Footer from "../components/Footer.astro";
+import Crumbs from "../components/Crumbs.astro";
+import Toc from "../components/Toc.astro";
+import AdSlot from "../components/AdSlot.astro";
+import type { Crumb } from "../lib/facts.ts";
+import { ORIGIN, SITE_NAME, S } from "../strings/en.ts";
+import { THEME_JS } from "../lib/scripts.ts";
+
+interface Props {
+  title: string;
+  meta: string;
+  path: string;
+  crumbs: Crumb[];
+  jsonld: Record<string, unknown> | null;
+  ogImage: string;
+  ogAlt?: string;
+  scripts: string[];
+  toc?: { id: string; label: string }[];
+  pageClass?: string;
+  heroClass?: string;
+}
+const { title, meta, path, crumbs, jsonld, ogImage, ogAlt, scripts, toc, pageClass, heroClass } = Astro.props;
+const url = `${ORIGIN}${path}`;
+// "<" escaped so that no source text inside the JSON can close the script element.
+const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="indicharts-build" content="indicharts">
+<meta name="theme-color" content="#141414">
+<title>{title}</title>
+<meta name="description" content={meta}>
+<link rel="canonical" href={url}>
+<link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content={SITE_NAME}>
+<meta property="og:url" content={url}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={meta}>
+<meta property="og:image" content={ogImage}><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
+{ogAlt && <meta property="og:image:alt" content={ogAlt}>}
+<meta name="twitter:card" content="summary_large_image">
+<script is:inline src={THEME_JS}></script>
+{ld && <script type="application/ld+json" set:html={ld}></script>}
+</head>
+<body>
+<Masthead path={path} />
+<div class:list={["page", pageClass]}>
+  <div class:list={["hero", heroClass]}>
+    <div class="htext"><Crumbs crumbs={crumbs} /><slot name="htext" /></div>
+    <slot name="hero" />
+  </div>
+  <main class="main" id="content"><slot /></main>
+  {toc && <aside class="rail" aria-label={S.toc}><Toc items={toc} /><AdSlot kind="side" /></aside>}
+</div>
+<Footer />
+<slot name="end" />
+{scripts.map((src) => <script src={src} defer></script>)}
+</body>
+</html>

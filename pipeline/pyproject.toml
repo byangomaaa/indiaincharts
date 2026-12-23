@@ -26,3 +26,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 110
+
+[tool.ruff.lint.per-file-ignores]
+# maplabels.py is a verbatim copy of the approved prototype module; keep it unchanged.
+"src/indicharts_pipeline/pages/maplabels.py" = ["PLR1730", "SIM103", "UP031", "I001"]

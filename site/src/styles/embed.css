@@ -1,0 +1,4 @@
+/* The embed page: a bare frame for one chart, no masthead or footer. */
+html,body{margin:0;background:var(--surface);color:var(--ink);font:400 1rem/1.4 var(--fb)}
+#chart{padding:8px}#chart svg{display:block;width:100%;height:auto}
+.emsg{padding:16px}

@@ -1,0 +1,8 @@
+---
+// Related questions (details: question, answer, "More" where the facts give a link), then the sibling links.
+import type { Related, Sibling } from "../lib/facts.ts";
+import { S } from "../strings/en.ts";
+interface Props { related: Related[]; siblings: Sibling[] }
+const { related, siblings } = Astro.props;
+---
+<section aria-labelledby="h-rel" id="related"><h2 id="h-rel">{S.relatedH}</h2><div>{related.map((r) => <details><summary>{r.q}</summary><p>{r.a}{r.href && <> <a href={r.href}>{S.more}</a></>}</p></details>)}</div><div class="siblings">{siblings.map((s) => <a href={s.path}>{s.label}</a>)}</div></section>

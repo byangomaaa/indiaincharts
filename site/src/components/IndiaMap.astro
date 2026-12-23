@@ -1,0 +1,25 @@
+---
+// The India map from the facts (common.india_map and measure_map): every unit and disputed area, never cropped.
+// Colours come from classes only (Ruling R5): each unit carries its shade class per layer (g3, pnd ...). On a state
+// page the page's own unit (`mine`) is drawn last, filled red on a halo with an ink ring. On a ranking page (`switch`)
+// the leader of each layer gets lead-{key} (ld-{key} on its marker) and the checked measure picks the colours in CSS.
+// Each unit's <title> is the facts `title`, the text the tap tooltip shows.
+import type { MapFacts, MapLayer } from "../lib/facts.ts";
+import { SITE_NAME } from "../strings/en.ts";
+import { tidyPath } from "../lib/text.ts";
+interface Props { map: MapFacts; aria: string; switch?: boolean }
+const { map, aria, switch: sw = false } = Astro.props;
+// Label font sizes in map units (maplabels.LEVELS): level 1 shows on every screen, x2 and x3 only on wider maps.
+const LEVELS: [string, number][] = [["", 21], ["x2", 19], ["x3", 13.7]];
+const lead = (geo: string, p: string) => map.layers.filter((l) => l.lead === geo).map((l) => ` ${p}-${l.key}`).join("");
+const cls = (u: MapFacts["units"][number]) => Object.values(u.classes).join(" ") + (sw ? lead(u.geo, "lead") : "");
+const others = map.units.filter((u) => sw || !u.mine);
+const mine = sw ? undefined : map.units.find((u) => u.mine);
+// The hl label sits on the red fill: the page's own unit on a state page, each measure's leader on a ranking page.
+const hl = (l: MapLayer) => (sw ? l.lead : mine?.geo);
+const groups = (l: MapLayer) => LEVELS.map(([c, fs]) => ({
+  c, items: Object.entries(l.labels).filter(([, t]) => t.size === fs)
+    .map(([geo, t]) => ({ ...t, cls: geo === hl(l) ? "hl" : `b${l.bins[geo]}` })),
+})).filter((g) => g.items.length);
+---
+<svg viewBox={`0 0 ${map.w} ${map.h}`} class:list={["indiamap", { mm: sw }]} data-lf={LEVELS.map(([, fs]) => fs).join(",")} role="img" aria-label={aria}><defs><pattern id="nd-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5"/><line x1="0" y1="0" x2="0" y2="5"/></pattern></defs>{others.map((u) => <g class={`st ${cls(u)}`}><title>{u.title}</title><path d={tidyPath(u.d)}/></g>)}{map.disputed.map((a) => <g class="st dispute"><title>{a.title}</title><path class="nd" d={tidyPath(a.d)}/></g>)}{mine && <g class="st mine"><title>{mine.title}</title><defs><path id="mine-shape" d={tidyPath(mine.d)} fill-rule="evenodd"/></defs><use href="#mine-shape" class="halo"/><use href="#mine-shape" class="shape"/><use href="#mine-shape" class="ring"/></g>}{map.units.filter((u) => u.marker).map((u) => <g class={`mk ${Object.values(u.classes).join(" ")}${u.mine && !sw ? " mine" : ""}${sw ? lead(u.geo, "ld") : ""}`}><title>{u.title}</title><circle cx={u.marker![0]} cy={u.marker![1]} r="12" class="hit"/><circle cx={u.marker![0]} cy={u.marker![1]} r="3.5"/></g>)}{map.layers.map((l) => groups(l).map((g) => <g class={g.c ? `lb ${g.c}` : "lb"} data-m={sw ? l.key : undefined}>{g.items.map((t) => <text class={t.cls} x={t.x} y={t.y}>{t.text}</text>)}</g>))}<text class="wm" x="0" y={+(map.h - 6).toFixed(1)}>{SITE_NAME}</text></svg>

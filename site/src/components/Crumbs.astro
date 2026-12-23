@@ -1,0 +1,8 @@
+---
+// Visible breadcrumbs (the BreadcrumbList is in the page's JSON-LD). The last crumb is the current page.
+import type { Crumb } from "../lib/facts.ts";
+import { S } from "../strings/en.ts";
+interface Props { crumbs: Crumb[] }
+const { crumbs } = Astro.props;
+---
+{crumbs.length > 0 && <nav class="crumbs" aria-label={S.crumbs}>{crumbs.map((c, i) => <>{i > 0 && <span aria-hidden="true">/</span>}<a href={c.path} aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.name}</a></>)}</nav>}

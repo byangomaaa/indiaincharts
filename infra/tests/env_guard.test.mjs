@@ -1,14 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finalize } from "../scripts/finalize.mjs";
 import { checkBuild, checkConfigs } from "../scripts/env_guard.mjs";
 
+const EMBED = '<html><head><meta name="robots" content="noindex"></head></html>';
+
 function site(env, files = {}) {
   const d = mkdtempSync(join(tmpdir(), "eg-"));
   writeFileSync(join(d, "index.html"), '<html><head><meta name="indicharts-build" content="indicharts"></head></html>');
+  mkdirSync(join(d, "embed"));
+  writeFileSync(join(d, "embed", "index.html"), EMBED);
   for (const [p, body] of Object.entries(files)) {
     mkdirSync(join(d, p, ".."), { recursive: true });
     writeFileSync(join(d, p), body);
@@ -44,6 +48,20 @@ test("missing _headers or robots.txt fails", () => {
 test("production build with noindex anywhere fails", () => {
   const d = site("production", { "a/index.html": '<meta name="robots" content="noindex">' });
   assert.ok(checkBuild(d, "production").some((p) => /noindex/.test(p) && /a\/index.html/.test(p)));
+});
+
+test("production requires noindex on the embed page", () => {
+  const d = site("production", { "embed/index.html": "<html><head></head></html>" });
+  assert.ok(checkBuild(d, "production").some((p) => /embed\/index\.html/.test(p) && /noindex/.test(p)));
+  const gone = site("production");
+  rmSync(join(gone, "embed"), { recursive: true });
+  assert.ok(checkBuild(gone, "production").some((p) => /embed\/index\.html/.test(p)));
+});
+
+test("production allows noindex on the embed page only", () => {
+  const meta = '<meta name="robots" content="noindex">';
+  assert.deepEqual(checkBuild(site("production", { "embed/index.html": meta }), "production"), []);
+  assert.ok(checkBuild(site("production", { "embed/other/index.html": meta }), "production").some((p) => /noindex/.test(p)));
 });
 
 test("production build with staging URL inside a .js file fails", () => {
@@ -117,4 +135,17 @@ test("production build with an admin page fails", () => {
   mkdirSync(join(d, "admin"));
   writeFileSync(join(d, "admin", "index.html"), "<p>x</p>");
   assert.ok(checkBuild(d, "production").some((p) => /admin/.test(p)));
+});
+
+test("production build with an ad box fails; staging may have one", () => {
+  const ad = '<div class="ad in" aria-hidden="true"></div>';
+  assert.ok(checkBuild(site("production", { "a/index.html": ad }), "production").some((p) => /class="ad /.test(p) && /a\/index\.html/.test(p)));
+  assert.deepEqual(checkBuild(site("staging", { "a/index.html": ad }), "staging"), []);
+});
+
+test("production build with a /media/ path fails; staging may use it", () => {
+  for (const html of ['<img src="/media/cards/x.png">', '<a href="/media/csv/x.csv">x</a>']) {
+    assert.ok(checkBuild(site("production", { "a/index.html": html }), "production").some((p) => /\/media\//.test(p)), html);
+    assert.deepEqual(checkBuild(site("staging", { "a/index.html": html }), "staging"), [], html);
+  }
 });

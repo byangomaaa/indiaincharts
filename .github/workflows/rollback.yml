@@ -3,10 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       worker:
-        description: "Worker to roll back to its previous version"
+        description: "Worker to roll back to its previous version. Roll back indicharts (pages), never indicharts-media alone: an older media version makes the current pages' cards and CSVs 404 and puts an older manifest live"
         required: true
         type: choice
         options: [indicharts-staging, indicharts, indicharts-media]
+      confirm_media:
+        description: "Only for indicharts-media: type indicharts-media to confirm (see docs/runbook.md, Rollback)"
+        required: false
+        default: ""
       reason:
         description: "Why (kept in the Cloudflare deployment message)"
         required: true
@@ -17,6 +21,11 @@ jobs:
     runs-on: ubuntu-24.04
     environment: production
     steps:
+      - name: Media rollback needs a typed confirmation
+        if: inputs.worker == 'indicharts-media' && inputs.confirm_media != 'indicharts-media'
+        run: |
+          echo "::error::Rolling back indicharts-media makes the current pages' cards and CSVs 404 and puts an older manifest live. Roll back indicharts instead, or type indicharts-media in confirm_media (docs/runbook.md, Rollback)."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }

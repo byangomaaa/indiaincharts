@@ -1,0 +1,10 @@
+---
+// Ranking as an HTML list (common.html_bars / rank_bars): readable as text, drawn on canvas by share.js.
+// The bar is an SVG whose width attribute is its share of the track (Ruling P23: no style attribute); the longest
+// bar is 82% of the row, as the prototype's calc(var(--w) * .82).
+interface Bar { name: string; frac: number; value_str: string; title: string; on: boolean }
+interface Props { bars: Bar[]; aria: string; m?: string }
+const { bars, aria, m } = Astro.props;
+const w = (f: number) => `${(f * 82).toFixed(1)}%`;
+---
+<ol class="hbars" data-m={m} aria-label={aria}>{bars.map((b) => <li class={b.on ? "mine" : undefined} title={b.title}><span class="hn">{b.name}</span><span class="hb"><svg width={w(b.frac)} height="16" aria-hidden="true"><rect width="100%" height="100%" rx="3"/></svg><b>{b.value_str}</b></span></li>)}</ol>

@@ -1,0 +1,13 @@
+---
+// The home India map: every unit and disputed area drawn, never cropped. Units with a page are links; those without
+// (no GDP page) are drawn the same and not linked. One shade class (g2), so no colour is set in the markup; the brand
+// sits inside the map, bottom left, as on the state maps.
+import type { SiteFacts } from "../lib/facts.ts";
+import { tidyPath } from "../lib/text.ts";
+import { SITE_NAME } from "../strings/en.ts";
+interface Props { map: SiteFacts["home"]["map"]; aria: string }
+const { map, aria } = Astro.props;
+---
+<svg viewBox={`0 0 ${map.w} ${map.h}`} class="indiamap home" role="img" aria-label={aria}><defs><pattern id="nd-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><rect width="5" height="5"/><line x1="0" y1="0" x2="0" y2="5"/></pattern></defs>{map.units.map((u) => u.path
+  ? <a href={u.path}><g class="st g2"><title>{u.name}</title><path d={tidyPath(u.d)}/></g></a>
+  : <g class="st g2"><title>{u.name}</title><path d={tidyPath(u.d)}/></g>)}{map.disputed.map((a) => <g class="st dispute"><title>{a.title}</title><path class="nd" d={tidyPath(a.d)}/></g>)}{map.units.filter((u) => u.marker).map((u) => { const mk = <g class="mk g2"><title>{u.name}</title><circle cx={u.marker![0]} cy={u.marker![1]} r="12" class="hit"/><circle cx={u.marker![0]} cy={u.marker![1]} r="3.5"/></g>; return u.path ? <a href={u.path}>{mk}</a> : mk; })}<text class="wm" x="0" y={+(map.h - 6).toFixed(1)}>{SITE_NAME}</text></svg>

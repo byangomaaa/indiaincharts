@@ -1,0 +1,11 @@
+---
+// Site masthead (atlas_shell.page_shell), with the theme switch on every page (theme.js drives it).
+import { NAV, SITE_NAME, S } from "../strings/en.ts";
+interface Props { path: string }
+const { path } = Astro.props;
+---
+<header class="site"><div class="bar">
+  <a class="brand" href="/">{SITE_NAME}</a>
+  <nav class="top" aria-label={S.navLabel}>{NAV.map((n) => <a href={n.href} aria-current={path === n.href ? "page" : path.startsWith(n.section) ? "true" : undefined}>{n.label}</a>)}</nav>
+  <button type="button" id="theme-toggle" aria-label={S.theme}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
+</div></header>

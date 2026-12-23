@@ -1,0 +1,8 @@
+---
+// The direct answer under the H1: the facts sentence, its **figure** in bold (never wrapped, by CSS).
+import type { Answer } from "../lib/facts.ts";
+import { strong } from "../lib/text.ts";
+interface Props { h1: string; answer: Answer }
+const { h1, answer } = Astro.props;
+---
+<h1>{h1}</h1><p class="answer" set:html={strong(answer.text)}></p>

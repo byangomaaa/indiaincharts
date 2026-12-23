@@ -1,0 +1,7 @@
+---
+// "On this page" list for the desktop rail. Labels are section headings from strings/en.ts.
+import { S } from "../strings/en.ts";
+interface Props { items: { id: string; label: string }[] }
+const { items } = Astro.props;
+---
+<nav aria-label={S.toc}><h2>{S.toc}</h2><ol>{items.map((t) => <li><a href={`#${t.id}`}>{t.label}</a></li>)}</ol></nav>

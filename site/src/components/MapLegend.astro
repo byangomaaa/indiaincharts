@@ -1,0 +1,8 @@
+---
+// Map legend (common.map_legend / measure_legend): five swatches with the range each covers, then hatched "no figure".
+// The heading and ranges are the facts texts; `m` marks a ranking page's per-measure legend.
+import type { Legend } from "../lib/facts.ts";
+interface Props { legend: Legend; m?: string }
+const { legend, m } = Astro.props;
+---
+<div class="mlegend" data-m={m}><p>{legend.h}</p><ul>{legend.items.map((t, k) => <li><i class={`sw${k}`}></i>{t}</li>)}<li><i class="hatch"></i>{legend.nd}</li></ul></div>

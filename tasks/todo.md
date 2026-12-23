@@ -1,5 +1,45 @@
 # Todo
 
+## Phase 1 part 3 Site — proof (built 2026-12-23; PR into staging pending)
+
+Plan: `docs/superpowers/plans/2026-12-22-phase1-site.md`; spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`. Full local run 2026-12-23 (staging build): pipeline 200 tests, ruff clean; Node 176 pass plain, 226 pass with `INDICHARTS_ENV=staging` (2 skipped); `page_checks` 44 pages (43 plus `/admin/`), 0 problems; budget max 96,161 bytes HTML+CSS, 37,721 bytes scripts; browser checks all passed.
+
+Each new check made to fail once on a throwaway branch `proof/site-<check>` (PR into `staging`, closed, branch deleted):
+
+| Check | How it was made to fail | Run id |
+|---|---|---|
+| Facts gate | Edited a summary number in `gsdp.py`; `tests` fails | run 51351785771 (PR #21): failed in tests: "summary[0]: number 99.9 is not in values" (facts also failed in build and pages) |
+| Page checks | Added `style="color:red"` to `Footer.astro`; `build (staging)` fails | run 51351802313 (PR #22): failed in build (staging) and build (production): "inline style=\" attribute" on 42 pages (pages also failed: CSP blocked the inline style) |
+| Links | Linked to `/economy/gsdp/nowhere/`; `build` fails | run 51351849133 (PR #23): failed in build (staging) and build (production): "href=\"/economy/gsdp/nowhere/\": no such file" |
+| JSON-LD | Dropped `creator`; `build` fails | run 51351880033 (PR #24): failed in build (staging) and build (production): "Dataset needs creator" |
+| Browser | Set a table `min-width:900px`; `pages` fails on sideways scroll | run 51354334825 (PR #25): failed in pages: "table 1 scrolls sideways (900 > 328)" (a plain min-width:900px on the table passed, run 51352998240: the table grew with it and its wrapper scrolled, a gap in the check). Gap closed: the check now also tests the wrapper. Plain `table{min-width:900px}` rerun: run 51357878046 (PR #29): failed in pages: "table 1 scrolls sideways (900 > 328)" |
+| Lighthouse | Added a 400 KB blocking image above the fold; `pages` fails on LCP | run 51353062462 (PR #26): failed in pages: "Lighthouse best LCP 4121 ms (limit 1800 ms)" with a 414 KB noise PNG under the answer (also tripped the anchor-ad-band check) |
+| Env-guard | Rendered `AdSlot` in production; `build (production)` fails | run 51354345907 (PR #27): failed in build (production): "production contains an ad box" |
+| Media keep | Ran `media_assemble` with `liveManifest: null` in a test job; fails with "live manifest missing: refusing to drop old media files" | run 51354380532 (PR #28): failed in tests (temporary step): "live manifest missing: refusing to drop old media files" |
+
+Lighthouse (best of the runs, mobile profile) and full-page heights (px) from `npm run check:browser`:
+
+| Page | Best LCP (ms) | CLS | Height 360 | Height 390 | Height 1280 |
+|---|---|---|---|---|---|
+| /economy/gsdp/maharashtra/ | 1686 | 0 | 7779 | 7599 | 6179 |
+| /economy/gsdp/assam/ | 1501 | 0 | 7561 | 7428 | 6121 |
+| /economy/richest-state/ | 1501 | 0 | 7043 | 6948 | 5465 |
+| /economy/poorest-state/ | 1681 | 0 | 7507 | 7221 | 5620 |
+| /tools/inflation-calculator/ | 1201 | 0 | 3065 | 3040 | 2469 |
+| / | 1201 | 0 | 3515 | 3436 | 1975 |
+| /about/ | not measured | not measured | not measured | not measured | 891 |
+
+- [ ] Open the PR into staging; run the 8 proofs; ask the owner about `pages` as a required check (branch protection).
+- [ ] Owner review of `docs/review/2026-12-23.md`; fixes through the same PR.
+- [ ] Release PR to `main` (owner): set `MEDIA_FIRST_DEPLOY=1` first, delete it after a green `deploy-production`.
+
+**Launch:**
+- [ ] When Cloudflare Web Analytics is switched on: allow its beacon in the CSP (`script-src` adds `https://static.cloudflareinsights.com`, `connect-src` adds `https://cloudflareinsights.com`; `infra/scripts/finalize.mjs` and the env-guard/page-check tests), and change the Privacy page from "Visits are not counted yet" to the present state.
+
+**Before the next NITI or RBI manual load** (fix both first, or a new report is credited while the old values still show):
+- [ ] The MPI survey years "2019-21" and the Uttar Pradesh id "9" are hard-coded (`pipeline/src/indicharts_pipeline/pages/ranking.py`; also `load.py` reads only period "2019-21" and `text.py` prints "NFHS-5, 2019-21"). Take them from the data.
+- [ ] The RBI and NITI edition and publication date in source lines and notes come from the dataset's newest release (`load.py` `reference`/`published`, `text.py` `edition`), not from the release the shown values come from. Take them from each value's own release.
+
 ## Phase 1 part 2 Data pipeline — review (done 2026-12-22; real pass waits for CPI Dec 2026)
 
 Plan: `docs/superpowers/plans/2026-12-21-phase1-data-pipeline.md`. Code in PR #15 (staging), released to main in PR #13 (owner). Independent whole-branch review: 1 critical + 6 important found, all fixed with failing-first tests (auto-merge setting was already on). Tests: pipeline 50, infra 55, site 4.
