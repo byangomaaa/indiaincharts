@@ -27,6 +27,12 @@ jobs:
         run: node --test site/tests/
       - name: Calculator tests (prototype)
         run: node --test site/prototype/tests/calc.test.mjs
+      - name: Proof of the media keep refusal (temporary)
+        run: |
+          node --input-type=module -e '
+          import { assemble } from "./infra/scripts/media_assemble.mjs";
+          await assemble({ fresh: "site/.media", staticDir: "infra/media/public", out: "/tmp/proof-out", liveManifest: null, fetchFile: async () => { throw new Error("unused"); }, today: "2026-12-23" });
+          '
   build:
     runs-on: ubuntu-24.04
     strategy:
