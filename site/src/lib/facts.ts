@@ -21,7 +21,8 @@ export interface Card {
 
 export interface MapLabel { text: string; x: number; y: number; size: number }
 export interface MapLayer { key: string; lead: string; bins: Record<string, number>; labels: Record<string, MapLabel>; legend: { lo: string; hi: string }[] }
-export interface MapUnit { geo: string; name: string; d: string; title: string; classes: Record<string, string>; mine: boolean; marker: [number, number] | null }
+// path: the unit's GDP page; null for the page's own state and the units without a page (not links).
+export interface MapUnit { geo: string; name: string; d: string; title: string; classes: Record<string, string>; mine: boolean; marker: [number, number] | null; path: string | null }
 export interface Disputed { d: string; title: string }
 export interface MapFacts { w: number; h: number; units: MapUnit[]; disputed: Disputed[]; layers: MapLayer[] }
 
@@ -35,15 +36,17 @@ export interface Sibling { name: string; path: string; label: string }
 export interface Legend { h: string; items: string[]; nd: string }
 export interface Share { title: string; sub: string; link: string; source: string; credit?: string }
 export interface MeasureShare { title: Record<string, string>; sub: Record<string, string>; source: Record<string, string>; link: string; credit?: string }
-interface TextsCommon { toc: TocItem[]; table_h2: string; table_caption: string; table_cols: string[]; siblings: Sibling[]; credit: string; updated_long: string }
+// all_states: the block near the foot of every content page; the page's own state has no path (plain text).
+export interface AllStates { h2: string; items: { name: string; path: string | null }[] }
+interface TextsCommon { toc: TocItem[]; table_h2: string; table_caption: string; table_cols: string[]; siblings: Sibling[]; credit: string; updated_long: string; all_states: AllStates }
 export interface StateTexts extends TextsCommon {
-  stand_h2: string; map_aria: string; legend: Legend;
+  stand_h2: string; map_aria: string; map_hint: string; legend: Legend;
   trend_h2: string; trend_lede: string; trend_title: string; trend_desc: string; trend_unit: string; trend_ends: [string, string];
   rank_h2: string; rank_lede: string; rank_all: { text: string; href: string }; bars_aria: string;
   share: { map: Share; card: Share; trend: Share; rank: Share; table: Share };
 }
 export interface RankingTexts extends TextsCommon {
-  stand_h2: string; map_aria: string; legend: Record<string, Legend>;
+  stand_h2: string; map_aria: string; map_hint: string; legend: Record<string, Legend>;
   bars_h2: Record<string, string>; lede: Record<string, string>; bars_aria: Record<string, string>;
   share: { map: MeasureShare; rank: MeasureShare; table: Share };
 }
@@ -61,7 +64,7 @@ interface Common {
 
 export interface StandItem { label: string; figure: string; sub: string }
 export interface TrendPoint { year: string; nominal_lc: number; real_lc: number }
-export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean; break: boolean }
+export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean; break: boolean; path: string | null }
 export interface StateRow { year: string; cur: string; con: string; growth: string; pc: string }
 export interface StateFacts extends Common {
   kind: "state"; geo: string; name: string; slug: string; first: string; latest: string; prev: string;
@@ -75,11 +78,11 @@ export interface Measure {
   key: string; label: string; option: string; unit: string; year: string; fmt: string; lead: "max" | "min";
   ranked: [string, number][]; values: Record<string, number>;
 }
-export interface MeasureBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_lead: boolean }
+export interface MeasureBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_lead: boolean; path: string | null }
 export interface RankingFacts extends Common {
   kind: "ranking"; answer: Answer; measures: Measure[]; summary: string[]; map: MapFacts; related: Related[];
   two_measures: { key: string; label: string; name: string; figure: string; sub: string }[];
-  bars: Record<string, MeasureBar[]>; table: Record<string, string>[];
+  bars: Record<string, MeasureBar[]>; table: Record<string, string | null>[];  // a row: geo, name, path (null: no page), value_{k}, rank_{k}
   links: { geo: string; name: string; href: string; text: string }[]; texts: RankingTexts;
 }
 
@@ -101,7 +104,7 @@ export interface SiteFacts {
     state_count: number;
     states: { name: string; path: string }[];
     map: { w: number; h: number; units: { geo: string; name: string; d: string; path: string; marker: [number, number] | null; shade: string }[]; disputed: Disputed[] };
-    legend: Legend; map_caption: string;
+    legend: Legend; map_caption: string; map_hint: string;
     links: string[];
   };
   corrections: Record<string, string>[];
@@ -116,7 +119,7 @@ const BY_KIND: Record<Kind, string[]> = {
   calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];
-const HOME = ["answers", "states", "state_count", "map", "legend", "map_caption", "links"];
+const HOME = ["answers", "states", "state_count", "map", "legend", "map_caption", "map_hint", "links"];
 
 // The site package root, found from this file (also when bundled into a build chunk), never from the working directory.
 function siteRoot(): string {

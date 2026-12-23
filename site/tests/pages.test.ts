@@ -104,7 +104,7 @@ test("the map is never cropped: all units and disputed areas are drawn, one SVG 
     const h = page(f.path);
     const n = f.map.units.length + f.map.disputed.length;
     assert.equal((h.match(/<svg[^>]*class="indiamap/g) ?? []).length, 1, id);
-    assert.equal((h.match(/<g class="st[ "]/g) ?? []).length, n, id);
+    assert.equal((h.match(/<(g|a href="[^"]+") class="st[ "]/g) ?? []).length, n, id);   // a unit with a page is a link (Task 19)
     for (const u of f.map.units) assert.ok(h.includes(`<title>${esc(u.title)}</title>`), u.title);
   }
 });

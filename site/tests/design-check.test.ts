@@ -64,5 +64,5 @@ test("P4: the home map carries the brand inside it, and its legend and data and 
   const home = page("/");
   const svg = home.match(/<svg[^>]*class="indiamap home"[\s\S]*?<\/svg>/)![0];
   assert.match(svg, /<text class="wm" x="0" y="[\d.]+">IndiCharts<\/text><\/svg>$/);
-  assert.match(home, /<\/svg><figcaption><div class="mlegend">[\s\S]*?<\/div><p class="mcredit">Data: \d{4}-\d{2}\. Source: [^<]+\. Boundaries: Survey of India\.<\/p><\/figcaption><\/figure>/);
+  assert.match(home, /<\/svg><figcaption><div class="mlegend">[\s\S]*?<\/div><p class="mcredit">Data: \d{4}-\d{2}\. Source: [^<]+\. Boundaries: Survey of India\.<\/p><p class="mcredit">Select a state to open its page\.<\/p><\/figcaption><\/figure>/);
 });

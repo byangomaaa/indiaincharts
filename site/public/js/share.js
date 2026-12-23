@@ -94,7 +94,7 @@
       var put = function (s, d) { var cs = getComputedStyle(s), v = ""; PROPS.forEach(function (p) { var x = cs.getPropertyValue(p); if (x) v += p + ":" + x + ";"; }); d.style.cssText = v; };
       put(svg, c);
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
-      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,title,desc").forEach(function (n) { n.remove(); });
+      c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,.hov,title,desc").forEach(function (n) { n.remove(); });
       var rk = svg.closest(".rk"), on = rk && rk.querySelector("input[name=m]:checked"), lv = (svg.getAttribute("data-lf") || "").split(",").map(Number);
       if (lv.length === 3) {  // figures: the selected measure only, about 11 px in the picture (never below the smallest size, where every label fits)
         var f = Math.max(lv[2], Math.min(lv[0], 11 * svg.viewBox.baseVal.width / w));
@@ -277,7 +277,7 @@
     var first = m.querySelector("button,a"); if (first && !phone) first.focus();
   };
   // ---- tap-to-show values: map states and the trend chart ----
-  var mapTip = document.querySelector(".maptip");
+  var mapTip = document.querySelector(".maptip"), tipFor = null;  // tipFor: the state whose figure the tip shows
   var hideTips = function () { if (mapTip) mapTip.hidden = true; document.querySelectorAll(".chartbox .tip").forEach(function (t) { t.hidden = true; }); };
   addEventListener("scroll", function () { if (mapTip && !mapTip.hidden) mapTip.hidden = true; }, { passive: true });
   document.addEventListener("pointerdown", function (ev) {  // start drawing on touch, so the share sheet opens without a wait
@@ -286,8 +286,12 @@
   });
   document.addEventListener("click", function (ev) {
     var t = ev.target, si = t.closest && t.closest(".si"), tl = t.closest && t.closest(".tl"), it = t.closest && t.closest(".sharemenu [data-act]");
-    var st = t.closest && t.closest(".indiamap .st, .indiamap .mk");
+    var st = t.closest && t.closest(".indiamap .st, .indiamap .mk"), shown = st && mapTip && !mapTip.hidden && tipFor === st;
     if (!t.closest || !t.closest(".chartbox")) hideTips();
+    // a state that links to its page: a click opens it; on a phone the first tap shows its figure and a second tap on
+    // the same state opens the page
+    if (st && st.closest("a[href]")) { if (!phone || shown) return; ev.preventDefault(); }
+    tipFor = st;
     if (st && mapTip) {  // phones have no hover: a tap shows the state's figure
       var tt = st.querySelector("title"), box = mapTip.parentNode.getBoundingClientRect();
       mapTip.textContent = tt ? tt.textContent : ""; mapTip.hidden = false;
@@ -321,6 +325,30 @@
     if (!t.closest || !t.closest(".sharemenu")) closeMenu();
   });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { closeMenu(true); hideTips(); } });
+  // ---- map states that are links: the hover and focus outline on top ----
+  // SVG paints in document order, so a state's own outline lies partly under its neighbours. A copy of the hovered or
+  // focused state's shape (.hov: a --link line on a page-colour halo) is drawn after the states, under the labels;
+  // the links themselves never move, so the keyboard order stays.
+  var hov = null, cur = null;
+  var ring = function (a) {
+    if (a === cur) return;
+    if (hov) { hov.remove(); hov = null; }
+    cur = a;
+    var src = a && a.querySelector("path");
+    if (!src) return;
+    var NS = "http://www.w3.org/2000/svg";
+    hov = document.createElementNS(NS, "g"); hov.setAttribute("class", "hov"); hov.style.pointerEvents = "none";
+    [["var(--surface)", 4.5], ["var(--link)", 2]].forEach(function (k) {
+      var p = document.createElementNS(NS, "path"); p.setAttribute("d", src.getAttribute("d"));
+      p.style.cssText = "fill:none;stroke-linejoin:round;stroke:" + k[0] + ";stroke-width:" + k[1] + "px"; hov.appendChild(p);
+    });
+    a.ownerSVGElement.insertBefore(hov, a.ownerSVGElement.querySelector(".lb,.wm"));
+  };
+  var mapLink = function (el) { return (el && el.closest && el.closest(".indiamap a.st[href]")) || null; };
+  var focused = function () { var f = mapLink(document.activeElement); return f && f.matches(":focus-visible") ? f : null; };
+  document.addEventListener("mouseover", function (ev) { ring(mapLink(ev.target) || focused()); });
+  document.addEventListener("focusin", function (ev) { var a = mapLink(ev.target); if (a && a.matches(":focus-visible")) ring(a); });
+  document.addEventListener("focusout", function (ev) { if (mapLink(ev.target) === cur) ring(null); });
   // ---- contents list: mark the section in view ----
   var toc = document.querySelectorAll('.rail ol a[href^="#"]');
   if (toc.length && "IntersectionObserver" in window) {
