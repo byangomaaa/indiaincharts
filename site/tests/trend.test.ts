@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { niceMax, niceStep, valueSvg, trendSvg, VALUE_BOXES, TREND_BOXES } from "../src/lib/trend.ts";
+import { niceMax, niceStep, valueSvg, trendSvg, VALUE_BOXES, TREND_BOXES, LIGHT_PAINT } from "../src/lib/trend.ts";
 
 test("nice axis as in the prototype (common.nice_max, nice_step)", () => {
   assert.equal(niceMax(51.006), 60);
@@ -34,4 +34,24 @@ test("trend chart escapes facts text and marks one contraction year", () => {
   assert.equal((s.match(/class="dipm"/g) ?? []).length, 1);
   assert.equal((s.match(/class="hit"/g) ?? []).length, 3);
   assert.ok(s.includes(">2019–20</text>"));
+});
+
+test("painted trend (embed SVG): presentation attributes instead of classes, no tooltip parts", () => {
+  const pts = [{ year: "2019-20", cur: 10, con: 10 }, { year: "2020-21", cur: 9, con: 8 }, { year: "2021-22", cur: 12, con: 9 }];
+  const t = { title: "T", desc: "D", unit: "₹ lakh crore", brand: "IndiCharts", points: pts, hits: pts.map(() => ({ cur: "1", con: "1", growth: "—" })),
+    ends: [{ value: "₹12", name: "current prices" }, { value: "₹9", name: "2011-12 prices" }], dip: { text: "−20.0% in 2020-21", year: "2020-21" } };
+  const plain = trendSvg(TREND_BOXES[1], t);
+  const s = trendSvg(TREND_BOXES[1], t, LIGHT_PAINT);
+  assert.doesNotMatch(s, /\sclass=|visibility="hidden"|data-year=/);
+  assert.match(s, /<path fill="none" stroke-width="2.5" stroke-linejoin="round" stroke="#141414" d="M/);
+  assert.match(s, /stroke-dasharray="7 5"/);
+  // same geometry as the page chart: every number in the drawn paths is identical
+  const d = (x: string) => [...x.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(d(s), d(plain));
+});
+
+test("the paint colours are the light INK palette of tokens.css", async () => {
+  const { readFileSync } = await import("node:fs");
+  const light = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8").match(/:root\{--bg[^}]*\}/)![0];
+  for (const c of new Set(Object.values(LIGHT_PAINT).join(" ").match(/#[0-9a-f]{6}/g))) assert.ok(light.includes(c), c);
 });

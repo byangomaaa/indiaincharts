@@ -1,14 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finalize } from "../scripts/finalize.mjs";
 import { checkBuild, checkConfigs } from "../scripts/env_guard.mjs";
 
+const EMBED = '<html><head><meta name="robots" content="noindex"></head></html>';
+
 function site(env, files = {}) {
   const d = mkdtempSync(join(tmpdir(), "eg-"));
   writeFileSync(join(d, "index.html"), '<html><head><meta name="indicharts-build" content="indicharts"></head></html>');
+  mkdirSync(join(d, "embed"));
+  writeFileSync(join(d, "embed", "index.html"), EMBED);
   for (const [p, body] of Object.entries(files)) {
     mkdirSync(join(d, p, ".."), { recursive: true });
     writeFileSync(join(d, p), body);
@@ -44,6 +48,14 @@ test("missing _headers or robots.txt fails", () => {
 test("production build with noindex anywhere fails", () => {
   const d = site("production", { "a/index.html": '<meta name="robots" content="noindex">' });
   assert.ok(checkBuild(d, "production").some((p) => /noindex/.test(p) && /a\/index.html/.test(p)));
+});
+
+test("production requires noindex on the embed page", () => {
+  const d = site("production", { "embed/index.html": "<html><head></head></html>" });
+  assert.ok(checkBuild(d, "production").some((p) => /embed\/index\.html/.test(p) && /noindex/.test(p)));
+  const gone = site("production");
+  rmSync(join(gone, "embed"), { recursive: true });
+  assert.ok(checkBuild(gone, "production").some((p) => /embed\/index\.html/.test(p)));
 });
 
 test("production allows noindex on the embed page only", () => {

@@ -95,3 +95,11 @@ export const HOME = {
 export const MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiCharts.";
 
 export const EMBED = { title: "Chart", missing: "Chart not found.", failed: "The chart could not be loaded.", home: "Go to the home page" } as const;
+
+// llms.txt: the paragraph around the data-derived list of publishers, and the section names (spec §4).
+export const LLMS = {
+  about: "IndiCharts is an independent project that turns published Indian government statistics into charts, tables and short summaries, one page per question, with the source of every figure.",
+  licence: "Charts and text: IndiCharts, CC BY 4.0; the data keeps the terms of its source.",
+  economy: "Economy",
+  tools: "Tools",
+} as const;

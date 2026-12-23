@@ -9,3 +9,8 @@ export function buildEnv(): BuildEnv {
 
 // Staging serves media inside its own Worker; production from the media host.
 export const MEDIA_BASE: string = buildEnv() === "staging" ? "/media" : "https://media.indicharts.com";
+
+// Absolute media addresses for og:image and JSON-LD: production's media host as it is; staging's /media under the
+// staging origin (Access-locked, so link previews of staging pages stay blank).
+export const STAGING_ORIGIN = "https://staging.indicharts.com";
+export const MEDIA_ORIGIN: string = MEDIA_BASE.startsWith("https://") ? MEDIA_BASE : `${STAGING_ORIGIN}${MEDIA_BASE}`;

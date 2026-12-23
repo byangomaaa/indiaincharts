@@ -161,13 +161,24 @@ export function loadSite(dir = FACTS_DIR): SiteFacts {
   return o as unknown as SiteFacts;
 }
 
-// The media manifest (site/.facts/media.json, written by the media step: hashed card, CSV and embed names per page).
-// Null until that step exists; pages then leave out og:image and the card's build-time download.
-export type MediaFiles = Record<string, { card: string; csv: string; embed?: string }>;
+// The media manifest (site/.facts/media.json, written by scripts/media.ts before astro build): the hashed card, CSV
+// and embed names of every page ({page_id: {card, csv, embed?}}) and the brand card ({site: {card}}). Required: a
+// missing file, page entry or name fails the build.
+export interface PageMedia { card: string; csv: string; embed?: string }
+export interface Media { site: { card: string }; pages: Record<string, PageMedia> }
 
-export function loadMedia(dir = FACTS_DIR): MediaFiles | null {
+export function loadMedia(dir = FACTS_DIR): Media {
   const file = join(dir, "media.json");
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as MediaFiles) : null;
+  if (!existsSync(file)) throw new Error(`facts/media.json: not found in ${dir} (run: node scripts/media.ts, part of npm run build)`);
+  const { site, ...pages } = JSON.parse(readFileSync(file, "utf8")) as Record<string, PageMedia>;
+  for (const p of loadSite(dir).pages) {
+    const m = pages[p.page_id];
+    if (!m) throw new Error(`facts/media.json: no entry for ${p.page_id}`);
+    for (const k of p.kind === "state" ? ["card", "csv", "embed"] : ["card", "csv"])
+      if (typeof (m as unknown as Record<string, unknown>)[k] !== "string") throw new Error(`facts/media.json: ${p.page_id} has no ${k}`);
+  }
+  if (typeof site?.card !== "string") throw new Error("facts/media.json: no entry for site (the brand card)");
+  return { site: { card: site.card }, pages };
 }
 
 export function pagesOf<K extends Kind>(kind: K, dir = FACTS_DIR): Extract<PageFacts, { kind: K }>[] {

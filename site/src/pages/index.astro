@@ -6,13 +6,14 @@ import HomeMap from "../components/HomeMap.astro";
 import AdSlot from "../components/AdSlot.astro";
 import { loadSite } from "../lib/facts.ts";
 import { homeLd } from "../lib/site.ts";
+import { brandImage } from "../lib/page.ts";
 import { HOME as H, SITE_NAME } from "../strings/en.ts";
 const home = loadSite().home;
 const n = home.state_count;
 const toolHref = "/tools/inflation-calculator/";
 if (!home.links.includes(toolHref)) throw new Error("home: the calculator page is missing from the home links");
 ---
-<Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta(n)} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": homeLd(SITE_NAME, H.meta(n)) }} ogImage={null} scripts={[]} pageClass="sitepage">
+<Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta(n)} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": homeLd(SITE_NAME, H.meta(n)) }} ogImage={brandImage()} scripts={[]} pageClass="sitepage">
   <Fragment slot="htext"><h1>{H.title}</h1><p class="answer">{H.lede(n)}</p></Fragment>
   <Fragment slot="hero">
     <figure class="mapfig"><HomeMap map={home.map} aria={H.mapAria} /></figure>

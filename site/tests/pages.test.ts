@@ -274,10 +274,13 @@ test("every site page and the home page pass the text standard", on, () => {
   }
 });
 
-test("twitter:card is summary without an og:image", on, () => {
-  const h = page("/about/");
-  assert.ok(!h.includes('property="og:image"'));
-  assert.match(h, /<meta name="twitter:card" content="summary">/);
+test("home and site pages share the brand card as og:image", on, () => {
+  const media = JSON.parse(readFileSync(new URL("../.facts/media.json", import.meta.url), "utf8"));
+  for (const p of ["/", "/about/"]) {
+    const h = page(p);
+    assert.ok(h.includes(`<meta property="og:image" content="https://staging.indicharts.com/media/${media.site.card}">`), p);
+    assert.match(h, /<meta name="twitter:card" content="summary_large_image">/, p);
+  }
 });
 
 test("embed page: noindex, its script, no masthead, no ad, chart and not-found targets", on, () => {
@@ -321,4 +324,76 @@ test("Corrections renders its rows from the facts", on, () => {
     assert.match(h, /<td>2027-01-05<\/td><td>\/economy\/richest-state\/<\/td><td>Fixed a figure &lt;b&gt;x&lt;\/b&gt;<\/td><td>Typo in the source<\/td>/);
     for (const c of ["Date", "Page", "What changed", "Reason"]) assert.ok(h.includes(`<th scope="col">${c}</th>`), c);
   } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+const mediaJson = () => JSON.parse(readFileSync(new URL("../.facts/media.json", import.meta.url), "utf8"));
+const MEDIA_OUT = new URL("../.media/", import.meta.url);
+const nulls = (o: unknown, at = "$"): string[] => o === null ? [at]
+  : typeof o === "object" ? Object.entries(o as object).flatMap(([k, v]) => nulls(v, `${at}.${k}`)) : [];
+
+test("content pages: og:image is the page card, JSON-LD names the CSV and the card, no null in JSON-LD", on, () => {
+  const media = mediaJson();
+  for (const p of content()) {
+    const h = page(p.path), m = media[p.page_id];
+    const card = `https://staging.indicharts.com/media/${m.card}`, csv = `https://staging.indicharts.com/media/${m.csv}`;
+    assert.ok(h.includes(`<meta property="og:image" content="${card}">`), p.path);
+    assert.match(h, /<meta name="twitter:card" content="summary_large_image">/, p.path);
+    const blocks = ld(h);
+    for (const b of blocks) assert.deepEqual(nulls(b), [], p.path);
+    const ds = blocks.flatMap((o) => o["@graph"] ?? [o]).find((n: { "@type": string }) => n["@type"] === "Dataset");
+    assert.equal(ds.distribution.contentUrl, csv, p.path);
+    assert.equal(ds.image, card, p.path);
+    for (const rel of [m.card, m.csv]) assert.ok(existsSync(new URL(rel, MEDIA_OUT)), rel);
+  }
+});
+
+test("the CSV is no longer inline: the share data names the hashed CSV under the media address", on, () => {
+  const media = mediaJson();
+  for (const p of content()) {
+    const h = page(p.path);
+    assert.doesNotMatch(h, /data-csv="/, p.path);
+    assert.ok(h.includes(`data-csv-url="/media/${media[p.page_id].csv}"`), p.path);
+  }
+});
+
+test("state pages hand share.js the built card", on, () => {
+  const media = mediaJson();
+  assert.ok(page("/economy/gsdp/maharashtra/").includes(`data-card="${media["gsdp-maharashtra"].card}"`));
+});
+
+test("staging serves the media build under /media/ after finalize", on, () => {
+  const d = mkdtempSync(join(tmpdir(), "fin-"));
+  cpSync(fileURLToPath(dist), d, { recursive: true });
+  for (const f of ["_headers", "_redirects"]) rmSync(join(d, f), { force: true });
+  execFileSync(process.execPath, [fileURLToPath(new URL("../../infra/scripts/finalize.mjs", import.meta.url)), d, "staging"]);
+  const media = mediaJson();
+  for (const rel of [media["gsdp-goa"].card, media["gsdp-goa"].csv, media["gsdp-goa"].embed, "embed/index.json"])
+    assert.ok(existsSync(join(d, "media", rel)), rel);
+});
+
+const xml = (f: string) => readFileSync(new URL(f, dist), "utf8");
+const locs = (x: string) => [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+test("sitemaps: content 34, tools 1, site 7, absolute, each with the page's lastmod; the embed page in none", on, () => {
+  const pages = JSON.parse(readFileSync(new URL("../.facts/site.json", import.meta.url), "utf8")).pages as { kind: string; path: string; last_updated: string }[];
+  assert.deepEqual(locs(xml("sitemap-index.xml")), ["content", "tools", "site"].map((n) => `https://indicharts.com/sitemap-${n}.xml`));
+  const c = xml("sitemap-content.xml");
+  assert.equal(locs(c).length, 34);
+  for (const p of pages.filter((q) => q.kind !== "calc"))
+    assert.ok(c.includes(`<url><loc>https://indicharts.com${p.path}</loc><lastmod>${p.last_updated}</lastmod></url>`), p.path);
+  assert.deepEqual(locs(xml("sitemap-tools.xml")), ["https://indicharts.com/tools/inflation-calculator/"]);
+  assert.equal(locs(xml("sitemap-site.xml")).length, 7);
+  for (const f of ["sitemap-index.xml", "sitemap-content.xml", "sitemap-tools.xml", "sitemap-site.xml"]) {
+    assert.equal((xml(f).match(/<loc>/g) ?? []).length, (xml(f).match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, f);
+    assert.doesNotMatch(xml(f), /\/embed\//, f);
+  }
+});
+
+test("llms.txt lists the 35 content pages under Economy and Tools", on, () => {
+  const t = xml("llms.txt");
+  const [, economy, tools] = t.split(/\n## /);
+  assert.ok(economy.startsWith("Economy\n") && tools.startsWith("Tools\n"));
+  assert.equal((economy.match(/^- \[/gm) ?? []).length, 34);
+  assert.equal((tools.match(/^- \[/gm) ?? []).length, 1);
+  for (const p of content()) assert.ok(t.includes(`](https://indicharts.com${p.path}): `), p.path);
 });

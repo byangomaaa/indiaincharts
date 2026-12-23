@@ -17,7 +17,6 @@ import Related from "./Related.astro";
 import AdSlot from "./AdSlot.astro";
 import type { RankingFacts } from "../lib/facts.ts";
 import { strong } from "../lib/text.ts";
-import { toCsv } from "../lib/csv.ts";
 import { mediaOf } from "../lib/page.ts";
 import { SHARE_JS, SORT_JS } from "../lib/scripts.ts";
 import { SITE_NAME, S } from "../strings/en.ts";
@@ -27,11 +26,11 @@ const { f, keys } = Astro.props;
 const t = f.texts;
 if (f.measures.map((m) => m.key).join() !== keys.join())
   throw new Error(`${f.page_id}: facts measures ${f.measures.map((m) => m.key)} differ from the page's measure styles ${keys}`);
-const media = mediaOf(f.page_id);
+const media = mediaOf(f);
 const stand = f.two_measures.map((m) => ({ label: m.label, figure: m.name, sub: m.sub }));
 const rows = f.table.map((r) => ({ th: r.name, td: keys.map((k) => ({ v: r[`value_${k}`] === S.dash ? "" : r[`value_${k}`], rn: S.rankSep + r[`rank_${k}`] })) }));
 ---
-<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={f.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc} pageClass="rk">
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={media.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc} pageClass="rk">
   <Fragment slot="htext"><h1>{f.h1}</h1><p class="answer" set:html={strong(f.answer.text)}></p></Fragment>
   <Fragment slot="hero">
     <figure class="mapfig shot" id="map"><MeasureSwitch options={f.measures} /><IndiaMap map={f.map} aria={t.map_aria} switch /><div class="tip maptip" hidden></div><figcaption>{keys.map((k) => <MapLegend legend={t.legend[k]} m={k} />)}{keys.map((k) => <p class="mcredit" data-m={k}>{f.captions[`map:${k}`]}</p>)}</figcaption><ShareStrip fig="map" share={t.share.map} keys={keys} /></figure>
@@ -44,5 +43,5 @@ const rows = f.table.map((r) => ({ th: r.name, td: keys.map((k) => ({ v: r[`valu
   <AdSlot kind="in" />
   <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
   <Related related={f.related} siblings={t.siblings} />
-  <ShareSprite slot="end" csv={toCsv(f.csv.header, f.csv.rows)} />
+  <ShareSprite slot="end" csvUrl={media.csvUrl} />
 </Base>

@@ -40,7 +40,16 @@
   try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "t.png", { type: "image/png" })] })); } catch (e) {}
   var SIZES = { "1080x1350": [1080, 1350], "1200x675": [1200, 675], "1080x1920": [1080, 1920] };
   var made = {}, blobs = {}, fontCss = null;
-  var SD = document.getElementById("share-data"), CSV = SD ? SD.dataset.csv : "", MEDIA = SD ? SD.dataset.media : "";  // page data: CSV text, media base
+  var SD = document.getElementById("share-data"), CSVURL = SD ? SD.dataset.csvUrl : "", MEDIA = SD ? SD.dataset.media : "";  // page data: CSV address, media base
+  // the page's CSV is fetched once, when a menu opens or a CSV control is used; csvText holds it once it has arrived,
+  // so "Copy CSV" can copy at once, inside the click
+  var csvText = "", csvReq = null;
+  var getCsv = function () {
+    if (!csvReq) csvReq = fetch(CSVURL).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (t) { return (csvText = t); }, function (e) { csvReq = null; throw e; });
+    return csvReq;
+  };
+  var withCsv = function (fn) { if (csvText) fn(csvText); else getCsv().then(fn, function () { toast("Couldn’t load the CSV. Check the connection and try again.", 6000); }); };
   var canon = (document.querySelector('link[rel="canonical"]') || location).href.split("#")[0];
   var addr = canon.replace(/^https?:\/\//, "");
   var linkOf = function (sb) { return sb.dataset.link || canon + "#" + sb.dataset.fig; };
@@ -256,6 +265,7 @@
   };
   var openMenu = function (btn, mode) {
     var sb = btn.closest(".sfoot"), m = document.getElementById(btn.getAttribute("aria-controls"));
+    if (CSVURL && /\bcsv\b/.test(sb.dataset.x || "")) getCsv().catch(function () {});  // ready before "Copy CSV" is chosen
     m.innerHTML = "";
     if (mode === "ig") {
       m.insertAdjacentHTML("beforeend", '<p class="smh">Instagram takes posts only from its phone app. Save the picture, then post it from your phone.</p>' +
@@ -302,13 +312,13 @@
       var sb1 = tl.closest(".sfoot"), a1 = tl.dataset.act;
       if (a1 === "copy") { if (tl.dataset.text) copy(tl.dataset.text, "Citation copied"); else copy(linkOf(sb1), "Link copied"); }
       else if (a1 === "embed") { var ec = document.getElementById("embed-code"); if (ec) { ec.hidden = !ec.hidden; tl.setAttribute("aria-expanded", !ec.hidden); } }
-      else if (a1 === "csvdl") save(new Blob([CSV], { type: "text/csv" }), fname(sb1, "data").replace(".png", ".csv").replace("-table-data", ""));
+      else if (a1 === "csvdl") withCsv(function (csv) { save(new Blob([csv], { type: "text/csv" }), fname(sb1, "data").replace(".png", ".csv").replace("-table-data", "")); });
       closeMenu(); return;
     }
     if (it) {
       var sb2 = it.closest(".sfoot"), act = it.dataset.act;
       if (act === "img") { toast("Preparing the picture…"); make(sb2, it.dataset.size).then(function (b) { save(b, fname(sb2, it.dataset.size)); toast("Picture saved"); }, failed); }
-      else if (act === "csv") copy(CSV, "CSV copied: paste it into a spreadsheet");
+      else if (act === "csv") withCsv(function (csv) { copy(csv, "CSV copied: paste it into a spreadsheet"); });
       else if (act === "fb") { ev.preventDefault(); window.open(it.href, "_blank", "noopener"); }
       closeMenu(true); return;
     }
@@ -327,6 +337,6 @@
   var cb = document.getElementById("csv-btn");
   if (cb) cb.addEventListener("click", function () {
     var t = cb.textContent;
-    if (navigator.clipboard) navigator.clipboard.writeText(CSV).then(function () { cb.textContent = "Copied"; setTimeout(function () { cb.textContent = t; }, 1500); });
+    if (navigator.clipboard) withCsv(function (csv) { navigator.clipboard.writeText(csv).then(function () { cb.textContent = "Copied"; setTimeout(function () { cb.textContent = t; }, 1500); }); });
   });
 })();

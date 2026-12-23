@@ -73,10 +73,20 @@ test("the real facts carry texts", built, () => {
   for (const kind of ["state", "ranking", "calc"] as const) for (const p of pagesOf(kind)) assert.ok(p.texts.share, p.page_id);
 });
 
-test("loadMedia is null until the media manifest exists, then returns it", async () => {
+test("loadMedia fails without the media manifest, or without an entry for a page or the brand card", async () => {
   const { loadMedia } = await import("../src/lib/facts.ts");
   const d = mkdtempSync(join(tmpdir(), "facts-"));
-  assert.equal(loadMedia(d), null);
-  writeFileSync(join(d, "media.json"), JSON.stringify({ "gsdp-goa": { card: "cards/gsdp-goa.2d711642.png", csv: "csv/gsdp-goa.1a2b3c4d.csv" } }));
-  assert.equal(loadMedia(d)?.["gsdp-goa"].card, "cards/gsdp-goa.2d711642.png");
+  writeFileSync(join(d, "site.json"), JSON.stringify({ schema: 1, pages: [{ kind: "state", page_id: "gsdp-goa" }], home: { answers: [], states: [], state_count: 0, map: {}, links: [] }, corrections: [] }));
+  assert.throws(() => loadMedia(d), /media\.json: not found/);
+  const goa = { card: "cards/gsdp-goa.2d711642.png", csv: "csv/gsdp-goa.1a2b3c4d.csv", embed: "embed/gsdp-goa.0a0b0c0d.svg" };
+  writeFileSync(join(d, "media.json"), JSON.stringify({ site: { card: "cards/site.12345678.png" } }));
+  assert.throws(() => loadMedia(d), /no entry for gsdp-goa/);
+  writeFileSync(join(d, "media.json"), JSON.stringify({ "gsdp-goa": goa }));
+  assert.throws(() => loadMedia(d), /no entry for site/);
+  writeFileSync(join(d, "media.json"), JSON.stringify({ "gsdp-goa": { card: goa.card, csv: goa.csv }, site: { card: "cards/site.12345678.png" } }));
+  assert.throws(() => loadMedia(d), /gsdp-goa.*embed/);
+  writeFileSync(join(d, "media.json"), JSON.stringify({ "gsdp-goa": goa, site: { card: "cards/site.12345678.png" } }));
+  const m = loadMedia(d);
+  assert.equal(m.pages["gsdp-goa"].card, goa.card);
+  assert.equal(m.site.card, "cards/site.12345678.png");
 });

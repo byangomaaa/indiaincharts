@@ -10,6 +10,33 @@ test("media healthcheck carries the build marker, so a live media workers.dev ad
   assert.ok(read("infra/media/public/healthcheck.txt").includes(MARKER));
 });
 
+// The media host's rule blocks: { "/*": [...], "/embed/index.json": [...] }.
+const mediaHeaders = () => {
+  const out = {};
+  let cur = null;
+  for (const line of read("infra/media/public/_headers").split("\n")) {
+    if (!line.trim()) continue;
+    if (!/^\s/.test(line)) out[(cur = line)] = [];
+    else out[cur].push(line.trim());
+  }
+  return out;
+};
+
+test("media files may be fetched from any origin (site, embed page)", () => {
+  assert.ok(mediaHeaders()["/*"].includes("Access-Control-Allow-Origin: *"));
+});
+
+test("the unhashed media files (embed index, manifest) get a short cache instead of immutable", () => {
+  const h = mediaHeaders();
+  assert.ok(h["/*"].includes("Cache-Control: public, max-age=31536000, immutable"));
+  for (const f of ["/embed/index.json", "/manifest.json"]) {
+    const b = h[f];
+    assert.ok(b, f);
+    const detach = b.indexOf("! Cache-Control");
+    assert.ok(detach >= 0 && b.indexOf("Cache-Control: public, max-age=300") > detach, f);
+  }
+});
+
 test("data-only diff ignores renames and runs under bash pipefail", () => {
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /git diff --name-only --no-renames /);

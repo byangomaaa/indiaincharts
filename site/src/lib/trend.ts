@@ -1,7 +1,26 @@
 // Line charts as SVG text: the state trend (common.line_chart) and the calculator's value line (t_calc.value_chart).
 // Layout maths only (axis, positions); every label and number printed comes from the facts. Plain TS, so the embed
-// SVG (Task 12) can draw the same chart. Output has no style attribute: the text size is a class (.fs12, .fs13).
+// SVG (media embed/{id}.{h8}.svg) draws the same chart. Output has no style attribute: on the page the look comes from
+// classes (atlas.css; the text size is .fs12, .fs13); a painted drawing (the embed file, where the embed page's
+// style-src blocks a <style> inside it) carries presentation attributes instead and leaves out the tooltip parts.
 import { esc } from "./text.ts";
+import type { StateFacts } from "./facts.ts";
+import { ORIGIN, S, SITE_NAME } from "../strings/en.ts";
+
+// Class name to presentation attributes. LIGHT_PAINT repeats atlas.css's chart rules in the light INK palette
+// (tokens.css :root), since the embedded file must read on any page.
+export type Paint = Record<string, string>;
+const L = { ink: "#141414", ink2: "#4b4d4f", muted: "#67686b", line: "#d0d0ce", s1: "#141414", s2: "#828488", surface: "#f9f9f7" };
+const LN = 'fill="none" stroke-width="2.5" stroke-linejoin="round"';
+export const LIGHT_PAINT: Paint = {
+  grid: `stroke="${L.line}"`, axis: `stroke="${L.muted}"`, tick: `fill="${L.muted}"`, unit: `fill="${L.muted}"`,
+  wm: `fill="${L.muted}" font-weight="600"`,
+  "ln s1": `${LN} stroke="${L.s1}"`, "ln s2": `${LN} stroke="${L.s2}" stroke-dasharray="7 5"`,
+  "dot s1f": `fill="${L.s1}" stroke="${L.surface}" stroke-width="2"`, "dot s2f": `fill="${L.s2}" stroke="${L.surface}" stroke-width="2"`,
+  lbl: `font-weight="500" fill="${L.ink2}"`, lv: `font-weight="700" fill="${L.ink}"`,
+  dipm: `fill="${L.surface}" stroke="${L.ink}" stroke-width="1.5"`, dipl: `fill="${L.ink2}" font-weight="600"`,
+};
+const cls = (c: string, p?: Paint) => (p ? p[c] : `class="${c}"`);
 
 export interface Box { W: number; H: number; L: number; R: number; T: number; B: number; fs: number; idp: string; every: number }
 
@@ -36,7 +55,7 @@ const f1 = (n: number) => n.toFixed(1);
 const g = (n: number) => String(parseFloat(n.toPrecision(6)));  // Python's {:g} for axis ticks
 
 // Grid, value ticks, x axis and x labels (first and last label, evenly spaced: the smallest step that divides the span).
-function frame(b: Box, ymax: number, xs: string[]) {
+function frame(b: Box, ymax: number, xs: string[], p?: Paint) {
   const [stepv, ticks] = niceStep(ymax);
   const n = xs.length;
   const x = (i: number) => b.L + (i * (b.W - b.L - b.R)) / (n - 1);
@@ -44,25 +63,26 @@ function frame(b: Box, ymax: number, xs: string[]) {
   let out = "";
   for (let k = 0; k <= ticks; k++) {
     const yy = y(k * stepv);
-    out += `<line class="grid" x1="${b.L}" x2="${b.W - b.R}" y1="${f1(yy)}" y2="${f1(yy)}"/><text class="tick" x="${b.L - 8}" y="${f1(yy + 4)}" text-anchor="end">${g(k * stepv)}</text>`;
+    out += `<line ${cls("grid", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${f1(yy)}" y2="${f1(yy)}"/><text ${cls("tick", p)} x="${b.L - 8}" y="${f1(yy + 4)}" text-anchor="end">${g(k * stepv)}</text>`;
   }
-  out += `<line class="axis" x1="${b.L}" x2="${b.W - b.R}" y1="${b.H - b.B}" y2="${b.H - b.B}"/>`;
+  out += `<line ${cls("axis", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${b.H - b.B}" y2="${b.H - b.B}"/>`;
   const span = n - 1;
   let step = span;
   for (let d = b.every; d <= span; d++) if (span % d === 0) { step = d; break; }
-  xs.forEach((t, i) => { if (i % step === 0) out += `<text class="tick" x="${f1(x(i))}" y="${b.H - b.B + 20}" text-anchor="middle">${esc(t)}</text>`; });
+  xs.forEach((t, i) => { if (i % step === 0) out += `<text ${cls("tick", p)} x="${f1(x(i))}" y="${b.H - b.B + 20}" text-anchor="middle">${esc(t)}</text>`; });
   return { out, x, y };
 }
 
 const path = (vals: number[], x: (i: number) => number, y: (v: number) => number) =>
   "M" + vals.map((v, i) => `${f1(x(i))},${f1(y(v))}`).join(" L");
 
-const open = (b: Box, title: string, desc: string) =>
-  `<svg viewBox="0 0 ${b.W} ${b.H}" class="chart line fs${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}" data-w="${b.W}">` +
+const open = (b: Box, title: string, desc: string, p?: Paint) =>
+  (p ? `<svg viewBox="0 0 ${b.W} ${b.H}" width="${b.W}" height="${b.H}" font-size="${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}">`
+    : `<svg viewBox="0 0 ${b.W} ${b.H}" class="chart line fs${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}" data-w="${b.W}">`) +
   `<title id="tt-${b.idp}">${esc(title)}</title><desc id="td-${b.idp}">${esc(desc)}</desc>`;
 
-const unitAndBrand = (b: Box, unit: string, brand: string) =>
-  `<text class="unit" x="${b.L}" y="${b.T - 8}">${esc(unit)}</text><text class="wm" x="${b.L + 10}" y="${b.T + 18}">${esc(brand)}</text>`;
+const unitAndBrand = (b: Box, unit: string, brand: string, p?: Paint) =>
+  `<text ${cls("unit", p)} x="${b.L}" y="${b.T - 8}">${esc(unit)}</text><text ${cls("wm", p)} x="${b.L + 10}" y="${b.T + 18}">${esc(brand)}</text>`;
 
 export interface TrendInput {
   title: string; desc: string; unit: string; brand: string;
@@ -74,29 +94,30 @@ export interface TrendInput {
 }
 
 // State page: GSDP at current prices (solid) and at 2011-12 prices (dashed), end values labelled, one contraction
-// year marked, invisible hit columns for the tooltip.
-export function trendSvg(b: Box, t: TrendInput): string {
+// year marked, invisible hit columns for the tooltip (left out of a painted drawing, which has no tooltip).
+export function trendSvg(b: Box, t: TrendInput, p?: Paint): string {
   const cur = t.points.map((p) => p.cur), con = t.points.map((p) => p.con);
   const ymax = niceMax(Math.max(...cur));
   // year ticks print "2011–12" (en dash), as the prototype axis does
-  const { out, x, y } = frame(b, ymax, t.points.map((p) => `${p.year.slice(0, 4)}–${p.year.slice(-2)}`));
+  const { out, x, y } = frame(b, ymax, t.points.map((q) => `${q.year.slice(0, 4)}–${q.year.slice(-2)}`), p);
   const n = t.points.length, xe = x(n - 1), colw = (b.W - b.L - b.R) / (n - 1);
   let y1 = y(cur[n - 1]) + 4, y2 = y(con[n - 1]) + 4;
   if (y2 - y1 < 2.4 * b.fs) y2 = y1 + 2.4 * b.fs;  // labels pushed apart when the two ends are close
   const ends = [[y1, t.ends[0]], [y2, t.ends[1]]] as const;
-  let s = open(b, t.title, t.desc) + out + unitAndBrand(b, t.unit, t.brand) +
-    `<path class="ln s1" d="${path(cur, x, y)}"/><path class="ln s2" d="${path(con, x, y)}"/>` +
-    `<circle class="dot s1f" cx="${f1(xe)}" cy="${f1(y(cur[n - 1]))}" r="4"/><circle class="dot s2f" cx="${f1(xe)}" cy="${f1(y(con[n - 1]))}" r="4"/>`;
+  let s = open(b, t.title, t.desc, p) + out + unitAndBrand(b, t.unit, t.brand, p) +
+    `<path ${cls("ln s1", p)} d="${path(cur, x, y)}"/><path ${cls("ln s2", p)} d="${path(con, x, y)}"/>` +
+    `<circle ${cls("dot s1f", p)} cx="${f1(xe)}" cy="${f1(y(cur[n - 1]))}" r="4"/><circle ${cls("dot s2f", p)} cx="${f1(xe)}" cy="${f1(y(con[n - 1]))}" r="4"/>`;
   for (const [yy, e] of ends)
-    s += `<text class="lbl" x="${f1(xe + 10)}" y="${f1(yy)}"><tspan class="lv">${esc(e.value)}</tspan><tspan x="${f1(xe + 10)}" dy="${f1(b.fs * 1.15)}">${esc(e.name)}</tspan></text>`;
-  const di = t.dip ? t.points.findIndex((p) => p.year === t.dip!.year) : -1;
+    s += `<text ${cls("lbl", p)} x="${f1(xe + 10)}" y="${f1(yy)}"><tspan ${cls("lv", p)}>${esc(e.value)}</tspan><tspan x="${f1(xe + 10)}" dy="${f1(b.fs * 1.15)}">${esc(e.name)}</tspan></text>`;
+  const di = t.dip ? t.points.findIndex((q) => q.year === t.dip!.year) : -1;
   if (di >= 0)
-    s += `<circle class="dipm" cx="${f1(x(di))}" cy="${f1(y(con[di]))}" r="4"/><text class="dipl" x="${f1(x(di))}" y="${f1(y(con[di]) + b.fs * 1.7)}" text-anchor="middle">${esc(t.dip!.text)}</text>`;
+    s += `<circle ${cls("dipm", p)} cx="${f1(x(di))}" cy="${f1(y(con[di]))}" r="4"/><text ${cls("dipl", p)} x="${f1(x(di))}" y="${f1(y(con[di]) + b.fs * 1.7)}" text-anchor="middle">${esc(t.dip!.text)}</text>`;
+  if (p) return s + "</svg>";
   s += `<line class="xhair" x1="0" x2="0" y1="${b.T}" y2="${b.H - b.B}" visibility="hidden"/>` +
     `<circle class="dot s1f hcur" r="5" visibility="hidden"/><circle class="dot s2f hcon" r="5" visibility="hidden"/>`;
-  t.points.forEach((p, i) => {
+  t.points.forEach((q, i) => {
     const h = t.hits[i];
-    s += `<rect class="hit" x="${f1(x(i) - colw / 2)}" y="${b.T}" width="${f1(colw)}" height="${b.H - b.T - b.B}" data-year="${esc(p.year)}" data-cur="${esc(h.cur)}" data-con="${esc(h.con)}" data-g="${esc(h.growth)}" data-ycur="${f1(y(cur[i]))}" data-ycon="${f1(y(con[i]))}"/>`;
+    s += `<rect class="hit" x="${f1(x(i) - colw / 2)}" y="${b.T}" width="${f1(colw)}" height="${b.H - b.T - b.B}" data-year="${esc(q.year)}" data-cur="${esc(h.cur)}" data-con="${esc(h.con)}" data-g="${esc(h.growth)}" data-ycur="${f1(y(cur[i]))}" data-ycon="${f1(y(con[i]))}"/>`;
   });
   return s + "</svg>";
 }
@@ -111,4 +132,31 @@ export function valueSvg(b: Box, t: ValueInput): string {
   return open(b, t.title, t.desc) + out + unitAndBrand(b, t.unit, t.brand) +
     `<path class="ln s1" d="${path(vals, x, y)}"/><circle class="dot s1f" cx="${f1(xe)}" cy="${f1(y(last))}" r="4"/>` +
     `<text class="lbl" x="${f1(xe + 10)}" y="${f1(y(last) + 4)}"><tspan class="lv">${esc(t.end)}</tspan></text></svg>`;
+}
+
+// The state page's trend from its facts: GSDP at current and 2011-12 prices, the table's strings for the tooltip.
+// Shared by TrendChart on the page and the embed file, so both draw the same chart.
+export function stateTrend(f: StateFacts): TrendInput {
+  const t = f.texts, byYear = new Map(f.table.map((r) => [r.year, r]));
+  return {
+    title: t.trend_title, desc: t.trend_desc, unit: t.trend_unit, brand: SITE_NAME,
+    points: f.trend.points.map((q) => ({ year: q.year, cur: q.nominal_lc, con: q.real_lc })),
+    hits: f.trend.points.map((q) => { const r = byYear.get(q.year)!; return { cur: r.cur, con: r.con, growth: r.growth || S.dash }; }),
+    ends: [{ value: f.trend.labels.nominal, name: t.trend_ends[0] }, { value: f.trend.labels.real, name: t.trend_ends[1] }],
+    dip: f.trend.labels.dip,
+  };
+}
+
+// The embed file for a state page (720 × 408, the size of the embed iframe less its padding): the desktop trend drawing,
+// painted, with its title above and the credit (the trend caption and the licence) and the page address, a link to the
+// page that opens outside the frame, below.
+export function embedSvg(f: StateFacts): string {
+  const b = TREND_BOXES[1], top = 30, H = top + b.H + 38, href = `${ORIGIN}${f.path}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${b.W}" height="${H}" viewBox="0 0 ${b.W} ${H}" font-family="Anek Latin, system-ui, sans-serif">`
+    + `<rect width="${b.W}" height="${H}" fill="${L.surface}"/>`
+    + `<text x="${b.L}" y="20" font-size="17" font-weight="600" fill="${L.ink}">${esc(f.texts.trend_title)}</text>`
+    + `<g transform="translate(0 ${top})">${trendSvg(b, stateTrend(f), LIGHT_PAINT)}</g>`
+    + `<text x="${b.L}" y="${H - 24}" font-size="12" fill="${L.muted}">${esc(`${f.captions.trend} ${S.licence2}`)}</text>`
+    + `<a href="${esc(href)}" target="_blank"><text x="${b.L}" y="${H - 8}" font-size="12" font-weight="600" fill="${L.ink2}">${esc(href.replace(/^https?:\/\//, ""))}</text></a>`
+    + "</svg>";
 }
