@@ -179,7 +179,7 @@ def test_method_rows(inp, pages):
     rows = dict(text.method_rows("state", pages["27"][1], inp))
     assert list(rows) == ["Coverage", "Base year", "Prices", "Growth", "Ranks", "Sources"]
     assert f"Base year: {rows['Base year']}" == "Base year: 2011-12."
-    assert f"Growth: {rows['Growth']}" == "Growth: computed from GSDP at 2011-12 prices."
+    assert f"Growth: {rows['Growth']}" == "Growth: Computed from GSDP at 2011-12 prices."
     assert f"Ranks: {rows['Ranks']}" == "Ranks: 2024-25, the latest year with a figure for every state and UT ranked."
     assert rows["Sources"] == "MoSPI; RBI (Assam and Haryana)."
     assert dict(text.method_rows("state", pages["18"][1], inp))["Sources"] == (
@@ -187,11 +187,12 @@ def test_method_rows(inp, pages):
     for kind, f in pages.values():
         for label, value in text.method_rows(kind, f, inp):
             assert label and value.endswith(".") and not text.banned_phrases(value)
+            assert value[0].isupper() or value[0].isdigit(), (kind, label, value)
 
 
 def test_citation_and_captions(inp, pages):
     assert text.citation("GDP of Goa", "/economy/gsdp/goa/", 2026, date(2026, 12, 21), "MoSPI; RBI") == (
-        "IndiCharts (2026). GDP of Goa. https://indicharts.com/economy/gsdp/goa/ (accessed 21 December 2026). "
+        "IndiCharts (2026). GDP of Goa. https://indicharts.com/economy/gsdp/goa/ (updated 21 December 2026). "
         "Data: MoSPI; RBI.")
     assert text.caption("2024-25", "MoSPI") == "Data: 2024-25. Source: MoSPI."
     assert text.caption("2024-25", "MoSPI; RBI", boundaries=True) == (

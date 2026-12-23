@@ -198,3 +198,35 @@ def test_card_bars_heading_says_which_bars_are_shown(inp):
     assert m["card"]["bars_title"] == f"Five largest state economies, {ry}, ₹ lakh crore"
     assert g["card"]["bars_title"] == f"Four largest state economies and Goa, {ry}, ₹ lakh crore"
     assert [b["is_self"] for b in g["card"]["bars"]] == [False, False, False, False, True]
+
+
+def test_jk_growth_since_the_union_territory(inp):
+    """J&K before 2019-20 is the former state with Ladakh: the since-sentence and average growth start at 2019-20."""
+    f = gsdp.state_facts(inp, "1")
+    con = {y: o.value for y, o in inp.nas["gsdp_constant"]["1"].items()}
+    cur = {y: o.value for y, o in inp.nas["gsdp_current"]["1"].items()}
+    assert f["since"] == "2019-20" and f["first"] == "2011-12"
+    assert f["values"]["nominal_multiple"] == f"{cur['2025-26'] / cur['2019-20']:.1f}"
+    assert f["values"]["real_cagr"] == f"{((con['2025-26'] / con['2019-20']) ** (1 / 6) - 1) * 100:.1f}"
+    since = f["summary"][1]
+    assert since.startswith("Since 2019-20, Jammu and Kashmir's economy has grown ")
+    assert "2011-12" not in since and "2014-15" not in since and "2019-20 (" not in since
+    assert "jk_former_state" in f["note_keys"]
+    assert not unmatched(f)
+    assert gsdp.state_facts(inp, "27")["since"] == "2011-12"
+
+
+def test_jk_since_sentence_dropped_without_three_years(inp, monkeypatch):
+    monkeypatch.setattr(gsdp, "JK_SINCE", "2024-25")   # two periods from the start: too few for a growth span
+    f = gsdp.state_facts(inp, "1")
+    assert not any(s.startswith("Since ") for s in f["summary"]) and len(f["summary"]) == 3
+    assert "nominal_multiple" not in f["values"] and "real_cagr" not in f["values"]
+    assert not unmatched(f)
+
+
+def test_card_claim_counts_states_and_uts(inp):
+    """The card rank counts union territories too, as the page's own rank lines do ("21st of 32")."""
+    f = gsdp.state_facts(inp, "1")
+    assert f["card"]["claim"] == ["21st of 32 states and UTs", "by GSDP in 2024-25"]
+    assert not any("state economy" in s for s in f["card"]["claim"])
+    assert gsdp.state_facts(inp, "27")["card"]["claim"][0] == "India’s largest state economy:"

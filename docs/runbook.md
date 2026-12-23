@@ -50,6 +50,8 @@ A production deploy sends the media host first, then the site. If the site deplo
 
 GitHub → Actions → rollback → Run workflow → pick the Worker and give a reason. This puts the previous version back on Cloudflare. Then fix the problem with a normal pull request, so git matches what is live.
 
+**Production: roll back `indicharts` (the pages) only, never `indicharts-media` alone.** The pages point at media files by versioned name. An older media version lacks the files the current pages use, so their cards and CSVs return 404, and it puts an older `manifest.json` live, which the next deploy reads to decide which old files to keep. A rolled-back page version still finds its media, because every deploy keeps the files of the last 90 days. The workflow refuses `indicharts-media` unless `confirm_media` is typed as `indicharts-media`; use that only when the media Worker itself is broken (for example a bad `_headers`), and run a normal production deploy straight after.
+
 ## Site build
 
 Order, locally and in CI (`.github/workflows/ci.yml`):
@@ -66,7 +68,7 @@ Order, locally and in CI (`.github/workflows/ci.yml`):
 
 **Adding a correction.** Append one row to `data/corrections.csv` (header: `date,page,what_changed,reason`), for example `2026-12-30,/economy/gsdp/assam/,Corrected the 2023-24 growth figure,MoSPI revised the series`. The file is only appended to; never edit or delete an earlier row. The facts step reads it and the `/corrections/` page lists every row, so the next build shows it. Do this through a pull request.
 
-**Media retention.** Media files (cards, CSVs, embed SVGs) have versioned names. A production deploy (`infra/scripts/media_assemble.mjs`) sends the fresh build plus every file of the live manifest (`https://media.indicharts.com/manifest.json`) that was served in the last 90 days, so an old share link or embed keeps working. Each file fetched from the live site is checked against the hash in its name. If the live manifest is missing, the deploy refuses with "live manifest missing: refusing to drop old media files" rather than drop old files.
+**Media retention.** Media files (cards, CSVs, embed SVGs) have versioned names. A production deploy (`infra/scripts/media_assemble.mjs`) sends the fresh build plus every file of the live manifest (`https://media.indicharts.com/manifest.json`) that was served in the last 90 days, so an old share link or embed keeps working. A file that was current in the live deploy counts as served until the day it is replaced, so a gap of more than 90 days between deploys drops nothing that pages used until then. Each file fetched from the live site is checked against the hash in its name. If the live manifest is missing, the deploy refuses with "live manifest missing: refusing to drop old media files" rather than drop old files.
 
 **First production deploy.** The first media deploy has no live manifest, so the owner allows it once:
 

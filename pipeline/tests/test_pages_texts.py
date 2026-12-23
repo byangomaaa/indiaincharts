@@ -53,7 +53,7 @@ def test_state_texts_rank_one(inp, pages):
                              "Maharashtra is shown in red. Hatched: no figure.")
     assert t["legend"]["h"] == "GSDP, 2024-25, ₹ lakh crore" and t["legend"]["nd"] == "No data"
     # 32 ranked units now (Assam and Haryana from RBI), so the shades differ from the 30-unit prototype
-    assert t["legend"]["items"] == ["₹0.1–0.6", "₹0.7–3.5", "₹5.2–12.1", "₹12.1–17.0", "₹18.1–46.2"]
+    assert t["legend"]["items"] == ["₹0.1–0.6", "₹0.7–3.5", "₹5.2–12.13", "₹12.14–17.0", "₹18.1–46.2"]
     assert t["table_h2"] == "Maharashtra GSDP by year"
     assert t["table_caption"] == (
         "Maharashtra GSDP by year. Small figure under the 2011-12 prices value: real growth on the previous year. "
@@ -254,3 +254,19 @@ def test_public_helpers():
     assert geo_map.bins({"a": 1.0, "b": 2.0, "c": 3.0, "d": 4.0, "e": 5.0}) == {"a": 0, "b": 1, "c": 2, "d": 3, "e": 4}
     assert ranking.bare({"fmt": "indian"}, 69211.0) == "69,211" and ranking.bare({"fmt": "pct2"}, 33.76) == "33.76"
     assert text.short(["niti-mpi", "mospi-nas-state"]) == "MoSPI; NITI Aayog"
+
+
+def test_state_texts_jk_growth_span(inp, monkeypatch):
+    """J&K: the trend heading, lede and share sub compare with 2019-20 (the UT), never with the former state."""
+    f = gsdp.state_facts(inp, "1")
+    t, v = texts.texts_for("state", f, inp), f["values"]
+    assert t["trend_h2"] == f"Jammu and Kashmir’s economy is {v['nominal_multiple']} times its 2019-20 size"
+    assert t["trend_lede"].endswith(f"prices; {v['real_multiple']} times the 2019-20 level, average growth "
+                                    f"{v['real_cagr']}% a year.")
+    assert t["share"]["trend"]["sub"].endswith(f"inflation removed ({v['real_multiple']} times since 2019-20).")
+    assert not gate.check_page({**f, "texts": t}, "state")
+    monkeypatch.setattr(gsdp, "JK_SINCE", "2024-25")   # too few years for a span: headings without a multiple
+    f = gsdp.state_facts(inp, "1")
+    t = texts.texts_for("state", f, inp)
+    assert t["trend_h2"] == "Jammu and Kashmir GSDP, 2011-12 to 2025-26"
+    assert t["trend_lede"].endswith("Dashed line: 2011-12 prices.") and "times" not in t["share"]["trend"]["sub"]

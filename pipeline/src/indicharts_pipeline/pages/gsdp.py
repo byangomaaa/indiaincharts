@@ -9,6 +9,9 @@ from .load import Inputs, Obs
 
 RANK_TOP = 10   # bars in the ranking chart
 CARD_TOP = 5    # bars on the share card
+JK = "1"
+JK_SINCE = "2019-20"  # J&K figures before 2019-20 include Ladakh (the former state): growth spans start here
+MIN_SPAN = 3          # periods a "since" growth span needs
 
 
 def ranked_units(inp: Inputs) -> set[str]:
@@ -74,20 +77,23 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     ratio_next = cur[ry] / runner_up[1]
     share = cur[ry] / sum(v for _, v in g_rank) * 100
 
-    nominal_multiple = cur[latest] / cur[first]
-    real_multiple = con[latest] / con[first]
-    real_cagr = (real_multiple ** (1 / (int(latest[:4]) - int(first[:4]))) - 1) * 100
-    contractions = [y for y in years[1:] if y in growth and growth[y] < 0]
+    since = JK_SINCE if geo == JK else first
+    span = [y for y in years if y >= since]
+    has_span = len(span) >= MIN_SPAN and since in con
+    contractions = [y for y in years[1:] if y in growth and growth[y] < 0]      # the trend chart: every year
+    span_contractions = [y for y in span[1:] if y in growth and growth[y] < 0]  # the since-sentence: its own span
     national_latest = max(p for s in inp.nas["gsdp_current"].values() for p in s)
 
     g_latest, g_prev = growth[latest], growth[prev]
+    real_multiple = con[latest] / con[since] if has_span else None
+    multiples = {"nominal_multiple": f"{cur[latest] / cur[since]:.1f}", "real_multiple": f"{real_multiple:.2f}",
+                 "real_cagr": f"{(real_multiple ** (1 / (int(latest[:4]) - int(since[:4]))) - 1) * 100:.1f}",
+                 } if has_span else {}
     values = {  # prototype `facts` keys first (golden), then every other printed number
         "gsdp_latest_lc": fmt.lakh_crore(cur[latest]),
         "growth_real_latest": fmt.one(g_latest),
         "growth_real_prev": fmt.one(g_prev),
-        "nominal_multiple": f"{nominal_multiple:.1f}",
-        "real_multiple": f"{real_multiple:.2f}",
-        "real_cagr": f"{real_cagr:.1f}",
+        **multiples,
         "rank": fmt.ordinal(my_rank),
         "ratio_next": f"{ratio_next:.2f}",
         "runner_up": inp.names[runner_up[0]],
@@ -102,8 +108,10 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "share_pct": f"{share:.1f}",
     }
     v = values
-    if len(contractions) == 1:
-        v["contraction_n"] = _bare(growth[contractions[0]])
+    if len(span_contractions) == 1:
+        v["contraction_n"] = _bare(growth[span_contractions[0]])
+    if len(contractions) == 1 and contractions != span_contractions:
+        v["dip_n"] = _bare(growth[contractions[0]])
 
     answer_fig = f"₹{v['gsdp_latest_lc']} lakh crore"
     answer = {
@@ -118,13 +126,15 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     moved = f"{'contracted' if g_latest < 0 else 'grew'} **{v['growth_real_latest_n']}%**"
     before = ("after a contraction of" if g_prev < 0 else "after growth of" if g_latest < 0 else "after") \
         + f" {v['growth_real_prev_n']}%"
+    since_sentence = [
+        (f"Since {since}, {name_s} economy has grown {v['nominal_multiple']} times at current prices and "
+         f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
+         + (f" {name_s} only year of real contraction was {span_contractions[0]} "
+            f"({fmt.pct(growth[span_contractions[0]])})." if len(span_contractions) == 1 else ""))] if has_span else []
     summary = [
         (f"{name_s} economy {moved} in real terms in {latest}, "
          f"{before} in {prev}. At current prices {name_s} GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
-        (f"Since {first}, {name_s} economy has grown {v['nominal_multiple']} times at current prices and "
-         f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
-         + (f" {name_s} only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
-            if len(contractions) == 1 else "")),
+        *since_sentence,
         (f"In {ry}, the latest year with a figure for every state and UT ranked ({n_rank} of {n_units}), {name} ranked "
          f"**{v['rank']}** by GSDP"
          + (f", {v['ratio_next']} times the size of second-placed {v['runner_up']} (₹{v['runner_up_lc']} lakh crore)."
@@ -186,7 +196,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         claim = ["India’s largest state economy:", f"{claim_ratio} the size of {v['runner_up']}", f"in {ry}"]
     else:
         claim_ratio = None
-        claim = [f"{v['rank']} largest state economy", f"in India in {ry}"]
+        claim = [f"{v['rank']} of {n_rank} states and UTs", f"by GSDP in {ry}"]   # as the page's rank lines
     card = {
         "title": f"GDP of {name}, {latest}",
         "figure": f"₹{v['gsdp_latest_lc']}",
@@ -241,7 +251,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     slug = slugs.slug(geo)
     return {
         "geo": geo, "name": name, "slug": slug, "page_id": slugs.page_id_state(geo), "path": f"/economy/gsdp/{slug}/",
-        "latest": latest, "first": first, "prev": prev, "rank_year": ry, "pc_rank_year": pc_year, "n_rank": n_rank,
+        "latest": latest, "first": first, "since": since, "prev": prev, "rank_year": ry, "pc_rank_year": pc_year, "n_rank": n_rank,
         "values": values, "answer": answer, "stand": stand, "trend": trend, "rank_bars": rank_bars, "table": table,
         "summary": summary, "note_keys": note_keys, "notes": text.notes_for(geo, {"note_keys": note_keys}, inp),
         "neighbours": {"above": order[my_rank - 2] if my_rank > 1 else None,

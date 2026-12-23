@@ -8,7 +8,8 @@
 // and that was last served at most KEEP_DAYS days ago (fetched from the live media site) + the static folder
 // (_headers, healthcheck.txt; copied last, so they are always exactly those files) + manifest.json for both.
 // Manifest entries: {first_served, last_served}. A fresh file is last served today and keeps its live first_served; a
-// kept file keeps both dates. An entry without last_served (a manifest from before this field) counts by first_served.
+// kept file keeps both dates, except that one current in the live deploy (the newest last_served) is last served
+// today. An entry without last_served (a manifest from before this field) counts by first_served.
 // The live manifest is https://media.indicharts.com/manifest.json. A 404 means a first deploy only when the owner has
 // set MEDIA_FIRST_DEPLOY=1 by hand; the flag with a live manifest, or any other failure, exits 1, so old files are
 // never dropped by accident (a forgotten flag plus a later 404, say after a media rollback, would drop them all).
@@ -54,7 +55,13 @@ export async function assemble({ fresh, staticDir, out, liveManifest, fetchFile,
   const freshFiles = manifestFiles(JSON.parse(readFileSync(join(fresh, "manifest.json"), "utf8")), `${fresh}/manifest.json`);
   const liveFiles = liveManifest === null ? {} : manifestFiles(liveManifest, "live manifest");
   // Every live name is checked before anything is written or fetched.
-  const old = Object.entries(liveFiles).filter(([name]) => !(safeName(name) in freshFiles));
+  // A file current in the live deploy (its last_served is the live manifest's newest) was served until today, however
+  // long ago that deploy was: it is last served today, so a gap of more than keepDays between deploys drops nothing
+  // that pages pointed at until now.
+  const newest = Object.values(liveFiles).map((v) => v?.last_served).filter(Boolean).sort().at(-1);
+  if (newest) ageDays(newest, today);   // a malformed newest date fails here, as any other would
+  const old = Object.entries(liveFiles).filter(([name]) => !(safeName(name) in freshFiles))
+    .map(([name, v]) => [name, newest && v?.last_served === newest ? { ...v, last_served: today } : v]);
   const keep = old.filter(([, v]) => ageDays(v?.last_served ?? v?.first_served, today) <= keepDays);
 
   rmSync(out, { recursive: true, force: true });

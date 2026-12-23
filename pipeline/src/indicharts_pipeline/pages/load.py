@@ -3,6 +3,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .. import tables
 from ..store import Store
@@ -10,6 +11,7 @@ from ..store import Store
 NAS_INDICATORS = ("gsdp_current", "gsdp_constant", "pcnsdp_current", "pcnsdp_constant")
 NAS_DATASETS = ("mospi-nas-state", "rbi-handbook-states")
 RBI_GEOS = {"18", "6"}
+INDIA = ZoneInfo("Asia/Kolkata")  # fetched_at is UTC; pages print the date in India
 
 
 @dataclass(frozen=True)
@@ -27,10 +29,18 @@ class Inputs:
     nas: dict[str, dict[str, dict[str, Obs]]]              # indicator_id -> geo_id -> period -> Obs
     cpi: dict[str, Obs]                                    # "YYYY-MM" -> Obs
     mpi: dict[str, Obs]                                    # geo_id -> Obs (2019-21)
-    release_date: dict[str, date]                          # release_id -> fetched_at date (UTC)
+    release_date: dict[str, date]                          # release_id -> fetched_at date in India (IST)
     published: dict[str, date | None]                      # dataset_id -> publication date if manual
     reference: dict[str, str]                              # dataset_id -> `reference` of its newest release
     corrections: list[dict[str, str]] = field(default_factory=list)
+
+
+def india_date(fetched_at: str) -> date:
+    """The date in India of a UTC fetch time, e.g. "2026-12-21T18:35:10Z" -> 22 December 2026."""
+    t = datetime.fromisoformat(fetched_at)
+    if t.tzinfo is None:
+        raise ValueError(f"fetched_at without a time zone: {fetched_at!r}")
+    return t.astimezone(INDIA).date()
 
 
 def _live_rows(store: Store, ds: str):
@@ -65,7 +75,7 @@ def load(data_dir: Path, *, datasets: tuple[str, ...] | None = None) -> Inputs:
     return Inputs(
         names={g["id"]: g["name"] for g in geo}, types={g["id"]: g["type"] for g in geo},
         nas=nas, cpi=cpi, mpi=mpi,
-        release_date={r["id"]: datetime.fromisoformat(r["fetched_at"]).date() for r in rel},
+        release_date={r["id"]: india_date(r["fetched_at"]) for r in rel},
         published=published, reference=reference, corrections=tables.read(data_dir / "corrections.csv"))
 
 

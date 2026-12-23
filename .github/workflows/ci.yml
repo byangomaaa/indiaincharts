@@ -13,13 +13,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version-file: .nvmrc }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Pipeline tests and lint
         working-directory: pipeline
         run: uv sync --locked && uv run ruff check src tests && uv run pytest
       - name: Infra script tests
         run: node --test infra/tests/
+      - name: Site packages
+        run: npm ci
+        working-directory: site
       - name: Site library tests
         run: node --test site/tests/
       - name: Calculator tests (prototype)

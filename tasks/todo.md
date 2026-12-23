@@ -33,6 +33,13 @@ Lighthouse (best of the runs, mobile profile) and full-page heights (px) from `n
 - [ ] Owner review of `docs/review/2026-12-23.md`; fixes through the same PR.
 - [ ] Release PR to `main` (owner): set `MEDIA_FIRST_DEPLOY=1` first, delete it after a green `deploy-production`.
 
+**Launch:**
+- [ ] When Cloudflare Web Analytics is switched on: allow its beacon in the CSP (`script-src` adds `https://static.cloudflareinsights.com`, `connect-src` adds `https://cloudflareinsights.com`; `infra/scripts/finalize.mjs` and the env-guard/page-check tests), and change the Privacy page from "Visits are not counted yet" to the present state.
+
+**Before the next NITI or RBI manual load** (fix both first, or a new report is credited while the old values still show):
+- [ ] The MPI survey years "2019-21" and the Uttar Pradesh id "9" are hard-coded (`pipeline/src/indicharts_pipeline/pages/ranking.py`; also `load.py` reads only period "2019-21" and `text.py` prints "NFHS-5, 2019-21"). Take them from the data.
+- [ ] The RBI and NITI edition and publication date in source lines and notes come from the dataset's newest release (`load.py` `reference`/`published`, `text.py` `edition`), not from the release the shown values come from. Take them from each value's own release.
+
 ## Phase 1 part 2 Data pipeline — review (done 2026-12-22; real pass waits for CPI Dec 2026)
 
 Plan: `docs/superpowers/plans/2026-12-21-phase1-data-pipeline.md`. Code in PR #15 (staging), released to main in PR #13 (owner). Independent whole-branch review: 1 critical + 6 important found, all fixed with failing-first tests (auto-merge setting was already on). Tests: pipeline 50, infra 55, site 4.

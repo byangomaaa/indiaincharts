@@ -183,7 +183,7 @@ def is_richest(f: dict) -> bool:
 def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
     v = f.get("values", {})
     n_units = sum(1 for t in inp.types.values() if t != "country")
-    gaps = ("Gaps", "a dash marks a figure not available. No values are imputed.")
+    gaps = ("Gaps", "A dash marks a figure not available. No values are imputed.")
     if kind == "state":
         ry, py = f["rank_year"], f["pc_rank_year"]
         ranks = (f"{ry}, the latest year with a figure for every state and UT ranked." if ry == py else
@@ -192,8 +192,8 @@ def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
         return [("Coverage", (f"{f['name']}, {f['first']} to {f['latest']}; {f['n_rank']} of {n_units} states and UTs "
                               f"have a {ry} figure.")),
                 ("Base year", "2011-12."),
-                ("Prices", "current prices are each year's rupees; 2011-12 prices remove inflation."),
-                ("Growth", "computed from GSDP at 2011-12 prices."),
+                ("Prices", "Current prices are each year's rupees; 2011-12 prices remove inflation."),
+                ("Growth", "Computed from GSDP at 2011-12 prices."),
                 ("Ranks", ranks),
                 ("Sources", _sources_row(f, inp))]
     if kind == "ranking":
@@ -201,14 +201,14 @@ def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
         if is_richest(f):
             rows = [("Coverage", f"{n_units} states and UTs; {v['n_ranked_g']} have a {v['year_g']} figure."),
                     ("Ranks", f"{yp}, the latest year with a figure for every state and UT ranked."),
-                    ("Prices", ("current prices, with no adjustment for inflation. Income per person is per-capita net "
+                    ("Prices", ("Current prices, with no adjustment for inflation. Income per person is per-capita net "
                                 "state domestic product."))]
         else:
             rows = [("Coverage", (f"{n_units} states and UTs; {v['n_ranked_p']} have an income per person figure for "
                                   f"{yp} and {v['n_ranked_m']} have a poverty share.")),
-                    ("Ranks", (f"income per person uses {yp}, the latest year with a figure for every state and UT "
+                    ("Ranks", (f"Income per person uses {yp}, the latest year with a figure for every state and UT "
                                f"ranked; the poverty share refers to {v['year_m']}, the survey years.")),
-                    ("Prices", ("income per person is per-capita net state domestic product at current prices, with "
+                    ("Prices", ("Income per person is per-capita net state domestic product at current prices, with "
                                 "no adjustment for inflation."))]
         return [*rows, gaps, ("Sources", _sources_row(f, inp))]
     if kind == "calc":
@@ -218,14 +218,15 @@ def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
                 ("Coverage", f"{long(first)} to {long(latest)}."),
                 ("Base", ("2024=100. Months to December 2025 are the 2012=100 index multiplied by 0.5267, MoSPI's "
                           "linking factor.")),
-                ("Averages", ("an annual figure is the average of the twelve monthly indices; a year with fewer than "
+                ("Averages", ("An annual figure is the average of the twelve monthly indices; a year with fewer than "
                               "twelve months is not offered.")),
                 ("Sources", _sources_row(f, inp))]
     raise ValueError(f"unknown page kind {kind!r}")
 
 
-def citation(title: str, path: str, year: int, accessed: date, publisher: str) -> str:
-    return (f"IndiCharts ({year}). {title}. {SITE}{path} (accessed {fmt.date_long(accessed)}). "
+def citation(title: str, path: str, year: int, updated: date, publisher: str) -> str:
+    """`updated` is the page's Last updated date, so the citation stays true on any later day."""
+    return (f"IndiCharts ({year}). {title}. {SITE}{path} (updated {fmt.date_long(updated)}). "
             f"Data: {publisher}.")
 
 

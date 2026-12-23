@@ -196,3 +196,29 @@ test("every action in every workflow is pinned to a full commit SHA", () => {
     for (const u of uses) assert.match(u, /uses: [\w.-]+\/[\w.\/-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${wf}: ${u.trim()}`);
   }
 });
+
+test("every job that runs the site tests installs the site packages first (npm ci in site/, npm cache keyed on its lock)", () => {
+  let runs = 0;
+  for (const wf of WORKFLOWS) {
+    for (const job of jobs(workflow(wf))) {
+      const i = job.steps.findIndex((s) => /node --test [^\n]*site\/tests\//.test(s));
+      if (i < 0) continue;
+      runs++;
+      const where = `${wf} / ${job.name}`;
+      const ci = job.steps.findIndex((s) => /npm ci/.test(s) && /working-directory: site\s*$/m.test(s));
+      assert.ok(ci >= 0 && ci < i, `${where}: npm ci in site/ before the site tests`);
+      const node = job.steps.find((s) => /actions\/setup-node@/.test(s));
+      assert.match(node, /cache: npm, cache-dependency-path: site\/package-lock\.json/, `${where}: npm cache`);
+    }
+  }
+  assert.ok(runs >= 2, "ci tests and ci build run the site tests");
+});
+
+test("rollback: the media Worker rolls back only with a typed confirmation, checked before the rollback step", () => {
+  const wf = workflow("rollback");
+  assert.match(wf, /description: "[^"]*indicharts-media[^"]*404[^"]*"/, "worker description warns about media");
+  const steps = jobs(wf)[0].steps;
+  const guard = steps.findIndex((s) => /if: inputs\.worker == 'indicharts-media' && inputs\.confirm_media != 'indicharts-media'/.test(s));
+  const roll = steps.findIndex((s) => /wrangler rollback/.test(s));
+  assert.ok(guard >= 0 && guard < roll && /exit 1/.test(steps[guard]), `${guard} ${roll}`);
+});

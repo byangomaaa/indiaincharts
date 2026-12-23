@@ -146,7 +146,7 @@ def test_assam_page(inp, written):
     assert "published 30 November 2026; compiled from National Statistics Office, MoSPI." in f["sources"][0]
     assert f["notes"] == ["The source has no 2025-26 figure for Assam."]
     lu = f["last_updated"]
-    assert f["citation"].endswith(f"(accessed {fmt.date_long(date.fromisoformat(lu))}). Data: RBI; MoSPI.")
+    assert f["citation"].endswith(f"(updated {fmt.date_long(date.fromisoformat(lu))}). Data: RBI; MoSPI.")
     assert f["csv"]["header"][-2:] == ["source", "page"]
     assert all(r[-1] == "https://indicharts.com/economy/gsdp/assam/" for r in f["csv"]["rows"])
     assert f["crumbs"] == [{"name": "Home", "path": "/"}, {"name": "GDP of Assam", "path": "/economy/gsdp/assam/"}]
@@ -295,8 +295,11 @@ def test_texts_written_per_page(inp, written, site):
     paths = {p["path"] for p in site["pages"]}
     mh = _page(written, "gsdp-maharashtra")
     assert mh["texts"] == json.loads(json.dumps(texts.texts_for("state", gsdp.state_facts(inp, "27"), inp)))
-    legend = mh["map"]["layers"][0]["legend"]   # the drawn shades and the legend text agree
-    assert mh["texts"]["legend"]["items"] == [f"₹{b['lo']}–{b['hi']}" for b in legend]
+    legend = mh["map"]["layers"][0]["legend"]   # the drawn shades and the legend text agree (to one decimal) ...
+    items = [i.removeprefix("₹").split("–") for i in mh["texts"]["legend"]["items"]]
+    assert [[f"{float(x):.1f}" for x in i] for i in items] == [[b["lo"], b["hi"]] for b in legend]
+    bounds = [x for i in items for x in i]      # ... and no two shades share a printed bound (2 dp where they would)
+    assert all(bounds[k] != bounds[k + 1] for k in range(1, len(bounds) - 1, 2)), bounds
     assert mh["texts"]["updated_long"] == fmt.date_long(date.fromisoformat(mh["last_updated"]))
     for i in written[1]:
         t = _page(written, i)["texts"]

@@ -175,7 +175,7 @@ Text reads like a statistics office or a leading data publisher: minimal, factua
 | Note line | `Note: {fact}.` One fact per note, at most three. | Note: The source has no 2025-26 figure for Assam. |
 | Caption | What is shown, unit, period. | Gross state domestic product, current prices, ₹ lakh crore, 2011-12 to 2025-26 |
 | Method block | Short labelled facts: Coverage, Base year, Prices, Revisions, Gaps. One line each. Links to `/methodology/`. | Base year: 2011-12. State series on the 2022-23 base are not yet published. |
-| Citation | `IndiCharts ({year}). {Title}. {URL} (accessed {date}). Data: {publisher}.` with a copy button, no explanation around it. | |
+| Citation | `IndiCharts ({year}). {Title}. {URL} (updated {date}). Data: {publisher}.` ({date} is the page's Updated date, so it stays true on later days) with a copy button, no explanation around it. | |
 | Credit on images | `Source: {publisher}. Chart: IndiCharts, CC BY 4.0` | |
 
 Rules: no "we", no adjectives, no reassurance, no rhetorical questions, no prototype notes in the page body (the prototype banner is the only place for them). `textstd.banned_phrases` checks pages for: we, our, you may see, don't worry, simply, just, amazing, and "?" (visible text outside `summary` and `label` elements and scripts). Notes are full sentences ending in ".". Budget projections stay a labelled, unranked line.

@@ -68,20 +68,36 @@ test("a live file last served 30 days ago is kept, one last served 120 days ago 
   assert.deepEqual(site.fetched, [month.name]);
   assert.deepEqual(readFileSync(join(out, month.name)), Buffer.from(month.bytes));
   assert.ok(!existsSync(join(out, old.name)));
-  assert.deepEqual(manifestOf(out), {
-    [month.name]: { first_served: "2026-08-01", last_served: "2026-11-23" },
+  assert.deepEqual(manifestOf(out), {   // month was current in the live deploy (newest last_served), so served until today
+    [month.name]: { first_served: "2026-08-01", last_served: TODAY },
     [now.name]: { first_served: TODAY, last_served: TODAY },
   });
 });
 
-test("a file first served 120 days ago but last served yesterday is kept, with both dates carried", async () => {
+test("after a gap of more than 90 days between deploys, a file current until today is kept, an older one is not", async () => {
+  const out = outDir();
+  const gone = named("csv", "gsdp-bihar", "csv", "replaced before the last deploy");
+  const live = { files: {   // the live deploy was 120 days ago: old was current in it, gone was already replaced
+    [old.name]: { first_served: "2026-08-01", last_served: "2026-08-25" },
+    [gone.name]: { first_served: "2026-05-01", last_served: "2026-07-01" },
+  } };
+  const site = liveSite([old, gone]);
+  const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
+  assert.deepEqual(r, { kept: 1, added: 1 });
+  assert.deepEqual(site.fetched, [old.name]);
+  assert.deepEqual(readFileSync(join(out, old.name)), Buffer.from(old.bytes));
+  assert.deepEqual(manifestOf(out)[old.name], { first_served: "2026-08-01", last_served: TODAY });
+  assert.ok(!existsSync(join(out, gone.name)));
+});
+
+test("a file first served 120 days ago, current in yesterday's deploy, is kept and last served today", async () => {
   const out = outDir();
   const live = { files: { [old.name]: { first_served: "2026-08-25", last_served: "2026-12-22" } } };
   const site = liveSite([old]);
   const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
   assert.deepEqual(r, { kept: 1, added: 1 });
   assert.deepEqual(readFileSync(join(out, old.name)), Buffer.from(old.bytes));
-  assert.deepEqual(manifestOf(out)[old.name], { first_served: "2026-08-25", last_served: "2026-12-22" });
+  assert.deepEqual(manifestOf(out)[old.name], { first_served: "2026-08-25", last_served: TODAY });
 });
 
 test("a live entry without last_served (older manifest) is kept by its first_served", async () => {

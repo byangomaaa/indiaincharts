@@ -41,6 +41,7 @@ def _toc(*items: tuple[str, str]) -> list[dict[str, str]]:
 def _state_texts(f: dict, inp: Inputs) -> dict:
     v, name, path = f["values"], f["name"], f["path"]
     first, latest, ry, n = f["first"], f["latest"], f["rank_year"], f["n_rank"]
+    since, span = f["since"], "nominal_multiple" in v   # the growth span (J&K: from 2019-20); none if too short
     page = text.SITE + path
     n_bars = len(f["rank_bars"])
     in_top = all(b["rank"] <= n_bars for b in f["rank_bars"])   # the largest units, not the top 9 and the state
@@ -48,14 +49,19 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
         v["bars_top"] = str(n_bars)
 
     ranked = dict(gsdp.ranking(inp, "gsdp_current", ry))
+    groups = _groups(ranked)
+    bounds = [[fmt.lakh_crore(g[0], 1), fmt.lakh_crore(g[-1], 1)] for g in groups]
+    for b in range(len(groups) - 1):   # two shades must not share a printed bound: show those two with 2 dp
+        if bounds[b][1] == bounds[b + 1][0]:
+            bounds[b][1], bounds[b + 1][0] = fmt.lakh_crore(groups[b][-1]), fmt.lakh_crore(groups[b + 1][0])
     items = []
-    for b, grp in enumerate(_groups(ranked)):
-        lo, hi = fmt.lakh_crore(grp[0], 1), fmt.lakh_crore(grp[-1], 1)
+    for b, (lo, hi) in enumerate(bounds):
         v[f"legend:g:{b}:lo"], v[f"legend:g:{b}:hi"] = lo, hi
         items.append(f"₹{lo}–{hi}")
 
     top = {r["year"]: r for r in f["table"]}
-    trend_h2 = f"{fmt.poss(name, '’')} economy is {v['nominal_multiple']} times its {first} size"
+    trend_h2 = (f"{fmt.poss(name, '’')} economy is {v['nominal_multiple']} times its {since} size" if span
+                else f"{name} GSDP, {first} to {latest}")
     rank_h2 = (f"{name} is {v['ratio_next']} times the size of {v['runner_up']}" if _geo(f["neighbours"]["above"]) is None
                else f"{name} ranks {v['rank']} of {n} by GSDP")
     own = text.own_datasets(f, inp)
@@ -78,7 +84,8 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
         "legend": {"h": f"GSDP, {ry}, ₹ lakh crore", "items": items, "nd": "No data"},
         "trend_h2": trend_h2,
         "trend_lede": (f"GSDP, ₹ lakh crore, {first} to {latest}. Solid line: current prices. Dashed line: 2011-12 "
-                       f"prices; {v['real_multiple']} times the {first} level, average growth {v['real_cagr']}% a year."),
+                       + (f"prices; {v['real_multiple']} times the {since} level, average growth {v['real_cagr']}% a "
+                          "year." if span else "prices.")),
         "trend_title": f"{name} GSDP, {first} to {latest}",
         "trend_desc": (f"Line chart in lakh crore rupees. At current prices GSDP rose from {top[first]['cur']} to "
                        f"{top[latest]['cur']}; at 2011-12 prices from {top[first]['con']} to {top[latest]['con']}."),
@@ -104,8 +111,9 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
             "card": {"title": f"GDP of {name}, {latest}: ₹{v['gsdp_latest_lc']} lakh crore", "sub": "",
                      "link": f"{page}#card", "source": text.lines_for(f, inp, card_ds)},
             "trend": {"title": trend_h2,
-                      "sub": (f"GSDP, ₹ lakh crore. Solid: current prices. Dashed: 2011-12 prices, inflation removed "
-                              f"({v['real_multiple']} times)."),
+                      "sub": ("GSDP, ₹ lakh crore. Solid: current prices. Dashed: 2011-12 prices, inflation removed"
+                              + (f" ({v['real_multiple']} times since {since})." if since != first and span else
+                                 f" ({v['real_multiple']} times)." if span else ".")),
                       "link": f"{page}#trend", "source": text.lines_for(f, inp, own)},
             "rank": {"title": f"{rank_h2}, {ry}",
                      "sub": ("GSDP at current prices, ₹ lakh crore."

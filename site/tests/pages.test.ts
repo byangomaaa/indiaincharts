@@ -232,7 +232,9 @@ test("Privacy and Terms carry their required sections", on, () => {
   const p = visible(page("/privacy/"));
   assert.match(p, /Email sent to IndiCharts/);
   assert.ok(p.includes("Advertising is not yet shown. This section will describe Google's advertising cookies before any advertisement appears."));
-  assert.match(p, /Cloudflare Web Analytics/);
+  // analytics is not switched on yet: the page says so, and names the cookieless tool that will be used
+  assert.ok(p.includes("Visits are not counted yet. When counting is switched on, it will use Cloudflare Web Analytics, which sets no cookies."));
+  assert.doesNotMatch(p, /Visits are counted with/);
   const t = visible(page("/terms/"));
   for (const w of ["CC BY 4.0", "without warranty", "not endorsed", "emblems"]) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
 });

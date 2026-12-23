@@ -34,7 +34,7 @@ def test_restrict_to_mospi(frozen_dir):
 def test_last_updated_is_newest_release(frozen_dir):
     inp = L.load(frozen_dir)
     obs = list(inp.nas["gsdp_current"]["27"].values())
-    assert L.last_updated(inp, obs) == date(2026, 12, 21)
+    assert L.last_updated(inp, obs) == date(2026, 12, 22)   # fetched 18:35 UTC on 21 Dec = 00:05 IST on 22 Dec
 
 
 def test_withdrawn_value_absent(tmp_path):
@@ -79,3 +79,17 @@ def test_live_data_invariants(data_dir):
         for r in Store(data_dir).current("mospi-nas-state").values() if "withdrawn" in r["flags"].split("|")}
     for ind, g, p in withdrawn:
         assert p not in inp.nas.get(ind, {}).get(g, {}) or inp.nas[ind][g][p].dataset != "mospi-nas-state"
+
+
+def test_release_dates_are_india_dates(tmp_path):
+    """fetched_at is UTC; the page date is the date in India (UTC+5:30), so 18:30 UTC is midnight IST."""
+    shutil.copytree(FROZEN, tmp_path / "data", ignore=shutil.ignore_patterns("raw"))
+    p = tmp_path / "data" / "releases.csv"
+    rows = tables.read(p)
+    base = next(r for r in rows if r["dataset_id"] == "mospi-cpi-2024")
+    for t in ("2027-01-11T18:29:59Z", "2027-01-11T18:30:01Z"):
+        rows.append({**base, "id": f"mospi-cpi-2024@{t}", "fetched_at": t})
+    tables.write(p, list(rows[0]), rows, ("dataset_id", "fetched_at"))
+    inp = L.load(tmp_path / "data")
+    assert inp.release_date["mospi-cpi-2024@2027-01-11T18:29:59Z"] == date(2027, 1, 11)
+    assert inp.release_date["mospi-cpi-2024@2027-01-11T18:30:01Z"] == date(2027, 1, 12)
