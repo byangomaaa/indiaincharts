@@ -45,3 +45,10 @@ def test_every_state_in_geography_has_a_permanent_slug():
     assert slugs.page_id_state("18") == "gsdp-assam"
     with pytest.raises(KeyError, match="99"):
         slugs.slug("99")
+
+
+def test_possessive_names_ending_in_s_take_an_apostrophe_only():
+    assert fmt.poss("Goa") == "Goa's"
+    assert fmt.poss("Andaman and Nicobar Islands") == "Andaman and Nicobar Islands'"
+    assert fmt.poss("Goa", "’") == "Goa’s"
+    assert fmt.poss("Andaman and Nicobar Islands", "’") == "Andaman and Nicobar Islands’"

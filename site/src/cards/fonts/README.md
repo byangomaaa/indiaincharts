@@ -1,5 +1,7 @@
 # Card fonts
 
+Licence record: `docs/licences/anek-latin.md`.
+
 Static TrueType instances of Anek Latin (SIL Open Font License 1.1, `OFL.txt`) for the build-time share cards.
 resvg reads TTF/OTF, not WOFF2, and the resvg-js version in use ignores variable-font axes, so each weight and
 width the cards use is its own file. They are read from disk at build time; nothing is fetched from the network.

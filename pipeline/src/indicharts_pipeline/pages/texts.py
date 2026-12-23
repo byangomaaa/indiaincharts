@@ -55,7 +55,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
         items.append(f"₹{lo}–{hi}")
 
     top = {r["year"]: r for r in f["table"]}
-    trend_h2 = f"{name}’s economy is {v['nominal_multiple']} times its {first} size"
+    trend_h2 = f"{fmt.poss(name, '’')} economy is {v['nominal_multiple']} times its {first} size"
     rank_h2 = (f"{name} is {v['ratio_next']} times the size of {v['runner_up']}" if _geo(f["neighbours"]["above"]) is None
                else f"{name} ranks {v['rank']} of {n} by GSDP")
     own = text.own_datasets(f, inp)

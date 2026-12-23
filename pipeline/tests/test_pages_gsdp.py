@@ -183,3 +183,18 @@ def test_live_data_invariants():
     for geo in units:
         f = gsdp.state_facts(live, geo)
         assert not unmatched(f), geo
+
+
+def test_possessive_for_a_name_ending_in_s(inp):
+    f = gsdp.state_facts(inp, "35")  # Andaman and Nicobar Islands
+    assert f["answer"]["text"].startswith("Andaman and Nicobar Islands' GDP")
+    text = " ".join([f["answer"]["text"], *f["summary"], *(r["q"] for r in f["related"])])
+    assert "Islands's" not in text and "Islands’s" not in text
+
+
+def test_card_bars_heading_says_which_bars_are_shown(inp):
+    m, g = gsdp.state_facts(inp, "27"), gsdp.state_facts(inp, "30")  # Maharashtra (1st), Goa (outside the top 5)
+    ry = m["rank_year"]
+    assert m["card"]["bars_title"] == f"Five largest state economies, {ry}, ₹ lakh crore"
+    assert g["card"]["bars_title"] == f"Four largest state economies and Goa, {ry}, ₹ lakh crore"
+    assert [b["is_self"] for b in g["card"]["bars"]] == [False, False, False, False, True]

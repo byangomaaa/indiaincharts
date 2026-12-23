@@ -115,6 +115,6 @@ def page_facts(inp: Inputs) -> dict:
         "index_json": {"months": s["months"], "first": s["first"], "latest": latest},
         "values": v, "summary": [], "notes": notes, "obs": obs, "datasets": {o.dataset for o in obs},
         "card": {"title": f"₹100 in {first_year} is worth", "figure": f"₹{end_label}", "unit": f"in {last_year} prices",
-                 "year": str(last_year),
+                 "year": str(last_year), "chart_label": f"Value by year, {first_year}–{last_year}",
                  "label": f"Share card: ₹100 in {first_year} is worth ₹{end_label} in {last_year} prices."},
     }

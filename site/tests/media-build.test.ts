@@ -125,3 +125,7 @@ test("a second run gives the same names and bytes, keeps first-served dates and 
   assert.ok(!("cards/gone.11111111.png" in m2.files));
   assert.deepEqual(Object.keys(m2.files).sort(), Object.keys(old.files).sort());
 });
+
+test("a relative MEDIA_OUT is refused (it must be absolute)", built, () => {
+  assert.throws(() => execFileSync(process.execPath, ["scripts/media.ts"], { cwd: siteDir, env: { ...process.env, INDICHARTS_ENV: "staging", INDICHARTS_FACTS: mkdtempSync(join(tmpdir(), "mrel-")), MEDIA_OUT: "rel/media" }, stdio: "pipe" }), /absolute/);
+});

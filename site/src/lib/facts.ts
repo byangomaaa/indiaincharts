@@ -16,6 +16,7 @@ export interface CardBar { geo: string; name: string; value: number; frac: numbe
 export interface Card {
   title: string; figure: string; unit: string; label: string;
   bars?: CardBar[]; bars_title?: string; claim?: string[]; claim_ratio?: string | null; name?: string; year?: string;
+  chart_label?: string;
 }
 
 export interface MapLabel { text: string; x: number; y: number; size: number }

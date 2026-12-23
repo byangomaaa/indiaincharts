@@ -44,6 +44,7 @@ def _bare(v: float) -> str:
 
 def state_facts(inp: Inputs, geo: str) -> dict:
     name = inp.names[geo]
+    name_s = fmt.poss(name)
     cur_o, con_o, pc_o = (inp.nas[i].get(geo, {}) for i in ("gsdp_current", "gsdp_constant", "pcnsdp_current"))
     cur = {y: o.value for y, o in cur_o.items()}
     con = {y: o.value for y, o in con_o.items()}
@@ -107,7 +108,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     answer_fig = f"₹{v['gsdp_latest_lc']} lakh crore"
     answer = {
         # the rank year is printed only when it differs from the state's latest year
-        "text": (f"{name}'s GDP (Gross State Domestic Product) was **{answer_fig}** in {latest} at current prices, "
+        "text": (f"{name_s} GDP (Gross State Domestic Product) was **{answer_fig}** in {latest} at current prices, "
                  + ("the largest of any state or UT" if my_rank == 1 else f"{v['rank']} among states and UTs")
                  + ("" if ry == latest else f" in {ry}") + "."),
         "figure": answer_fig,
@@ -118,17 +119,17 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     before = ("after a contraction of" if g_prev < 0 else "after growth of" if g_latest < 0 else "after") \
         + f" {v['growth_real_prev_n']}%"
     summary = [
-        (f"{name}'s economy {moved} in real terms in {latest}, "
-         f"{before} in {prev}. At current prices {name}'s GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
-        (f"Since {first}, {name}'s economy has grown {v['nominal_multiple']} times at current prices and "
+        (f"{name_s} economy {moved} in real terms in {latest}, "
+         f"{before} in {prev}. At current prices {name_s} GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
+        (f"Since {first}, {name_s} economy has grown {v['nominal_multiple']} times at current prices and "
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
-         + (f" {name}'s only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
+         + (f" {name_s} only year of real contraction was {contractions[0]} ({fmt.pct(growth[contractions[0]])})."
             if len(contractions) == 1 else "")),
         (f"In {ry}, the latest year with a figure for every state and UT ranked ({n_rank} of {n_units}), {name} ranked "
          f"**{v['rank']}** by GSDP"
          + (f", {v['ratio_next']} times the size of second-placed {v['runner_up']} (₹{v['runner_up_lc']} lakh crore)."
             if my_rank == 1 else ".")),
-        (f"{name}'s income per person (per-capita net state domestic product) was ₹{v['pc_latest']} in {latest}, "
+        (f"{name_s} income per person (per-capita net state domestic product) was ₹{v['pc_latest']} in {latest}, "
          + ("and" if pc_year == latest else f"and in {pc_year} it") + f" ranked **{v['pc_rank']}** of {n_pc}."),
     ]
 
@@ -192,7 +193,9 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "unit": "lakh crore at current prices",
         "claim": claim,
         "claim_ratio": claim_ratio,
-        "bars_title": f"Five largest state economies, {ry}, ₹ lakh crore",
+        # the state's own bar replaces the fifth when it is outside the top five, and the heading says so
+        "bars_title": (f"Five largest state economies, {ry}, ₹ lakh crore" if geo in [g for g, _ in g_rank[:CARD_TOP]]
+                       else f"Four largest state economies and {name}, {ry}, ₹ lakh crore"),
         "bars": card_bars,
         "label": (f"Share card: GDP of {name} {latest}, ₹{v['gsdp_latest_lc']} lakh crore at current prices. "
                   + (f"India’s largest state economy, {v['ratio_next']} times the size of {v['runner_up']} in {ry}."
@@ -216,10 +219,10 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         {"q": "Which is the richest state in India?",
          "a": f"By total GSDP in {ry}: {inp.names[g_rank[0][0]]}. By income per person: {inp.names[p_rank[0][0]]}.",
          "href": f"/economy/{slugs.RICHEST}/"},
-        {"q": f"How fast is {name}'s economy growing?",
+        {"q": f"How fast is {name_s} economy growing?",
          "a": (f"Contracted {v['growth_real_latest_n']}% in real terms in {latest}." if g_latest < 0
                else f"{v['growth_real_latest_n']}% in real terms in {latest}."), "href": "#trend"},
-        {"q": f"Why are {name}'s figures on the 2011-12 base?",
+        {"q": f"Why are {name_s} figures on the 2011-12 base?",
          "a": "MoSPI has moved national GDP to a 2022-23 base, but state series on the new base are not yet published.",
          "href": "#method"},
     ]

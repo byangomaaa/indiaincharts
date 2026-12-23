@@ -146,3 +146,11 @@ def test_richest_note_lists_units_missing_both_measures():
     i.nas["pcnsdp_current"]["13"] = dict(i.nas["pcnsdp_current"]["27"])   # Nagaland: income per person only
     f = ranking.page_facts(i, "richest")
     assert "Nagaland" not in f["notes"][1] and "Ladakh" in f["notes"][1]
+
+
+def test_richest_card_bars_carry_one_decimal(inp):
+    c = ranking.page_facts(inp, "richest")["card"]
+    f = ranking.page_facts(inp, "richest")
+    for b in c["bars"][1:]:
+        assert re.fullmatch(r"\d+\.\d", b["value_str"]), b["value_str"]
+        assert f["values"][f"card:{b['geo']}"] == b["value_str"]

@@ -3,8 +3,9 @@
 // The site address sits directly under the number, so cropping it off also crops the figure.
 // With `png`, the same drawing is a standalone file for resvg (src/cards/card.ts): namespace, size, no class, and
 // font-stretch as a keyword, the only form resvg reads.
-import type { StateFacts } from "./facts.ts";
+import type { CardBar, StateFacts } from "./facts.ts";
 import { esc } from "./text.ts";
+import { fitSize, textWidth, wrap } from "./textwidth.ts";
 import { ORIGIN, S, SITE_NAME } from "../strings/en.ts";
 
 // Fixed image colours (design-system "Build-time card"): ink field, light text, the dark theme's red, bars #343434.
@@ -12,7 +13,7 @@ export const C = { field: "#141414", on: "#f1f1ef", on2: "#a9a9a6", hi: "#e54f3d
 
 const LAYOUT = {
   land: { W: 1200, H: 675, m: 64, title: [96, 30], num: [278, 196], unit: [334, 34], url: [382, 28], claim: [470, 42, 50], cap: [214, 22],
-          bars: [700, 236, 64, 44, 24, 420], foot: [626, 20, 28] },
+          bars: [700, 236, 64, 44, 24, 380], foot: [626, 20, 28] },
   port: { W: 1080, H: 1350, m: 72, title: [124, 46], num: [404, 280], unit: [480, 50], url: [540, 38], claim: [650, 62, 70], cap: [870, 36],
           bars: [72, 900, 62, 48, 36, 760], foot: [1310, 28, 44] },
 } as const;
@@ -25,6 +26,42 @@ export function t(x: number | string, y: number | string, size: number, txt: str
 }
 
 const num = (n: number) => String(+n.toFixed(2));
+const PAD = 12, GAP = 10;
+
+// The bars of a card. A name goes inside its bar when it fits there, otherwise after the bar, with the label (the
+// state's rank, or another bar's value) after it. The bar scale shrinks from `bwMax` until every label ends by `right`.
+export function barsSvg(bars: CardBar[], bx: number, by: number, rh: number, bh: number, fs: number, bwMax: number, right: number): string {
+  const lab = (b: CardBar) => (b.is_self ? b.rank_label : b.value_str);
+  const nameW = (b: CardBar) => textWidth(b.name, fs, b.is_self ? 700 : 500);
+  const width = (b: CardBar, bw: number) => Math.max(bw * b.frac, 8);
+  const inside = (b: CardBar, bw: number) => nameW(b) + 2 * PAD <= width(b, bw);
+  const tail = (b: CardBar, bw: number) => (inside(b, bw) ? 0 : nameW(b) + (lab(b) ? GAP : 0))
+    + (lab(b) ? textWidth(lab(b), fs, b.is_self ? 700 : 400) : 0);
+  let bw = bwMax;
+  for (let k = 0; k < 8; k++) {
+    let fit = bw;
+    for (const b of bars) {
+      const tl = tail(b, bw);
+      if (tl && bx + width(b, bw) + PAD + tl > right) fit = Math.min(fit, (right - bx - PAD - tl) / b.frac);
+    }
+    if (fit >= bw) break;
+    bw = Math.floor(fit);
+  }
+  return bars.map((b, i) => {
+    const w = width(b, bw), yy = by + i * rh, ty = num(yy + bh / 2 + fs * 0.36), weight = b.is_self ? 700 : 500;
+    const inBar = inside(b, bw), nx = inBar ? bx + PAD : bx + w + PAD, lx = inBar ? bx + w + PAD : nx + nameW(b) + GAP;
+    // the state's own bar carries its rank, not a second ₹ figure (one figure per image)
+    return `<rect x="${bx}" y="${yy}" width="${Math.round(w)}" height="${bh}" rx="3" fill="${b.is_self ? C.hi : C.bar}"/>`
+      + t(num(nx), ty, fs, esc(b.name), C.on, weight)
+      + (lab(b) ? t(num(lx), ty, fs, esc(lab(b)), b.is_self ? C.on : C.on2, b.is_self ? 700 : 400) : "");
+  }).join("");
+}
+
+// A caption over the bar column, wrapped to its width; the last line sits at `y`, earlier lines above it.
+export function capSvg(text: string, x: number, y: number, size: number, maxW: number): string {
+  const lines = wrap(text, size, maxW), lh = Math.round(size * 1.25);
+  return lines.map((l, k) => t(x, y - (lines.length - 1 - k) * lh, size, esc(l), C.on2)).join("");
+}
 
 // The root of a standalone card file (resvg): namespace and pixel size, no class.
 export const pngRoot = (W: number, H: number, label: string) =>
@@ -33,26 +70,25 @@ export const pngRoot = (W: number, H: number, label: string) =>
 export function posterSvg(f: StateFacts, orient: "land" | "port", png = false): string {
   const c = f.card, L = LAYOUT[orient], { W, H, m } = L;
   const narrow = (pct: string) => (png ? "condensed" : pct);
+  const [bx, by, rh, bh, fs, bw] = L.bars;
+  // the left column ends before the bar column in landscape; in portrait it is the full width
+  const colW = (orient === "land" ? bx - 24 : W - m) - m;
+  const url = ORIGIN.replace(/^https?:\/\//, "") + f.path;
   const out = [`<rect width="${W}" height="${H}" fill="${C.field}"/>`,
-    t(m, L.title[0], L.title[1], esc(c.title), C.on2, 600),
+    t(m, L.title[0], fitSize(c.title, L.title[1], colW, 600), esc(c.title), C.on2, 600),
     t(m - 6, L.num[0], L.num[1], esc(c.figure), C.on, 700, "start", narrow("75%")),
-    t(m, L.unit[0], L.unit[1], esc(c.unit), C.on),
-    t(m, L.url[0], L.url[1], esc(ORIGIN.replace(/^https?:\/\//, "") + f.path), C.on2, 600)];
+    t(m, L.unit[0], fitSize(c.unit, L.unit[1], colW), esc(c.unit), C.on),
+    t(m, L.url[0], fitSize(url, L.url[1], colW, 600), esc(url), C.on2, 600)];
   const [y0, size, lh] = L.claim;
   (c.claim ?? []).forEach((line, k) => {  // the ratio phrase is red where a line starts with it
     const hi = c.claim_ratio && line.startsWith(c.claim_ratio) ? c.claim_ratio : "";
     const body = hi ? `<tspan fill="${C.hi}">${esc(hi)}</tspan>${esc(line.slice(hi.length))}` : esc(line);
-    out.push(`<text x="${m}" y="${y0 + k * lh}" font-size="${size}" font-weight="700" fill="${C.on}" font-stretch="${narrow("80%")}">${body}</text>`);
+    // sized on the 75% instance with room for the page's 80%
+    const sz = fitSize(line, size, colW / 1.07, 700, true);
+    out.push(`<text x="${m}" y="${y0 + k * lh}" font-size="${sz}" font-weight="700" fill="${C.on}" font-stretch="${narrow("80%")}">${body}</text>`);
   });
-  const [bx, by, rh, bh, fs, bw] = L.bars;
-  out.push(t(bx, L.cap[0], L.cap[1], esc(c.bars_title ?? ""), C.on2));
-  (c.bars ?? []).forEach((b, i) => {
-    const w = Math.max(bw * b.frac, 8), yy = by + i * rh, ty = num(yy + bh / 2 + fs * 0.36);
-    // the state's own bar carries its rank, not a second ₹ figure (one figure per image)
-    out.push(`<rect x="${bx}" y="${yy}" width="${Math.round(w)}" height="${bh}" rx="3" fill="${b.is_self ? C.hi : C.bar}"/>`
-      + t(bx + 12, ty, fs, esc(b.name), C.on, b.is_self ? 700 : 500)
-      + t(num(bx + w + 12), ty, fs, esc(b.is_self ? b.rank_label : b.value_str), b.is_self ? C.on : C.on2, b.is_self ? 700 : 400));
-  });
+  out.push(capSvg(c.bars_title ?? "", bx, L.cap[0], L.cap[1], W - m - bx));
+  out.push(barsSvg(c.bars ?? [], bx, by, rh, bh, fs, bw, W - m));
   const [fy, fs1, fs2] = L.foot;
   const src = esc(f.captions.card), lic = esc(S.licence2);
   if (orient === "land") {

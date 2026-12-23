@@ -26,6 +26,11 @@ def bare(m: dict, v: float) -> str:
     return {"lakh_crore": fmt.lakh_crore, "indian": fmt.indian, "pct2": lambda x: f"{x:.2f}"}[m["fmt"]](v)
 
 
+def card_bare(m: dict, v: float) -> str:
+    """A share-card bar value: lakh crore to one decimal on every card (as the state card); rupees stay whole."""
+    return fmt.lakh_crore(v, 1) if m["fmt"] == "lakh_crore" else bare(m, v)
+
+
 def show(m: dict, v: float) -> str:
     b = bare(m, v)
     return {"lakh_crore": f"₹{b} lakh crore", "indian": f"₹{b}", "pct2": f"{b}%"}[m["fmt"]]
@@ -206,10 +211,10 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     for cg, val in card_rows:
         card_bars.append({"geo": cg, "name": name[cg], "value": val, "frac": val / vmax5,
                           # the leader's figure is the card's headline, so its bar carries no second figure
-                          "value_str": "" if cg == lead_geo else bare(lead_m, val), "rank_label": "",
+                          "value_str": "" if cg == lead_geo else card_bare(lead_m, val), "rank_label": "",
                           "is_self": cg == lead_geo})
         if cg != lead_geo:
-            v[f"card:{cg}"] = bare(lead_m, val)
+            v[f"card:{cg}"] = card_bare(lead_m, val)
     title = f"{'Richest' if rich else 'Poorest'} state in India, {year}"
     figure = f"₹{bare(lead_m, lead_val)}"
     unit = "lakh crore at current prices" if k0 == "g" else "per person at current prices"

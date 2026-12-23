@@ -7,7 +7,7 @@
 // Names and bytes depend only on the facts; the manifest's first-served date (today in India for a new file, kept from
 // the existing manifest for a file already listed) is the only date.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FACTS_DIR, loadPage, loadSite, type PageMedia } from "../src/lib/facts.ts";
 import { brandSvg, cardPng, cardSvg } from "../src/cards/card.ts";
@@ -15,7 +15,10 @@ import { embedSvg } from "../src/lib/trend.ts";
 import { toCsv } from "../src/lib/csv.ts";
 import { hashName } from "../src/lib/media.ts";
 
-const OUT = process.env.MEDIA_OUT ? resolve(process.env.MEDIA_OUT) : fileURLToPath(new URL("../.media/", import.meta.url));
+// MEDIA_OUT must be absolute (infra/scripts/finalize.mjs reads the same variable from another directory).
+if (process.env.MEDIA_OUT && !isAbsolute(process.env.MEDIA_OUT))
+  throw new Error(`MEDIA_OUT must be an absolute path, got "${process.env.MEDIA_OUT}"`);
+const OUT = process.env.MEDIA_OUT || fileURLToPath(new URL("../.media/", import.meta.url));
 const SUBDIRS = ["cards", "csv", "embed"];
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const enc = new TextEncoder();

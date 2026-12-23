@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { headersFor, robotsFor, finalize, CSP } from "../scripts/finalize.mjs";
+import { headersFor, robotsFor, finalize, CSP, mediaOutDir, MEDIA_OUT } from "../scripts/finalize.mjs";
 
 test("staging headers carry noindex and every security header", () => {
   const h = headersFor("staging");
@@ -104,4 +104,11 @@ test("production finalize removes the admin page; staging keeps it", () => {
     finalize(d, env);
     assert.equal(existsSync(join(d, "admin")), env === "staging");
   }
+});
+
+test("MEDIA_OUT must be an absolute path; unset means site/.media", () => {
+  assert.equal(mediaOutDir({}), MEDIA_OUT);
+  assert.ok(MEDIA_OUT.endsWith(join("site", ".media") + "/") || MEDIA_OUT.endsWith(join("site", ".media")));
+  assert.equal(mediaOutDir({ MEDIA_OUT: "/tmp/m" }), "/tmp/m");
+  assert.throws(() => mediaOutDir({ MEDIA_OUT: "site/.media" }), /absolute/);
 });

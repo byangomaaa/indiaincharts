@@ -1,7 +1,7 @@
 // Writes the environment's _headers and robots.txt into a built site directory; production loses /admin, staging gets
 // the media build under /media/ (its MEDIA_BASE).
 import { writeFileSync, existsSync, rmSync, cpSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ENVS = ["staging", "production"];
@@ -16,6 +16,14 @@ export const CSP = policy("'none'");
 export const EMBED_CSP = policy("*");
 export const SITEMAP = "https://indicharts.com/sitemap-index.xml";
 export const MEDIA_OUT = fileURLToPath(new URL("../../site/.media/", import.meta.url));
+
+// The media build directory: MEDIA_OUT from the environment, which must be absolute (site/scripts/media.ts runs in
+// site/, this script in the repository root, so a relative path would name two places), else site/.media.
+export function mediaOutDir(env = process.env) {
+  if (!env.MEDIA_OUT) return MEDIA_OUT;
+  if (!isAbsolute(env.MEDIA_OUT)) throw new Error(`MEDIA_OUT must be an absolute path, got "${env.MEDIA_OUT}"`);
+  return env.MEDIA_OUT;
+}
 const COMMON = [
   `Content-Security-Policy: ${CSP}`,
   "Strict-Transport-Security: max-age=31536000; includeSubDomains",
@@ -59,7 +67,7 @@ export function finalize(distDir, env, mediaDir) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [distDir, env] = process.argv.slice(2);
-  const mediaDir = process.env.MEDIA_OUT || MEDIA_OUT;
+  const mediaDir = mediaOutDir();
   finalize(distDir, env, mediaDir);
   console.log(`finalize: wrote _headers and robots.txt for ${env} into ${distDir}` + (env === "staging" ? `; copied ${mediaDir} to media/` : ""));
 }

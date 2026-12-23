@@ -70,3 +70,8 @@ def test_every_printed_number_is_in_values():
         for t in token.findall(str(text)):
             assert t in have, (t, text)
     assert c["label"].startswith("Share card: ₹100 in 2013 is worth ₹177 in 2025 prices")
+
+
+def test_card_chart_label_names_the_line_and_its_years():
+    c = calc.page_facts(L.load(FROZEN))["card"]
+    assert c["chart_label"] == "Value by year, 2013–2025"

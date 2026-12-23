@@ -21,6 +21,11 @@ def lakh_crore(crore, dec=2):
     return f"{crore / 1e5:.{dec}f}"
 
 
+def poss(name: str, mark: str = "'") -> str:
+    """The possessive of a name: "Goa's", and "Andaman and Nicobar Islands'" for a name ending in s."""
+    return name + mark + ("" if name.endswith("s") else "s")
+
+
 def ordinal(n):
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
