@@ -33,7 +33,7 @@ const media = mediaOf(f);
 const trend = stateTrend(f);
 // The embed code readers copy (embedCode: iframe of the shared embed page, title escaped).
 const embed = embedCode(ORIGIN, f.page_id, f.h1);
-const bars = f.rank_bars.map((b) => ({ ...b, on: b.is_self }));
+const bars = f.rank_bars.map((b) => ({ ...b, on: b.is_self, brk: b.break }));
 const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.cur }, { v: r.con, rn: r.growth && ` ${r.growth}` }, { v: r.pc }] }));
 ---
 <Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={media.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc}>

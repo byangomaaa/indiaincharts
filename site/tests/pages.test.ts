@@ -166,7 +166,7 @@ test("home map: all units and disputed areas drawn, a link on each unit that has
   const linked = m.units.filter((u: { path: string | null }) => u.path);
   assert.equal(linked.length, 32);
   assert.equal(new Set([...svg.matchAll(/<a href="([^"]+)"/g)].map((a) => a[1])).size, linked.length);
-  assert.doesNotMatch(svg, /<a href="[^"]*"><g class="st g2"><title>(Ladakh|Nagaland|Lakshadweep|Dadra and Nagar Haveli and Daman and Diu)<\/title>/);
+  assert.doesNotMatch(svg, /<a href="[^"]*"><g class="st \w+"><title>(Ladakh|Nagaland|Lakshadweep|Dadra and Nagar Haveli and Daman and Diu)<\/title>/);
   for (const u of m.units) {
     if (u.path) assert.ok(svg.includes(`<a href="${u.path}"`), u.name);
     assert.ok(svg.includes(`<title>${esc(u.name)}</title>`), u.name);

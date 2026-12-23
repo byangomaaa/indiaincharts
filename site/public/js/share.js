@@ -151,7 +151,8 @@
     if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText(asis ? "First " + n + " of " + rows.length + " states and UTs. Every one at the address above." : "Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
   };
   var drawBars = function (ctx, P, box, u, shot) {
-    var items = [].map.call(inShot(shot, ".hbars").querySelectorAll("li"), function (li) {
+    var list = inShot(shot, ".hbars"), gap = list.querySelector(".gap"), brk = gap ? [].indexOf.call(list.children, gap) : -1;
+    var items = [].map.call(list.querySelectorAll("li:not(.gap)"), function (li) {
       return [li.querySelector(".hn").textContent, li.querySelector("b").textContent, parseFloat(li.querySelector("svg").getAttribute("width")) / 82, li.classList.contains("mine")]; });
     var hl = withLight(function () { return getComputedStyle(root).getPropertyValue("--hl").trim(); }), bar = withLight(function () { return getComputedStyle(root).getPropertyValue("--bar").trim(); });
     var rh = Math.min(box.h / items.length, (box.tall ? 104 : 64) * u), fs = Math.max(16, Math.min((box.tall ? 34 : 26) * u, rh * 0.42)), lw = box.w * 0.3, vw = fs * 4;
@@ -163,6 +164,10 @@
       ctx.textAlign = "left"; ctx.fillStyle = it[3] ? hl : bar; ctx.fillRect(box.x + lw, y + rh * 0.22, bw, rh * 0.56);
       font(ctx, it[3] ? 700 : 500, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.fillText(it[1], box.x + lw + bw + 8 * u, y + rh / 2 + fs * 0.35);
     });
+    if (brk > 0) {  // the dotted break before a state's own bar when it ranks below the bars shown
+      ctx.save(); ctx.setLineDash([0, 9 * u]); ctx.lineCap = "round"; ctx.lineWidth = 3 * u; ctx.strokeStyle = P.muted;
+      ctx.beginPath(); ctx.moveTo(box.x + lw, y0 + brk * rh); ctx.lineTo(box.x + box.w, y0 + brk * rh); ctx.stroke(); ctx.restore();
+    }
   };
   var drawLegend = function (ctx, P, box, u, shot) {  // the map's HTML legend, redrawn above the map, with its unit
     var lgEl = inShot(shot, ".mlegend");

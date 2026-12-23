@@ -60,17 +60,9 @@ test("P3, P6: financial years, the licence name and ranking values do not break"
   assert.match(home, /<footer>[\s\S]*<a class="nw" href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" rel="license">CC BY 4\.0<\/a>/);
 });
 
-test("P4: the home map carries the brand inside it and the boundary credit under it", on, () => {
+test("P4: the home map carries the brand inside it, and its legend and data and boundary credit under it", on, () => {
   const home = page("/");
   const svg = home.match(/<svg[^>]*class="indiamap home"[\s\S]*?<\/svg>/)![0];
   assert.match(svg, /<text class="wm" x="0" y="[\d.]+">IndiCharts<\/text><\/svg>$/);
-  assert.match(home, /<\/svg><figcaption><p class="mcredit">Boundaries: Survey of India\.<\/p><\/figcaption><\/figure>/);
-});
-
-test("P4: in dark mode the home map's flat fill is the quiet bar grey", () => {
-  const c = css("components.css");
-  const rule = /\.indiamap\.home \.g2 path,[^{]*\.indiamap\.home \.mk\.g2 circle:not\(\.hit\)\{fill:var\(--bar\)\}/;
-  const dark = c.match(/@media \(prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\) [^}]*\}\}/)?.[0] ?? "";
-  assert.match(dark, rule, "system dark theme");
-  assert.match(c, new RegExp(String.raw`:root\[data-theme=dark\] ` + rule.source), "dark theme chosen with the switch");
+  assert.match(home, /<\/svg><figcaption><div class="mlegend">[\s\S]*?<\/div><p class="mcredit">Data: \d{4}-\d{2}\. Source: [^<]+\. Boundaries: Survey of India\.<\/p><\/figcaption><\/figure>/);
 });

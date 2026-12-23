@@ -10,6 +10,3 @@ text.hl{fill:var(--tih)}.lb{font-weight:600;font-size:21px;font-variant-numeric:
 #nd-hatch rect{fill:var(--nd)}#nd-hatch line{stroke:var(--muted);stroke-width:1.1}
 .sw0{background:var(--t0)}.sw1{background:var(--t1)}.sw2{background:var(--t2)}.sw3{background:var(--t3)}.sw4{background:var(--t4)}
 .sprite{position:absolute;width:0;height:0}.fs12{--fs:12px}.fs13{--fs:13px}
-/* The home map's flat fill: in dark themes the quiet bar grey, so the map is not the brightest block on the page. */
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .indiamap.home .g2 path,:root:not([data-theme=light]) .indiamap.home .mk.g2 circle:not(.hit){fill:var(--bar)}}
-:root[data-theme=dark] .indiamap.home .g2 path,:root[data-theme=dark] .indiamap.home .mk.g2 circle:not(.hit){fill:var(--bar)}

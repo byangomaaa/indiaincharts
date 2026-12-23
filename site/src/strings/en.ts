@@ -85,7 +85,6 @@ export const HOME = {
   meta: (n: number) => `Charts, tables and short summaries for ${n} states and union territories of India, with the source of every figure.`,
   lede: (n: number) => `Charts, tables and short summaries for ${n} states and union territories, with the source of every figure.`,
   mapAria: "Map of India: select a state or union territory to open its page",
-  mapCredit: "Boundaries: Survey of India.",
   answersH: "Headline answers",
   statesH: (n: number) => `GDP of ${n} states and union territories`,
   toolH: "Inflation calculator",

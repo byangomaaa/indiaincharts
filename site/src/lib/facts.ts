@@ -12,7 +12,7 @@ export interface Answer { text: string; figure: string | null }
 export interface Csv { header: string[]; rows: string[][] }
 export type MethodRow = [string, string];
 
-export interface CardBar { geo: string; name: string; value: number; frac: number; value_str: string; rank_label: string; is_self: boolean }
+export interface CardBar { geo: string; name: string; value: number; frac: number; value_str: string; rank_label: string; is_self: boolean; break: boolean }
 export interface Card {
   title: string; figure: string; unit: string; label: string;
   bars?: CardBar[]; bars_title?: string; claim?: string[]; claim_ratio?: string | null; name?: string; year?: string;
@@ -61,7 +61,7 @@ interface Common {
 
 export interface StandItem { label: string; figure: string; sub: string }
 export interface TrendPoint { year: string; nominal_lc: number; real_lc: number }
-export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean }
+export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean; break: boolean }
 export interface StateRow { year: string; cur: string; con: string; growth: string; pc: string }
 export interface StateFacts extends Common {
   kind: "state"; geo: string; name: string; slug: string; first: string; latest: string; prev: string;
@@ -100,7 +100,8 @@ export interface SiteFacts {
     answers: { key: string; label: string; name: string; figure: string; year: string; path: string; caption: string }[];
     state_count: number;
     states: { name: string; path: string }[];
-    map: { w: number; h: number; units: { geo: string; name: string; d: string; path: string; marker: [number, number] | null }[]; disputed: Disputed[] };
+    map: { w: number; h: number; units: { geo: string; name: string; d: string; path: string; marker: [number, number] | null; shade: string }[]; disputed: Disputed[] };
+    legend: Legend; map_caption: string;
     links: string[];
   };
   corrections: Record<string, string>[];
@@ -115,7 +116,7 @@ const BY_KIND: Record<Kind, string[]> = {
   calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];
-const HOME = ["answers", "states", "state_count", "map", "links"];
+const HOME = ["answers", "states", "state_count", "map", "legend", "map_caption", "links"];
 
 // The site package root, found from this file (also when bundled into a build chunk), never from the working directory.
 function siteRoot(): string {
