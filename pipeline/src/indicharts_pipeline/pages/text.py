@@ -27,8 +27,8 @@ CREATOR = {MOSPI_NAS: "Ministry of Statistics and Programme Implementation (MoSP
 INDICATOR = {"g": "gsdp_current", "p": "pcnsdp_current"}  # ranking measure key -> NAS indicator ("m" is NITI MPI)
 
 # The survey behind NITI Aayog's state MPI figures, as the NITI source line names it.
-NFHS_ROUND, SURVEY_YEARS = "5", "2019-21"
-NFHS = f"NFHS-{NFHS_ROUND}"
+NFHS, SURVEY_YEARS = "NFHS-5", "2019-21"
+NAMED = {NFHS}  # survey round names the facts gate accepts as names, not figures (gate.TOKEN)
 SURVEY_NOTE = f"These are survey estimates ({NFHS}). Small differences between states may not be meaningful."
 NO_LATEST = "The source has no {year} figure for {name}."
 JK_FORMER_STATE = ("Figures for 2011-12 to 2018-19 relate to the former State of Jammu and Kashmir, including "
@@ -302,10 +302,7 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
     if kind == "calc":
         v = f["values"]
         span = caption(f"{v['first_year']} to {v['last_year']}", short(f["datasets"]))
-        # the card's claim line is the average rate to the latest month, so its data run to that month
-        card = caption(f"{v['first_year']} to {month_label(f['default']['to'])}", short(f["datasets"])) \
-            if f["card"].get("claim") else span
-        return {"chart": span, "table": span, "card": card}
+        return {"chart": span, "table": span, "card": span}
     raise ValueError(f"unknown page kind {kind!r}")
 
 

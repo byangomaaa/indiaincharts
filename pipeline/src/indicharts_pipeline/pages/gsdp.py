@@ -135,7 +135,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
          f"{v['real_multiple']} times after adjusting for prices, an average real growth of {v['real_cagr']}% a year."
          + (f" {name_s} only year of real contraction was {deepest} ({fmt.pct(growth[deepest])})."
             if len(span_contractions) == 1 else
-            f" {v['contraction_count']} years of real contraction, the deepest in {deepest} ({fmt.pct(growth[deepest])})."
+            f" {name} had {v['contraction_count']} years of real contraction, the deepest in {deepest} "
+            f"({fmt.pct(growth[deepest])})."
             if span_contractions else ""))] if has_span else []
     summary = [
         (f"{name_s} economy {moved} in real terms in {latest}, "

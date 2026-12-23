@@ -83,5 +83,17 @@ def test_notes_and_card_claim():
     f = calc.page_facts(L.load(FROZEN))
     assert f["notes"] == ["Annual figures use the average of the twelve monthly indices.",
                           "The result above uses the latest month, Nov 2026. The table uses yearly averages."]
-    assert f["card"]["claim"] == ["Prices rose 4.9% a year on average, 2013–Nov 2026"]
-    assert f["values"]["rate"] == "4.9" and "₹" not in f["card"]["claim"][0]
+    assert f["card"]["claim"] == ["Prices rose 4.9% a year on average, 2013–2025"]
+    assert f["values"]["card_rate"] == "4.9" and "₹" not in f["card"]["claim"][0]
+    assert f["default"]["to"] == "2026-11" and f["values"]["rate"] == "4.9"   # the page keeps its latest-month rate
+
+
+def test_card_claim_period_is_the_figure_and_chart_period():
+    """The card's figure ("in 2025 prices"), chart (2013–2025) and claim cover one period: first year to last full year."""
+    f = calc.page_facts(L.load(FROZEN))
+    c, v = f["card"], f["values"]
+    span = f"{v['first_year']}–{v['last_year']}"
+    assert c["claim"][0].endswith(f", {span}") and c["chart_label"].endswith(span)
+    assert c["unit"] == f"in {v['last_year']} prices" and f["chart"][-1][0] == v["last_year"]
+    s = calc.from_months({k: o.value for k, o in L.load(FROZEN).cpi.items()})
+    assert v["card_rate"] == f"{calc.convert(s, 100, v['first_year'], v['last_year'])['annual_rate']:.1f}"

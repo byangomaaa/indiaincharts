@@ -150,7 +150,6 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         if l1 == h1:
             summary.append(f"{name[l1]} is lowest on income per person and highest on poverty share in the figures shown.")
         links_geos = [x for x, _ in lead_rows["p"][:3]]
-        v["survey_round"] = text.NFHS_ROUND
 
     # two measures side by side: the leader and the next two
     two_measures = []

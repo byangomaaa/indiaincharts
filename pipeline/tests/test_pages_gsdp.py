@@ -235,7 +235,7 @@ def test_card_claim_counts_states_and_uts(inp):
 def test_two_or_more_contraction_years_get_one_sentence(inp):
     """Owner review 2026-12-23 (item 3): states with several real contraction years say how many and the deepest."""
     f = gsdp.state_facts(inp, "30")  # Goa: 2012-13, 2013-14, 2020-21, 2022-23
-    assert f["summary"][1].endswith(" 4 years of real contraction, the deepest in 2012-13 (−15.4%).")
+    assert f["summary"][1].endswith(" Goa had 4 years of real contraction, the deepest in 2012-13 (−15.4%).")
     assert "only year of real contraction" not in f["summary"][1]
     assert f["values"]["contraction_count"] == "4" and f["values"]["contraction_n"] == "15.4"
     assert not unmatched(f)
@@ -243,7 +243,7 @@ def test_two_or_more_contraction_years_get_one_sentence(inp):
     assert j["summary"][1].endswith(" Jammu and Kashmir's only year of real contraction was 2020-21 (−1.3%).")
     assert "years of real contraction" not in j["summary"][1] and "contraction_count" not in j["values"]
     a = gsdp.state_facts(inp, "12")  # Arunachal Pradesh: two
-    assert a["summary"][1].endswith(" 2 years of real contraction, the deepest in 2020-21 (−3.7%).")
+    assert a["summary"][1].endswith(" Arunachal Pradesh had 2 years of real contraction, the deepest in 2020-21 (−3.7%).")
     assert not unmatched(a)
 
 

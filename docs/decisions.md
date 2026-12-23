@@ -370,7 +370,7 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 **Decision:** the owner approved every recommendation on the review list (`docs/review/2026-12-23.md`):
 1. **Home map:** shaded like the state maps (GSDP, rank year), with legend, brand and data and boundary credit; no red.
 2. **States outside the top bars:** a dotted break before the state's own bar, on the page and on the card.
-3. **Contraction years:** two or more real contraction years in the growth span get "{n} years of real contraction, the deepest in {year} ({−x.x}%)."; one keeps the single-year wording.
+3. **Contraction years:** two or more real contraction years in the growth span get "{State} had {n} years of real contraction, the deepest in {year} ({−x.x}%)."; one keeps the single-year wording.
 4. **Ranking bars on a phone:** the unit once in the bar heading, bare numbers on the bars.
 5. **Ranking hero gap:** closed; the answer row is no longer stretched by the map.
 6. **Poverty ranking note:** "These are survey estimates (NFHS-5). Small differences between states may not be meaningful."
@@ -387,7 +387,8 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 
 **Reason:**
 - Each change answers a question found in the design check; the owner chose the recommended option for each.
-- The calculator card's rate is the page's own figure, computed from 2013 to the latest month, so the claim names that period ("2013–Nov 2026") rather than the chart's annual span; writing "2013–2025" beside it would misstate it.
+- A shared card covers one period: the calculator card's figure ("in 2025 prices"), its chart and its claim all run from the first year to the last full year ("Prices rose 4.9% a year on average, 2013–2025", the annual-average rate over that span). The page's answer keeps its own rate to the latest month.
+- The facts gate reads a named survey round ("NFHS-5", `text.NAMED`) as one name, not as the number 5, so no value exists only to let a survey name pass.
 - MoSPI's state accounts and NITI's MPI have no expected date in the release calendar, so their pages say "No fixed date" instead of a guessed date.
 
 ## 2026-12-22 — Phase 1 site: Python facts and Astro pages, map outlines committed, dates, contact, interim home (owner decisions)

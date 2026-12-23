@@ -236,7 +236,7 @@ def test_next_update_without_estimate(tmp_path):
     assert dict(text.method_rows("state", gsdp.state_facts(i, "18"), i))["Next update"] == "30 November 2027."
 
 
-def test_calc_card_caption_covers_the_claim_period(inp, pages):
-    """The card's claim uses the rate to the latest month, so the card's data period runs to that month."""
+def test_calc_card_caption_is_the_chart_period(inp, pages):
+    """The card's claim, figure and chart all run from the first year to the last full year: one caption period."""
     c = text.captions("calc", pages["calc"][1], inp)
-    assert c["card"] == "Data: 2013 to Nov 2026. Source: MoSPI." and c["chart"] == "Data: 2013 to 2025. Source: MoSPI."
+    assert c["card"] == c["chart"] == "Data: 2013 to 2025. Source: MoSPI."

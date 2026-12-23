@@ -108,8 +108,13 @@ def page_facts(inp: Inputs) -> dict:
 
     notes = ["Annual figures use the average of the twelve monthly indices.",
              f"The result above uses the latest month, {lm}. The table uses yearly averages."]
-    # the card's claim is the page's own average rate, over the period it is computed on (first year to latest month)
-    claim = [f"Prices rose {v['rate']}% a year on average, {first_year}–{lm}"] if rate is not None else []
+    # the card's claim: the average rate over the card's own period (first year to last full year, as its figure and
+    # chart); the page's answer keeps the rate to the latest month
+    card_rate = convert(s, 100, str(first_year), str(last_year))["annual_rate"]
+    if card_rate is not None:
+        v["card_rate"] = f"{card_rate + 0.0:.1f}"
+    claim = ([f"Prices rose {v['card_rate']}% a year on average, {v['first_year']}–{v['last_year']}"]
+             if card_rate is not None else [])
     obs: list[Obs] = list(inp.cpi.values())
     return {
         "page_id": slugs.CALC, "path": f"/tools/{slugs.CALC}/",
