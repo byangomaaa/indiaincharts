@@ -51,6 +51,27 @@ test("a banned word in visible text gives a problem, but not inside ld+json", ()
   assert.deepEqual(run(build({ "x/index.html": OTHER("<p>Western justice, answer.</p>") })).filter((p) => /banned/.test(p)), []);
 });
 
+test("contractions of a banned word give a problem", () => {
+  has(run(build({ "x/index.html": OTHER("<p>We're sure.</p>") })), /banned word "we"/);
+  has(run(build({ "x/index.html": OTHER("<p>We\u2019ve seen it.</p>") })), /banned word "we"/);
+});
+
+test("banned words apply inside summary and label; only the ? rule exempts them", () => {
+  has(run(build({ "x/index.html": OTHER("<details><summary>Is our data just right</summary></details>") })), /banned word "our"/);
+  has(run(build({ "x/index.html": OTHER("<label>Pick just one</label>") })), /banned word "just"/);
+  assert.deepEqual(run(build({ "x/index.html": OTHER("<details><summary>What is X?</summary></details>") })).filter((p) => /banned|question/.test(p)), []);
+});
+
+test("media addresses in data-csv-url and data-card are checked", () => {
+  const bad = (attrs) => run(build({ "x/index.html": OTHER(`<div ${attrs}></div>`) }, { "csv/x.csv": "a" }));
+  has(bad('data-csv-url="/media/csv/gone.csv"'), /gone\.csv/);
+  has(bad('data-csv-url="https://media.indicharts.com/csv/gone.csv"'), /gone\.csv/);
+  has(bad('data-media="/media" data-card="cards/gone.png"'), /gone\.png/);
+  has(bad('data-media="https://media.indicharts.com" data-card="cards/gone.png"'), /gone\.png/);
+  const ok = run(build({ "x/index.html": OTHER('<div data-media="/media" data-csv-url="/media/csv/x.csv" data-card="csv/x.csv"></div>') }, { "csv/x.csv": "a" }));
+  assert.deepEqual(ok.filter((p) => /^\/x\//.test(p) && !/no other page/.test(p)), []);
+});
+
 test("a ? outside summary and label gives a problem; inside it passes", () => {
   has(run(build({ "x/index.html": OTHER("<p>Why?</p>") })), /question mark/);
   assert.deepEqual(run(build({ "x/index.html": OTHER("<details><summary>Why?</summary></details><label>Which?</label>") })).filter((p) => /question/.test(p)), []);

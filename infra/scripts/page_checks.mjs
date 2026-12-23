@@ -51,10 +51,11 @@ export function sections(html, kind) {
 
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#x27;": "'", "&apos;": "'", "&nbsp;": " " };
 
-export function visibleText(html) {
+// Visible text: scripts, styles and the hidden embed <pre> (code, not prose) removed. Pass extra tags to drop too.
+export function visibleText(html, drop = []) {
+  const tags = ["script", "style", "pre", ...drop].join("|");
   return html
-    // <pre> holds the hidden embed code (a URL with "?"), which is code, not prose.
-    .replace(/<(script|style|summary|label|pre)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(new RegExp(`<(${tags})\\b[\\s\\S]*?<\\/\\1>`, "gi"), " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&(?:amp|lt|gt|quot|#39|#x27|apos|nbsp);/g, (m) => ENTITIES[m])
@@ -63,14 +64,16 @@ export function visibleText(html) {
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Banned words apply to all visible text, <summary> and <label> included; only the "?" rule exempts those two.
+// Apostrophes are not word characters, so "We're" matches "we".
 export function textStandard(html, banned) {
   const text = visibleText(html);
   const problems = [];
   for (const w of banned) {
-    const m = new RegExp(`(?<![\\p{L}\\p{N}'’])${esc(w)}(?![\\p{L}\\p{N}'’])`, "iu").exec(text);
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}(?![\\p{L}\\p{N}])`, "iu").exec(text);
     if (m) problems.push(`banned word "${w}": "…${text.slice(Math.max(0, m.index - 25), m.index + w.length + 25).trim()}…"`);
   }
-  if (text.includes("?")) problems.push("a question mark in visible text outside <summary> and <label>");
+  if (visibleText(html, ["summary", "label"]).includes("?")) problems.push("a question mark in visible text outside <summary> and <label>");
   return problems;
 }
 
@@ -91,12 +94,22 @@ function resolveLocal(distDir, href) {
   return existsSync(join(p, "index.html")) ? join(p, "index.html") : null;
 }
 
+// An address in the media build -> its path inside mediaDir (null when it is not a media address).
+function mediaPath(addr) {
+  const prefix = [...MEDIA_PREFIXES, "/media/"].find((p) => addr.startsWith(p));
+  return prefix === undefined ? null : decodeURI(addr.slice(prefix.length).split(/[?#]/)[0]);
+}
+
 const ids = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 // pages: Map url -> html. Returns Map url -> problems.
 export function links(distDir, mediaDir, pages) {
   const out = new Map();
   const add = (url, msg) => out.set(url, [...(out.get(url) ?? []), msg]);
+  const checkMedia = (url, shown, addr) => {
+    const rel = mediaPath(addr);
+    if (rel !== null && !existsSync(join(mediaDir, rel))) add(url, `${shown}: not in the media build`);
+  };
   const inbound = new Set();
   const idCache = new Map();
   const idsOf = (file, html) => idCache.get(file) ?? idCache.set(file, ids(html ?? readFileSync(file, "utf8"))).get(file);
@@ -115,6 +128,15 @@ export function links(distDir, mediaDir, pages) {
           if (target !== url) inbound.add(target);
         }
       }
+    }
+    // Data attributes read by the share script: data-csv-url is an address; data-card is relative to the element's
+    // data-media base, or else the page's first data-media.
+    const pageBase = /\sdata-media="([^"]*)"/.exec(html)?.[1];
+    for (const m of html.matchAll(/\sdata-csv-url="([^"]*)"/g)) checkMedia(url, m[1], m[1]);
+    for (const tag of html.matchAll(/<[a-z][^>]*\sdata-card="([^"]*)"[^>]*>/g)) {
+      const base = /\sdata-media="([^"]*)"/.exec(tag[0])?.[1] ?? pageBase;
+      if (base === undefined) add(url, `data-card="${tag[1]}": no data-media base`);
+      else checkMedia(url, `data-card="${tag[1]}"`, `${base.replace(/\/$/, "")}/${tag[1]}`);
     }
     for (const m of html.matchAll(/https:\/\/(?:media\.indicharts\.com\/|staging\.indicharts\.com\/media\/)[^"'\s<>)\\]+/g)) {
       const prefix = MEDIA_PREFIXES.find((p) => m[0].startsWith(p));
