@@ -14,11 +14,14 @@ text.hl{fill:var(--tih)}.lb{font-weight:600;font-size:21px;font-variant-numeric:
    have no hover); on hover and focus text and underline turn --link, the muted ink-blue used for nothing else. The
    state list (.plist: list items on home, bare links in the all-states block) runs in 2 columns on phones, 3 from 640 px, 4 from 1000 px; each
    entry is a 44 px target; the page's own state is plain bold text. Linked map units: pointer and a --link outline on
-   hover and focus; the fill never changes. Never red. */
+   hover and focus; the fill never changes. Never red. Where share.js runs it marks the map (.jr) and draws the hovered
+   or focused state's outline on top (.hov: 2 px --link on a 4.5 px page-colour halo, .h0), and only there the focus
+   outline gives way to it; the home map and pages without JavaScript keep the 2 px ink focus ring. */
 :is(.hbars,tbody th,.plist,.explore) a{color:inherit;text-decoration-line:underline;text-decoration-color:var(--muted);text-decoration-thickness:1px;text-underline-offset:.2em}
 :is(.hbars,tbody th,.plist,.explore) a:is(:hover,:focus-visible){color:var(--link);text-decoration-color:var(--link);text-decoration-thickness:2px}
 .plist{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;line-height:1.3;color:var(--ink2)}@media (min-width:640px){.plist{columns:3}}@media (min-width:1000px){.plist{columns:4}}
 .plist>*,.plist li>a{display:flex;align-items:center;min-height:44px;break-inside:avoid}.plist [aria-current]{color:var(--ink);font-weight:600}
 .explore{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}.explore a{display:inline-flex;align-items:center;min-height:44px}
-.indiamap a{cursor:pointer}.indiamap a:focus-visible{outline:none}
+.indiamap a{cursor:pointer}.indiamap.jr a:focus-visible{outline:none}
+.hov{pointer-events:none}.hov path{fill:none;stroke:var(--link);stroke-width:2px;stroke-linejoin:round}.hov .h0{stroke:var(--surface);stroke-width:4.5px}
 .indiamap a[href]:is(:hover,:focus-visible) path,.indiamap a[href]:is(:hover,:focus-visible) circle:not(.hit){stroke:var(--link);stroke-width:1.5}

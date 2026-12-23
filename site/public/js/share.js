@@ -290,7 +290,8 @@
     if (!t.closest || !t.closest(".chartbox")) hideTips();
     // a state that links to its page: a click opens it; on a phone the first tap shows its figure and a second tap on
     // the same state opens the page
-    if (st && st.closest("a[href]")) { if (!phone || shown) return; ev.preventDefault(); }
+    // (keyboard and screen-reader activation, detail 0, opens at once)
+    if (st && st.closest("a[href]")) { if (!phone || shown || !ev.detail) return; ev.preventDefault(); }
     tipFor = st;
     if (st && mapTip) {  // phones have no hover: a tap shows the state's figure
       var tt = st.querySelector("title"), box = mapTip.parentNode.getBoundingClientRect();
@@ -327,8 +328,9 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { closeMenu(true); hideTips(); } });
   // ---- map states that are links: the hover and focus outline on top ----
   // SVG paints in document order, so a state's own outline lies partly under its neighbours. A copy of the hovered or
-  // focused state's shape (.hov: a --link line on a page-colour halo) is drawn after the states, under the labels;
-  // the links themselves never move, so the keyboard order stays.
+  // focused state's shape (.hov, styled in components.css: a --link line on a page-colour halo) is drawn after the
+  // states, under the labels; the links themselves never move, so the keyboard order stays. Each map with such links
+  // gets "jr", which lets the CSS drop the browser's focus outline there (this ring replaces it).
   var hov = null, cur = null;
   var ring = function (a) {
     if (a === cur) return;
@@ -337,13 +339,13 @@
     var src = a && a.querySelector("path");
     if (!src) return;
     var NS = "http://www.w3.org/2000/svg";
-    hov = document.createElementNS(NS, "g"); hov.setAttribute("class", "hov"); hov.style.pointerEvents = "none";
-    [["var(--surface)", 4.5], ["var(--link)", 2]].forEach(function (k) {
-      var p = document.createElementNS(NS, "path"); p.setAttribute("d", src.getAttribute("d"));
-      p.style.cssText = "fill:none;stroke-linejoin:round;stroke:" + k[0] + ";stroke-width:" + k[1] + "px"; hov.appendChild(p);
+    hov = document.createElementNS(NS, "g"); hov.setAttribute("class", "hov");
+    ["h0", "h1"].forEach(function (c) {
+      var p = document.createElementNS(NS, "path"); p.setAttribute("d", src.getAttribute("d")); p.setAttribute("class", c); hov.appendChild(p);
     });
     a.ownerSVGElement.insertBefore(hov, a.ownerSVGElement.querySelector(".lb,.wm"));
   };
+  document.querySelectorAll(".indiamap").forEach(function (m) { if (m.querySelector("a.st[href]")) m.classList.add("jr"); });
   var mapLink = function (el) { return (el && el.closest && el.closest(".indiamap a.st[href]")) || null; };
   var focused = function () { var f = mapLink(document.activeElement); return f && f.matches(":focus-visible") ? f : null; };
   document.addEventListener("mouseover", function (ev) { ring(mapLink(ev.target) || focused()); });

@@ -102,3 +102,16 @@ test("link styling: a resting underline, --link on hover and focus only, never r
   for (const m of all.matchAll(/[^}]*--link[^}]*\}/g)) assert.doesNotMatch(m[0], /--hl/, m[0]);
   assert.doesNotMatch(all.match(/[^}]*:is\(:hover,:focus-visible\)[^}]*\}/g)!.join(""), /--hl/);
 });
+
+test("fix 1: the focus ring is removed only on maps where share.js draws its own; the ring is styled in CSS", () => {
+  const c = css("components.css"), s = js("share.js");
+  assert.doesNotMatch(c, /\.indiamap a:focus-visible\{outline:none\}/, "the home map (no share.js) keeps the focus ring");
+  assert.match(c, /\.indiamap\.jr a:focus-visible\{outline:none\}/);
+  assert.match(s, /classList\.add\("jr"\)/, "share.js marks the maps whose ring it draws");
+  assert.match(c, /\.hov\{[^}]*pointer-events:none/);
+  assert.match(c, /\.hov path\{[^}]*stroke:var\(--link\)/);
+  const ring = s.slice(s.indexOf("map states that are links"), s.indexOf("contents list"));
+  assert.doesNotMatch(ring, /\.style\b/, "no style set from the ring code");
+  // keyboard or screen-reader activation (detail 0) never needs a second tap
+  assert.match(s, /if \(!phone \|\| shown \|\| !ev\.detail\) return;/);
+});
