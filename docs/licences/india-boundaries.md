@@ -133,3 +133,5 @@ The prototype therefore uses **a third-party mirror of the SoI state file**:
 ## Committed outlines (owner decision 2026-12-22)
 
 `data/geo/india-states.json` is committed: 32,536 bytes of projected, simplified SVG paths (600 × 689 units), made by `pipeline/geo/india_map.py` from the Survey of India state boundaries. It holds the same outlines that every page shows as an inline map, at screen detail. The Guidelines (15 Feb 2021, clause 4 (xiii)) allow SoI boundaries to be displayed digitally. The downloaded shapefile, the ramSeraph mirror copy and any full-detail GeoJSON stay out of git and are never offered for download.
+
+Processing at build time (2026-12-23): vertices rounded to whole units of the 600-wide display grid at build time; on-screen movement ≤0.38 px; source file unchanged. (Half a unit per axis at the largest map width, 460 px. `round_path` in `pipeline/src/indicharts_pipeline/pages/geo_map.py` rounds absolute coordinates, so shared borders stay identical, and keeps any ring that would collapse at whole units at its 0.1 precision.)

@@ -230,7 +230,8 @@ def test_ranking_values_hold_no_constants(inp):
     before = dict(f["values"])
     t = texts.texts_for("ranking", f, inp)
     added = set(f["values"]) - set(before)
-    assert added and all(k.startswith("legend:") for k in added), added   # only the legend numbers it prints
+    # only the legend numbers it prints, and the count of state pages in the all-states block
+    assert added and all(k.startswith("legend:") or k == "all_states_n" for k in added), added
     assert t["table_caption"].startswith("Figure after each value: rank, 1 = highest value.")
 
 

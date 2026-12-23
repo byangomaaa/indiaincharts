@@ -61,6 +61,9 @@ export function checkConfigs(paths) {
     if (c.preview_urls !== false) problems.push(`${p}: preview_urls must be false`);
     if ("main" in c) problems.push(`${p}: no Worker script allowed (remove "main")`);
     if (!c.assets || !c.assets.directory) problems.push(`${p}: assets.directory is required`);
+    // the site's relative links ("../goa/") resolve only if every page address ends in "/" (Task 19)
+    if (/(^|\/)site\/dist\/?$/.test(c.assets?.directory ?? "") && c.assets.html_handling !== "auto-trailing-slash")
+      problems.push(`${p}: html_handling must be "auto-trailing-slash" (the site's relative links need it)`);
   }
   return problems;
 }

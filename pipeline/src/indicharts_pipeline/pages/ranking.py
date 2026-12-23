@@ -168,7 +168,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
         for g, val in rows:
             r = rank[m["key"]][g]
             out.append({"geo": g, "name": name[g], "rank": r, "value": val, "frac": val / vmax,
-                        "value_str": bare(m, val), "is_lead": g == rows[0][0],
+                        "value_str": bare(m, val), "is_lead": g == rows[0][0], "path": gsdp.page_path(inp, g),
                         "title": f"{name[g]}: {show(m, val)} ({m['year']}), rank {r} of {n}"})
             v[f"bar:{m['key']}:{g}"], v[f"bar:{m['key']}:{g}:rank"] = bare(m, val), str(r)
         return out
@@ -182,7 +182,7 @@ def page_facts(inp: Inputs, kind: Literal["richest", "poorest"]) -> dict:
     order = listed + [g for g in units if g not in listed]
     table = []
     for u in order:
-        row = {"geo": u, "name": name[u]}
+        row = {"geo": u, "name": name[u], "path": gsdp.page_path(inp, u)}
         for m in (first, second):
             k = m["key"]
             if u in m["values"]:

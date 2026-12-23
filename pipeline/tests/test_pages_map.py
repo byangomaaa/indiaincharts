@@ -167,3 +167,68 @@ def test_box_fits_in_square_and_not_across_edge():
 def test_parse_rings_rejects_unsupported_commands():
     with pytest.raises(ValueError):
         ml.parse_rings("M0 0L10 10z")
+
+
+# --- whole-unit vertices (Task 19 fix: byte budget) ---------------------------------------------------------------
+
+def _abs(sub_rings):
+    return [[(round(x * 10), round(y * 10)) for x, y in r] for r in sub_rings]
+
+
+def _edges(rings) -> set[frozenset]:
+    return {frozenset((p, q)) for r in rings for p, q in zip(r, r[1:] + r[:1]) if p != q}
+
+
+def test_round_path_whole_units_drops_zero_steps_and_keeps_collapsing_rings():
+    d = "M10.2 20.6l.2 0 5 0 0 5-5.4-5z" + "M50.1 50.1l.2 0 0 .2z"   # a zero step; the second ring collapses
+    out = geo_map.round_path(d)
+    assert out == "M10 21l5 0 0 5z" + "M50.1 50.1l.2 0 0 .2z"
+    assert len(re.findall("M", out)) == 2
+
+
+def test_rounded_map_keeps_every_subpath(mapped):
+    raw = json.loads(GEO.read_text(encoding="utf-8"))["units"]
+    by_soi = {u["soi_name"]: u for u in mapped[0].values()}
+    for name, u in by_soi.items():
+        compact = geo_map.compact_path(raw[name]["d"])
+        assert u["d"].count("M") == compact.count("M"), name
+    for dsp, src in zip(mapped[1], (u for n, u in raw.items() if geo_map._norm(n).startswith("disputed"))):
+        assert dsp["d"].count("M") == geo_map.compact_path(src["d"]).count("M")
+
+
+def _rings(d: str) -> list[str]:
+    return re.findall(r"M[^Mz]*z", d)
+
+
+def test_rounded_map_vertices_are_whole_units_except_kept_rings(mapped):
+    """Every ring is in whole units, or (a ring that would collapse) exactly its one-decimal original."""
+    raw = json.loads(GEO.read_text(encoding="utf-8"))["units"]
+    kept = whole = 0
+    for u in mapped[0].values():
+        for ring, src in zip(_rings(u["d"]), _rings(geo_map.compact_path(raw[u["soi_name"]]["d"]))):
+            if "." in ring:
+                assert ring == src, (u["soi_name"], ring)
+                kept += 1
+            else:
+                whole += 1
+    assert whole > 10 * kept, (whole, kept)
+
+
+def test_shared_borders_stay_identical(mapped):
+    """An edge two neighbours share before rounding is shared after it (each absolute vertex is rounded by one
+    function), unless it collapses to a point or sits on a ring kept at one decimal."""
+    raw = json.loads(GEO.read_text(encoding="utf-8"))["units"]
+    units = {u["soi_name"]: u for u in mapped[0].values()}
+    before = {n: _edges(_abs(ml.parse_rings(geo_map.compact_path(raw[n]["d"])))) for n in units}
+    after = {n: _edges(_abs(ml.parse_rings(u["d"]))) for n, u in units.items()}
+    r = lambda p: ((p[0] + 5) // 10 * 10, (p[1] + 5) // 10 * 10)
+    names, checked = sorted(units), 0
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            for e in before[a] & before[b]:
+                p, q = tuple(e)
+                if r(p) == r(q) or e in after[a] or e in after[b]:   # collapsed, or on a ring kept at one decimal
+                    continue
+                assert frozenset((r(p), r(q))) in after[a] & after[b], (a, b, sorted(e))
+                checked += 1
+    assert checked > 100, checked

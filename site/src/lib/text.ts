@@ -35,3 +35,15 @@ export function keepWhole(s: string): { text: string; whole: boolean }[] {
   if (at < s.length) out.push({ text: s.slice(at), whole: false });
   return out;
 }
+
+// The address of page `to` as written on page `from` (both site paths ending in "/"): the relative form ("../goa/")
+// where it is shorter than the absolute one, which keeps the state pages inside the byte budget with a link on every
+// state name (Task 19). page_checks resolves both forms. The Worker adds the trailing slash to every page address
+// (html_handling auto-trailing-slash), so a relative address always resolves from the page's own directory.
+export function relHref(from: string, to: string): string {
+  const a = from.split("/").slice(1, -1), b = to.split("/").slice(1, -1);
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rel = "../".repeat(a.length - i) + b.slice(i).map((x) => x + "/").join("");
+  return i < a.length && rel.length < to.length ? rel : to;   // relative only upwards: "../", never "economy/..."
+}

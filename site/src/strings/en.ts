@@ -92,6 +92,14 @@ export const HOME = {
   toolLink: "Open the inflation calculator",
 } as const;
 
+// The explore line on the calculator and the site pages (Task 19: no dead ends). "GDP by state" opens the home
+// page's list of state pages; on a page that carries the all-states block itself, it points at that block.
+export const EXPLORE = {
+  label: "Explore:",
+  links: [{ label: "GDP by state", href: "/#states" }, { label: "Richest state", href: "/economy/richest-state/" },
+          { label: "Poorest state", href: "/economy/poorest-state/" }],
+} as const;
+
 export const MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiCharts.";
 
 export const EMBED = { title: "Chart", missing: "Chart not found.", failed: "The chart could not be loaded.", home: "Go to the home page" } as const;

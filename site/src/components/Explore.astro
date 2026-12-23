@@ -1,0 +1,10 @@
+---
+// The explore line (Task 19: no dead ends) on the calculator and the site pages: the state list and both rankings,
+// as a wrapping row like the sibling links (no "·" that could start a line on a phone).
+// `here`: the page carries the all-states block itself, so "GDP by state" points at that block on the page.
+import { EXPLORE } from "../strings/en.ts";
+interface Props { here?: boolean }
+const { here = false } = Astro.props;
+const href = (h: string) => (here && h === "/#states" ? "#states" : h);
+---
+<p class="explore">{EXPLORE.label}{EXPLORE.links.map((l) => <a href={href(l.href)}>{l.label}</a>)}</p>

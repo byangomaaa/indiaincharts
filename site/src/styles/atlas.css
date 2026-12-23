@@ -59,7 +59,7 @@ h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spac
  .stand dt{order:2}.stand dd{order:1;text-align:left}.stand dd.sub{order:3}}
 .main{display:grid;gap:40px;min-width:0}
 @media (max-width:639px){.page,.main{gap:32px}}
-section{display:grid;gap:14px;min-width:0}
+section,#states{display:grid;gap:14px;min-width:0}
 h2{font:700 1.7rem/1.15 var(--fd);font-stretch:80%;margin:0;text-wrap:balance}
 .lede{margin:0;color:var(--ink2);max-width:62ch}
 figure{margin:0}

@@ -1,0 +1,11 @@
+---
+// "GDP of 32 states and union territories" (Task 19): every state page, alphabetically, in columns, near the foot of
+// every content page. The page's own state is plain text marked aria-current; heading and names are facts texts.
+// The links sit directly in the block, without list items (a nav of links; 288 bytes a page under the budget).
+// Addresses are written relative to the page (`here`, its path) where that is shorter (relHref: byte budget).
+import type { AllStates } from "../lib/facts.ts";
+import { relHref } from "../lib/text.ts";
+interface Props { all: AllStates; here: string }
+const { all, here } = Astro.props;
+---
+<nav aria-labelledby="h-all" id="states"><h2 id="h-all">{all.h2}</h2><div class="plist">{all.items.map((s) => s.path ? <a href={relHref(here, s.path)}>{s.name}</a> : <span aria-current="page">{s.name}</span>)}</div></nav>

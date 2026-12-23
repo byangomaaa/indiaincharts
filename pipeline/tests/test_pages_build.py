@@ -339,3 +339,66 @@ def test_ranking_legends_match_the_map_shades(written):
                 lo, hi = ranking.bare(m, min(shades[b])), ranking.bare(m, max(shades[b]))
                 want.append(lo if lo == hi else f"{lo}–{hi}")
             assert p["texts"]["legend"][layer["key"]]["items"] == want, (pid, layer["key"])
+
+
+# --- internal links between pages (Task 19, owner decision 2026-12-23) -------------------------------------------
+
+def _state_paths(site) -> dict[str, str]:
+    return {p["path"]: p["page_id"] for p in site["pages"] if p["kind"] == "state"}
+
+
+def test_unit_page_path(inp):
+    assert gsdp.page_path(inp, "27") == "/economy/gsdp/maharashtra/"
+    assert gsdp.page_path(inp, "37") is None   # Ladakh: no GSDP figure, no page
+
+
+def test_bars_and_tables_link_each_state_with_a_page(inp, written, site):
+    """Bar names (state and ranking pages) and ranking-table names carry the unit's GDP page; the page's own state and
+    units without a page carry none."""
+    paths = _state_paths(site)
+    mh = _page(written, "gsdp-maharashtra")
+    for b in mh["rank_bars"]:
+        assert b["path"] == (None if b["is_self"] else gsdp.page_path(inp, b["geo"])), b
+    assert [b["path"] for b in mh["rank_bars"] if not b["is_self"]] and all(
+        b["path"] in paths for b in mh["rank_bars"] if b["path"])
+    for pid in (slugs.RICHEST, slugs.POOREST):
+        p = _page(written, pid)
+        for rows in [*p["bars"].values(), p["table"]]:
+            for r in rows:
+                assert r["path"] == gsdp.page_path(inp, r["geo"]), (pid, r["geo"])
+        assert {r["geo"] for r in p["table"] if r["path"] is None} == {"13", "31", "37", "38"}, pid
+    assert _page(written, slugs.RICHEST)["csv"]["rows"][0][0] == "Maharashtra"   # CSV names stay plain
+
+
+def test_maps_link_each_unit_with_a_page(inp, written):
+    """Map units carry their GDP page; the own state on its own page and the 4 units without a page carry none."""
+    for pid in ("gsdp-maharashtra", "gsdp-assam", slugs.RICHEST, slugs.POOREST):
+        m = _page(written, pid)["map"]
+        for u in m["units"]:
+            assert u["path"] == (None if u["mine"] else gsdp.page_path(inp, u["geo"])), (pid, u["geo"])
+        own = 0 if pid in (slugs.RICHEST, slugs.POOREST) else 1
+        assert sum(u["path"] is not None for u in m["units"]) == 32 - own, pid
+
+
+def test_all_states_block_on_every_content_page(inp, written, site):
+    """Every content page lists the 32 state pages alphabetically; the page's own state has no address."""
+    states = site["home"]["states"]
+    for e in site["pages"]:
+        p = _page(written, e["page_id"])
+        a = p["texts"]["all_states"]
+        assert a["h2"] == f"GDP of {len(states)} states and union territories"
+        assert p["values"]["all_states_n"] == str(len(states))
+        assert [x["name"] for x in a["items"]] == [s["name"] for s in states]
+        assert [x["path"] for x in a["items"]] == [None if s["path"] == p["path"] else s["path"] for s in states]
+        assert ("map_hint" in p["texts"]) == (e["kind"] != "calc")
+    assert _page(written, "gsdp-goa")["texts"]["map_hint"] == "Select a state to open its page."
+    assert site["home"]["map_hint"] == "Select a state to open its page."
+
+
+def test_every_new_link_must_be_a_page(monkeypatch, tmp_path):
+    real = gsdp.page_path
+    monkeypatch.setattr(gsdp, "page_path", lambda inp, g: real(inp, g) and real(inp, g).replace("gsdp", "gdp"))
+    with pytest.raises(build.GateError) as e:
+        build.write_all(FROZEN, GEO, tmp_path / "out")
+    assert any("/economy/gdp/maharashtra/" in p and "is not a page" in p for p in e.value.problems)
+    assert list(tmp_path.iterdir()) == []

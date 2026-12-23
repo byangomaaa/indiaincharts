@@ -100,6 +100,7 @@ function mediaPath(addr) {
   return prefix === undefined ? null : decodeURI(addr.slice(prefix.length).split(/[?#]/)[0]);
 }
 
+const SCHEME = /^[a-z][a-z\d+.-]*:/i;  // mailto:, https:, data: ... (not a file of the site)
 const ids = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 // pages: Map url -> html. Returns Map url -> problems.
@@ -118,10 +119,12 @@ export function links(distDir, mediaDir, pages) {
       const [, attr, v] = m;
       if (v.startsWith("#")) {
         if (v.length > 1 && !idsOf(url, html).has(v.slice(1))) add(url, `${attr}="${v}": no element has that id`);
-      } else if (v.startsWith("/") && !v.startsWith("//")) {
-        const file = resolveLocal(distDir, v);
+      } else if ((v.startsWith("/") && !v.startsWith("//")) || (v && !v.startsWith("//") && !SCHEME.test(v))) {
+        // a site address, absolute ("/economy/gsdp/goa/") or relative to the page's own directory ("../goa/")
+        const at = v.startsWith("/") ? v : (({ pathname, hash }) => pathname + hash)(new URL(v, `http://site${url}`));
+        const file = resolveLocal(distDir, at);
         if (!file) { add(url, `${attr}="${v}": no such file`); continue; }
-        const frag = v.split("#")[1];
+        const frag = at.split("#")[1];
         if (frag && file.endsWith(".html") && !idsOf(file, undefined).has(frag)) add(url, `${attr}="${v}": no element has id "${frag}"`);
         if (attr === "href" && file.endsWith(".html")) {
           const target = urlOf(relative(distDir, file));

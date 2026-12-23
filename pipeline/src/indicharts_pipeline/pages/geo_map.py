@@ -7,6 +7,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 
 from .. import tables
@@ -81,6 +82,36 @@ def compact_path(d: str, min_l1: int = 5) -> str:
     return "".join(out)
 
 
+def round_path(d: str) -> str:
+    """Vertices to whole map units (the 600-wide display grid; on screen at most 0.38 px at 460 px wide), for the byte
+    budget. Each absolute vertex is rounded by one function, so a border two neighbours share stays identical; steps
+    that become zero are dropped, then the moves are written relative again. A ring that would collapse (fewer than
+    3 distinct points or no area once rounded: small islands) keeps its one-decimal original, so no subpath is lost."""
+    out = []
+    for sub in re.findall(r"M[^Mz]*z", d):
+        head, _, body = sub[1:-1].partition("l")
+        x, y = (_tenths(t) for t in head.replace("-", " -").split())
+        pts, nums = [(x, y)], [_tenths(t) for t in body.replace("-", " -").split()]
+        for dx, dy in zip(nums[::2], nums[1::2]):
+            x, y = x + dx, y + dy
+            pts.append((x, y))
+        whole: list[tuple[int, int]] = []
+        for px, py in pts:
+            q = ((px + 5) // 10, (py + 5) // 10)   # coordinates are positive: half up
+            if not whole or q != whole[-1]:
+                whole.append(q)
+        while len(whole) > 1 and whole[-1] == whole[0]:   # "z" closes the ring
+            whole.pop()
+        area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(whole, whole[1:] + whole[:1]))
+        if len(whole) < 3 or area == 0:
+            out.append(sub)
+            continue
+        steps = [str(v) for p, q in pairwise(whole) for v in (q[0] - p[0], q[1] - p[1])]
+        txt = "".join((" " if i and not t.startswith("-") else "") + t for i, t in enumerate(steps))
+        out.append(f"M{whole[0][0]} {whole[0][1]}l{txt}z")
+    return "".join(out)
+
+
 def _name_index(inp: Inputs, geography: Path | None) -> dict[str, str]:
     """normalised name or alias -> geo id, for states and UTs."""
     index = {_norm(n): g for g, n in inp.names.items() if inp.types.get(g) != "country"}
@@ -105,7 +136,7 @@ def map_units(geo_json: Path, inp: Inputs, *, geography: Path | None = None
     units: dict[str, dict] = {}
     disputed: list[dict] = []
     for raw, u in geo["units"].items():
-        d = compact_path(u["d"])
+        d = round_path(compact_path(u["d"]))
         if _norm(raw).startswith("disputed"):
             between = raw[raw.find("(") + 1:raw.rfind(")")] if "(" in raw else raw
             disputed.append({"d": d, "between": _strip(between).title()})

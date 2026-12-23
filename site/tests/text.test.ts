@@ -26,3 +26,13 @@ test("embedCode escapes the title inside the copied snippet", () => {
   assert.equal(c, '<iframe src="https://indicharts.com/embed/?chart=gsdp-goa" width="720" height="420" style="border:0"'
     + ' loading="lazy" title="A &quot;B&quot; &amp; &lt;C&gt;"></iframe>');
 });
+
+test("relHref: the shorter of the relative and the absolute address between two pages (Task 19 byte budget)", async () => {
+  const { relHref } = await import("../src/lib/text.ts");
+  assert.equal(relHref("/economy/gsdp/assam/", "/economy/gsdp/goa/"), "../goa/");
+  assert.equal(relHref("/economy/richest-state/", "/economy/gsdp/goa/"), "../gsdp/goa/");
+  assert.equal(relHref("/tools/inflation-calculator/", "/economy/gsdp/goa/"), "/economy/gsdp/goa/");
+  assert.equal(relHref("/", "/economy/gsdp/goa/"), "/economy/gsdp/goa/");
+  for (const [from, to] of [["/economy/gsdp/assam/", "/economy/gsdp/goa/"], ["/economy/poorest-state/", "/economy/gsdp/bihar/"]])
+    assert.equal(new URL(relHref(from, to), `https://indicharts.com${from}`).pathname, to);
+});

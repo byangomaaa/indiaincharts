@@ -23,7 +23,7 @@ def printed(f):
     out += [s for r in f["related"] for s in (r["q"], r["a"])]
     out += [s for r in f["two_measures"] for s in (r["label"], r["name"], r["figure"], r["sub"])]
     out += [s for rows in f["bars"].values() for b in rows for s in (b["name"], b["value_str"], b["title"])]
-    out += [s for r in f["table"] for k, s in r.items() if k != "geo"]
+    out += [s for r in f["table"] for k, s in r.items() if k not in ("geo", "path")]
     out += [s for b in f["card"]["bars"] for s in (b["name"], b["value_str"], b["rank_label"])]
     out += [x["text"] for x in f["links"]]
     return out
