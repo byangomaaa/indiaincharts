@@ -21,7 +21,7 @@ write("good", statePage("good"));
 const { title: _t, ...noTitle } = statePage("bad");
 write("bad", noTitle);
 write("future", { ...statePage("future"), schema: 2 });
-write("site", { schema: 1, pages: [{ kind: "state", page_id: "good" }], home: { answers: [], states: [], map: {}, links: [] }, corrections: [] });
+write("site", { schema: 1, pages: [{ kind: "state", page_id: "good" }], home: { answers: [], states: [], state_count: 0, map: {}, links: [] }, corrections: [] });
 
 test("loadPage returns a complete page", () => {
   const p = loadPage("good", dir);
@@ -46,7 +46,7 @@ test("loadPage checks the keys of the page's kind", () => {
 test("loadSite checks its keys too", () => {
   assert.equal(loadSite(dir).pages.length, 1);
   const d2 = mkdtempSync(join(tmpdir(), "facts-"));
-  writeFileSync(join(d2, "site.json"), JSON.stringify({ schema: 1, pages: [], home: { answers: [], states: [], map: {}, links: [] } }));
+  writeFileSync(join(d2, "site.json"), JSON.stringify({ schema: 1, pages: [], home: { answers: [], states: [], state_count: 0, map: {}, links: [] } }));
   assert.throws(() => loadSite(d2), { message: 'facts/site.json: missing "corrections"' });
 });
 

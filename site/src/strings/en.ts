@@ -27,7 +27,7 @@ export const S = {
   licencePre: "Charts and text: IndiCharts, ",
   licence: "CC BY 4.0",
   licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
-  dataNote: "Data from official sources, as published. Not endorsed by any government body.",
+  dataNote: "Data as published by government sources. Not endorsed by any government body.",
   // content pages: labels with no data in them (every data-bearing heading and sentence comes from the facts texts)
   note: "Note: ",
   updated: "Updated",
@@ -82,11 +82,11 @@ export const CONTACT = {
 
 export const HOME = {
   title: "Indian state statistics, charted",
-  meta: "Charts, tables and short summaries for each state and union territory of India, with the source of every figure.",
-  lede: "Charts, tables and short summaries for each state and union territory, with the source of every figure.",
+  meta: (n: number) => `Charts, tables and short summaries for ${n} states and union territories of India, with the source of every figure.`,
+  lede: (n: number) => `Charts, tables and short summaries for ${n} states and union territories, with the source of every figure.`,
   mapAria: "Map of India: select a state or union territory to open its page",
   answersH: "Headline answers",
-  statesH: "GDP of each state and union territory",
+  statesH: (n: number) => `GDP of ${n} states and union territories`,
   toolH: "Inflation calculator",
   toolText: "Convert an amount between two years with the Consumer Price Index.",
   toolLink: "Open the inflation calculator",
@@ -94,4 +94,4 @@ export const HOME = {
 
 export const MAP_CREDIT = "Boundaries: Survey of India (Administrative Boundary Database, 1:1M), simplified by IndiCharts.";
 
-export const EMBED = { title: "Chart", missing: "Chart not found.", home: "Go to the home page" } as const;
+export const EMBED = { title: "Chart", missing: "Chart not found.", failed: "The chart could not be loaded.", home: "Go to the home page" } as const;

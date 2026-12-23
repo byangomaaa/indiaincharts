@@ -18,16 +18,17 @@ export function methodRows(f: PageFacts, labels: string[]): [string, string][] {
   });
 }
 
-export function sourceLine(f: PageFacts, startsWith: string): string {
-  const s = f.sources.find((x) => x.startsWith(startsWith) || x.includes(startsWith));
-  if (!s) throw new Error(`${f.page_id}: no source line with "${startsWith}"`);
+export function sourceLine(f: PageFacts, prefix: string): string {
+  const s = f.sources.find((x) => x.startsWith(prefix));
+  if (!s) throw new Error(`${f.page_id}: no source line starting "${prefix}"`);
   return s;
 }
 
-// Organization and WebSite for the home page's JSON-LD.
+// Organization and WebSite for the home page's JSON-LD: the site refers to its publisher by @id.
 export function homeLd(name: string, description: string) {
+  const org = `${ORIGIN}/#organization`;
   return [
-    { "@type": "Organization", name, url: ORIGIN },
-    { "@type": "WebSite", name, url: ORIGIN, description },
+    { "@type": "Organization", "@id": org, name, url: ORIGIN },
+    { "@type": "WebSite", name, url: ORIGIN, description, publisher: { "@id": org } },
   ];
 }

@@ -2,12 +2,14 @@
 import SitePage from "../layouts/SitePage.astro";
 import { loadPage } from "../lib/facts.ts";
 import { S } from "../strings/en.ts";
-// The sources list is the first source line of each kind of content page, repeated from the facts.
-const lines = [...new Set(["gsdp-assam", "richest-state", "poorest-state", "inflation-calculator"].flatMap((id) => loadPage(id).sources))];
+import { sourceLine } from "../lib/site.ts";
+// One line per source, in the display order of the content pages (MoSPI state GDP, RBI, NITI, CPI), repeated from the facts.
+const lines = [sourceLine(loadPage("richest-state"), "Source: MoSPI, National Accounts"), sourceLine(loadPage("gsdp-assam"), "Source: RBI"),
+  sourceLine(loadPage("poorest-state"), "Source: NITI Aayog"), sourceLine(loadPage("inflation-calculator"), "Source: MoSPI, Consumer Price")];
 ---
-<SitePage name="About" path="/about/" meta="IndiCharts is an independent project that publishes official Indian statistics as charts, tables and short summaries.">
+<SitePage name="About" path="/about/" meta="IndiCharts is an independent project that turns published Indian government statistics into charts, tables and short summaries.">
   <section aria-labelledby="h-about"><h2 id="h-about">The project</h2>
-    <p>IndiCharts is an independent project by Byangomaaa. It publishes official Indian statistics as charts, tables and short summaries, with the source of every figure.</p></section>
+    <p>IndiCharts is an independent project by Byangomaaa. It turns published Indian government statistics into charts, tables and short summaries, with the source of every figure.</p></section>
   <section aria-labelledby="h-src"><h2 id="h-src">Sources</h2>
     <ul class="plain">{lines.map((l) => <li>{l}</li>)}</ul>
     <p class="mlink">How each figure is computed: <a href={S.methodologyHref}>{S.methodology}</a></p></section>

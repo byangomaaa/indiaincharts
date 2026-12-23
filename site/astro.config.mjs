@@ -9,5 +9,5 @@ export default defineConfig({
   build: { format: "directory", inlineStylesheets: "never" },
   srcDir: "./src",
   publicDir: "./public",
-  outDir: "./dist",
+  outDir: process.env.INDICHARTS_OUT ?? "./dist",
 });

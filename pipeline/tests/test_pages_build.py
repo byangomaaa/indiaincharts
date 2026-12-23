@@ -129,10 +129,14 @@ def test_home(inp, written, site):
     a = {x["key"]: x for x in home["answers"]}
     assert [x["key"] for x in home["answers"]] == ["g", "p", "m"]
     assert a["g"] == {"key": "g", "label": rich["two_measures"][0]["label"], "name": "Maharashtra",
-                      "figure": "₹46.22 lakh crore", "year": "2024-25", "path": RICH}
+                      "figure": "₹46.22 lakh crore", "year": "2024-25", "path": RICH,
+                      "caption": "Data: 2024-25. Source: MoSPI."}
     assert (a["p"]["figure"], a["p"]["year"], a["p"]["path"]) == (rich["two_measures"][1]["figure"], "2024-25", RICH)
     assert (a["m"]["name"], a["m"]["figure"], a["m"]["year"], a["m"]["path"]) == ("Bihar", "33.76%", "2019-21", POOR)
     assert poor["two_measures"][1]["figure"] == "33.76%"
+    assert [x["caption"] for x in home["answers"]] == [
+        "Data: 2024-25. Source: MoSPI.", "Data: 2024-25. Source: MoSPI.", "Data: 2019-21. Source: NITI Aayog."]
+    assert home["state_count"] == len(states) == 32
     assert site["corrections"] == inp.corrections
 
 

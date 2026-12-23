@@ -96,7 +96,8 @@ export interface SiteFacts {
   schema: 1;
   pages: { kind: Kind; page_id: string; path: string; title: string; last_updated: string; links: string[] }[];
   home: {
-    answers: { key: string; label: string; name: string; figure: string; year: string; path: string }[];
+    answers: { key: string; label: string; name: string; figure: string; year: string; path: string; caption: string }[];
+    state_count: number;
     states: { name: string; path: string }[];
     map: { w: number; h: number; units: { geo: string; name: string; d: string; path: string; marker: [number, number] | null }[]; disputed: Disputed[] };
     links: string[];
@@ -113,7 +114,7 @@ const BY_KIND: Record<Kind, string[]> = {
   calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];
-const HOME = ["answers", "states", "map", "links"];
+const HOME = ["answers", "states", "state_count", "map", "links"];
 
 // The site package root, found from this file (also when bundled into a build chunk), never from the working directory.
 function siteRoot(): string {

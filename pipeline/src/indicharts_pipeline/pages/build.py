@@ -159,18 +159,19 @@ def _written(p: dict) -> dict:
     return out
 
 
-def _home(pages: dict[str, dict], mp: _Map) -> dict:
+def _home(pages: dict[str, dict], mp: _Map, inp: Inputs) -> dict:
     """Three headline answers, each from its ranking page's own strings, the state list and the map."""
     def answer(page_id: str, key: str) -> dict:
         p = pages[page_id]
         tm = next(t for t in p["two_measures"] if t["key"] == key)
         m = next(m for m in p["measures"] if m["key"] == key)
+        lead = m["ranked"][0][0]  # the figure is the leader's, so the credit names the leader's own source
         return {"key": key, "label": tm["label"], "name": tm["name"], "figure": tm["figure"], "year": m["year"],
-                "path": p["path"]}
+                "path": p["path"], "caption": text.caption(m["year"], text.short(text.measure_datasets(inp, m, [lead])))}
     states = sorted(({"name": p["name"], "path": p["path"]} for p in pages.values() if p["kind"] == "state"),
                     key=lambda s: s["name"])
     return {"answers": [answer(slugs.RICHEST, "g"), answer(slugs.RICHEST, "p"), answer(slugs.POOREST, "m")],
-            "states": states, "links": [p["path"] for p in pages.values()],
+            "states": states, "state_count": len(states), "links": [p["path"] for p in pages.values()],
             "map": mp.outline({p["geo"]: p["path"] for p in pages.values() if p["kind"] == "state"})}
 
 
@@ -190,7 +191,7 @@ def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:
     if problems:
         raise GateError(problems)
 
-    site = {"schema": SCHEMA, "pages": entries, "home": _home(pages, mp), "corrections": inp.corrections}
+    site = {"schema": SCHEMA, "pages": entries, "home": _home(pages, mp, inp), "corrections": inp.corrections}
     files = {f"{i}.json": _dump(_written(p)) for i, p in pages.items()}
     files.update({"cpi.json": _dump(pages[slugs.CALC]["index_json"]), "site.json": _dump(site),
                   "text-standard.json": _dump({"banned": text.BANNED})})

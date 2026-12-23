@@ -2,7 +2,11 @@
 // never literal figures: the data robot changes the numbers (Ruling P6). Structural checks stay literal.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { CALC } from "../src/strings/en.ts";
 
 const dist = new URL("../dist/", import.meta.url);
@@ -177,7 +181,7 @@ test("ad slots: one on home, none on any site page", on, () => {
 });
 
 test("About, Contact, Corrections wording", on, () => {
-  assert.match(visible(page("/about/")), /IndiCharts is an independent project by Byangomaaa\. It publishes official Indian statistics as charts, tables and short summaries, with the source of every figure\./);
+  assert.match(visible(page("/about/")), /IndiCharts is an independent project by Byangomaaa\. It turns published Indian government statistics into charts, tables and short summaries, with the source of every figure\./);
   assert.ok(page("/about/").includes('href="/methodology/"'));
   const c = page("/contact/");
   assert.ok(c.includes('<a href="mailto:contact@indicharts.com">contact@indicharts.com</a>'));
@@ -190,9 +194,43 @@ test("About, Contact, Corrections wording", on, () => {
   assert.ok(k.includes(`href="${issue}"`) && k.includes('href="mailto:contact@indicharts.com"'));
 });
 
+test("the word official appears on no built page, in text or in meta tags", on, () => {
+  for (const p of ["/", ...SITE_PAGES, ...content().map((c) => c.path), "/embed/"])
+    assert.doesNotMatch(readFileSync(new URL(p.slice(1) + "index.html", dist), "utf8"), /\bofficial\b/i, p);
+});
+
+test("home figures carry their credit and the count comes from the facts", on, () => {
+  const h = visible(page("/"));
+  const home = siteFacts().home;
+  for (const a of home.answers) assert.ok(h.includes(a.caption), a.caption);
+  assert.equal(home.state_count, 32);
+  assert.ok(h.includes(`${home.state_count} states and union territories`));
+  assert.doesNotMatch(h, /each state and union territory/);
+  assert.ok(page("/").includes(`for ${home.state_count} states and union territories`), "meta and JSON-LD");
+});
+
+test("Privacy heading", on, () => assert.match(visible(page("/privacy/")), /Email sent to IndiCharts/));
+
+test("About lists one line per source, in display order", on, () => {
+  const h = visible(page("/about/"));
+  const mospi = facts("richest-state").sources[0], rbi = facts("gsdp-assam").sources[0];
+  const niti = facts("poorest-state").sources.find((x: string) => x.includes("NITI")), cpi = facts("inflation-calculator").sources[0];
+  const at = [mospi, rbi, niti, cpi].map((x) => h.indexOf(x));
+  assert.ok(at.every((i) => i >= 0), String(at));
+  assert.deepEqual([...at].sort((a, b) => a - b), at);
+  for (const x of [mospi, rbi, niti, cpi]) assert.equal(h.split(x).length - 1, 1, x);
+  assert.equal((page("/about/").match(/<li>Source/g) ?? []).length, 4);
+});
+
+test("Methodology prints the MoSPI line and says the maps are drawn from Survey of India boundaries", on, () => {
+  const h = visible(page("/methodology/"));
+  assert.ok(h.includes(facts("richest-state").sources[0]));
+  assert.match(h, /drawn from Survey of India boundaries/);
+});
+
 test("Privacy and Terms carry their required sections", on, () => {
   const p = visible(page("/privacy/"));
-  assert.match(p, /Email you send us/);
+  assert.match(p, /Email sent to IndiCharts/);
   assert.ok(p.includes("Advertising is not yet shown. This section will describe Google's advertising cookies before any advertisement appears."));
   assert.match(p, /Cloudflare Web Analytics/);
   const t = visible(page("/terms/"));
@@ -216,16 +254,23 @@ test("Methodology takes its figures from the facts", on, () => {
 
 test("JSON-LD: site pages BreadcrumbList only; home adds Organization and WebSite", on, () => {
   for (const p of SITE_PAGES) assert.deepEqual(types(page(p)), ["BreadcrumbList"], p);
-  assert.deepEqual(types(page("/")), ["BreadcrumbList", "Organization", "WebSite"].sort());
+  assert.deepEqual(types(page("/")), ["Organization", "WebSite"]);
+  const g = ld(page("/"))[0]["@graph"];
+  const org = g.find((n: { "@type": string }) => n["@type"] === "Organization"), web = g.find((n: { "@type": string }) => n["@type"] === "WebSite");
+  assert.ok(org["@id"]);
+  assert.deepEqual(web.publisher, { "@id": org["@id"] });
+  assert.ok(!("logo" in org));
 });
 
 test("every site page and the home page pass the text standard", on, () => {
   const banned: string[] = JSON.parse(readFileSync(new URL("../.facts/text-standard.json", import.meta.url), "utf8")).banned;
-  for (const p of ["/", ...SITE_PAGES]) {
-    const t = visible(page(p));
+  for (const p of ["/", ...SITE_PAGES, "/embed/"]) {
+    const html = page(p);
+    const meta = [...html.matchAll(/<meta (?:name|property)="(?:description|og:description|og:title)" content="([^"]*)"/g)].map((m) => m[1]).join(" ");
+    const t = visible(html) + " " + meta.replace(/&#39;|&quot;/g, "'");
     for (const w of banned) assert.doesNotMatch(t, new RegExp(`(^|[^\\w'’])${re(w)}($|[^\\w'’])`, "i"), `${p}: ${w}`);
     assert.ok(!t.includes("?"), `${p}: question mark`);
-    assert.doesNotMatch(page(p), /\sstyle="|\son[a-z]+=/i, p);
+    assert.doesNotMatch(html, /\sstyle="|\son[a-z]+=/i, p);
   }
 });
 
@@ -250,4 +295,30 @@ test("data-error issue form has its three fields and label", () => {
   const y = readFileSync(new URL("../../.github/ISSUE_TEMPLATE/data-error.yml", import.meta.url), "utf8");
   assert.match(y, /labels:\s*\n?\s*-?\s*\[?\s*"?data-error/);
   for (const id of ["page_address", "what_looks_wrong", "source_checked"]) assert.ok(y.includes(`id: ${id}`), id);
+});
+
+test("embed page: fixed labels for not found and load failure, and the font face", on, () => {
+  const h = readFileSync(new URL("embed/index.html", dist), "utf8");
+  assert.match(h, /data-failed="The chart could not be loaded\."/);
+  assert.doesNotMatch(h, /data-missing|data-home/);
+  const css = [...h.matchAll(/href="([^"]+\.css)"/g)].map((m) => readFileSync(new URL(m[1].slice(1), dist), "utf8")).join("");
+  assert.match(css, /@font-face\{font-family:['"]?Anek Latin/);
+});
+
+test("Corrections renders its rows from the facts", on, () => {
+  const tmp = mkdtempSync(join(tmpdir(), "ic-corr-"));
+  try {
+    const src = fileURLToPath(new URL("../.facts/", import.meta.url));
+    cpSync(src, join(tmp, "facts"), { recursive: true });
+    const sf = join(tmp, "facts", "site.json");
+    const site = JSON.parse(readFileSync(sf, "utf8"));
+    site.corrections = [{ date: "2027-01-05", page: "/economy/richest-state/", what_changed: "Fixed a figure <b>x</b>", reason: "Typo in the source" }];
+    writeFileSync(sf, JSON.stringify(site));
+    execFileSync("npx", ["astro", "build"], { cwd: fileURLToPath(new URL("..", import.meta.url)), stdio: "pipe",
+      env: { ...process.env, INDICHARTS_ENV: "staging", INDICHARTS_FACTS: join(tmp, "facts"), INDICHARTS_OUT: join(tmp, "dist") } });
+    const h = readFileSync(join(tmp, "dist", "corrections", "index.html"), "utf8");
+    assert.doesNotMatch(h, /No corrections so far/);
+    assert.match(h, /<td>2027-01-05<\/td><td>\/economy\/richest-state\/<\/td><td>Fixed a figure &lt;b&gt;x&lt;\/b&gt;<\/td><td>Typo in the source<\/td>/);
+    for (const c of ["Date", "Page", "What changed", "Reason"]) assert.ok(h.includes(`<th scope="col">${c}</th>`), c);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });

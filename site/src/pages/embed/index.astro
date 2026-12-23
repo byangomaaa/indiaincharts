@@ -16,8 +16,9 @@ import { EMBED, SITE_NAME } from "../../strings/en.ts";
 <script is:inline src="/js/theme.js"></script>
 </head>
 <body>
-<div id="chart" data-media={MEDIA_BASE} data-missing={EMBED.missing} data-home={EMBED.home}></div>
+<div id="chart" data-media={MEDIA_BASE} data-failed={EMBED.failed}></div>
 <p class="emsg" id="missing" hidden>{EMBED.missing} <a href="/">{EMBED.home}</a></p>
+<p class="emsg" id="failed" hidden></p>
 <script src="/js/embed.js" defer></script>
 </body>
 </html>
