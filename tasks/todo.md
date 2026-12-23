@@ -8,14 +8,14 @@ Each new check made to fail once on a throwaway branch `proof/site-<check>` (PR 
 
 | Check | How it was made to fail | Run id |
 |---|---|---|
-| Facts gate | Edited a summary number in `gsdp.py`; `tests` fails | pending |
-| Page checks | Added `style="color:red"` to `Footer.astro`; `build (staging)` fails | pending |
-| Links | Linked to `/economy/gsdp/nowhere/`; `build` fails | pending |
-| JSON-LD | Dropped `creator`; `build` fails | pending |
-| Browser | Set a table `min-width:900px`; `pages` fails on sideways scroll | pending |
-| Lighthouse | Added a 400 KB blocking image above the fold; `pages` fails on LCP | pending |
-| Env-guard | Rendered `AdSlot` in production; `build (production)` fails | pending |
-| Media keep | Ran `media_assemble` with `liveManifest: null` in a test job; fails with "live manifest missing: refusing to drop old media files" | pending |
+| Facts gate | Edited a summary number in `gsdp.py`; `tests` fails | run 51351785771 (PR #21): failed in tests: "summary[0]: number 99.9 is not in values" (facts also failed in build and pages) |
+| Page checks | Added `style="color:red"` to `Footer.astro`; `build (staging)` fails | run 51351802313 (PR #22): failed in build (staging) and build (production): "inline style=\" attribute" on 42 pages (pages also failed: CSP blocked the inline style) |
+| Links | Linked to `/economy/gsdp/nowhere/`; `build` fails | run 51351849133 (PR #23): failed in build (staging) and build (production): "href=\"/economy/gsdp/nowhere/\": no such file" |
+| JSON-LD | Dropped `creator`; `build` fails | run 51351880033 (PR #24): failed in build (staging) and build (production): "Dataset needs creator" |
+| Browser | Set a table `min-width:900px`; `pages` fails on sideways scroll | run 51354334825 (PR #25): failed in pages: "table 1 scrolls sideways (900 > 328)" (a plain min-width:900px on the table passed, run 51352998240: the table grew with it; the proof makes the table overflow its own box) |
+| Lighthouse | Added a 400 KB blocking image above the fold; `pages` fails on LCP | run 51353062462 (PR #26): failed in pages: "Lighthouse best LCP 4121 ms (limit 1800 ms)" with a 414 KB noise PNG under the answer (also tripped the anchor-ad-band check) |
+| Env-guard | Rendered `AdSlot` in production; `build (production)` fails | run 51354345907 (PR #27): failed in build (production): "production contains an ad box" |
+| Media keep | Ran `media_assemble` with `liveManifest: null` in a test job; fails with "live manifest missing: refusing to drop old media files" | run 51354380532 (PR #28): failed in tests (temporary step): "live manifest missing: refusing to drop old media files" |
 
 Lighthouse (best of the runs, mobile profile) and full-page heights (px) from `npm run check:browser`:
 
