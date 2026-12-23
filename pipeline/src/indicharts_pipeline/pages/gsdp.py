@@ -19,6 +19,11 @@ def ranked_units(inp: Inputs) -> set[str]:
     return {g for g, series in inp.nas["gsdp_current"].items() if series}
 
 
+def page_path(inp: Inputs, geo: str) -> str | None:
+    """The address of a unit's GDP page; None for a unit without one (no GSDP figure, so no page)."""
+    return f"/economy/gsdp/{slugs.slug(geo)}/" if inp.nas["gsdp_current"].get(geo) else None
+
+
 def rank_year(inp: Inputs, indicator: str, units: set[str]) -> str:
     """Latest period in which every geo in `units` has a value for `indicator`."""
     data = inp.nas[indicator]
@@ -182,7 +187,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     vmax10 = rows10[0][1]
     rank_bars = [{"geo": g, "name": inp.names[g], "rank": order.index(g) + 1,
                   "value": val / 1e5, "frac": val / vmax10, "value_str": f"₹{fmt.lakh_crore(val, 1)}",
-                  "is_self": g == geo, "break": gap(rows10, i),
+                  "is_self": g == geo, "break": gap(rows10, i), "path": None if g == geo else page_path(inp, g),
                   "title": f"{inp.names[g]}: ₹{fmt.lakh_crore(val)} lakh crore ({ry}), rank {order.index(g) + 1}"}
                  for i, (g, val) in enumerate(rows10)]
     for b in rank_bars:

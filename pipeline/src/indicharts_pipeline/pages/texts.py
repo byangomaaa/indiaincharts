@@ -14,6 +14,7 @@ from .maplabels import LABEL_NOTE
 CHART_CREDIT = "Chart: IndiCharts, CC BY 4.0."
 BOUNDARIES = "Boundaries: Survey of India."
 HATCH = "Hatched: no figure."
+MAP_HINT = "Select a state to open its page."   # under every map whose states are links
 
 
 def _groups(values: dict[str, float]) -> list[list[float]]:
@@ -29,9 +30,19 @@ def _page_link(page_id: str, kind: str, path: str) -> dict[str, str]:
     return {"name": name, "path": path, "label": name}
 
 
+def _all_states(f: dict, inp: Inputs) -> dict:
+    """The block near the foot of every content page: each state page, alphabetically, the page's own state without
+    an address (shown as plain text). The count it prints is put in f["values"]."""
+    geos = sorted(gsdp.ranked_units(inp), key=lambda g: inp.names[g])
+    f["values"]["all_states_n"] = str(len(geos))
+    return {"h2": f"GDP of {len(geos)} states and union territories",
+            "items": [{"name": inp.names[g], "path": None if g == f.get("geo") else gsdp.page_path(inp, g)}
+                      for g in geos]}
+
+
 def _common(f: dict, inp: Inputs) -> dict:
     return {"credit": f"{' '.join(text.sources(f, inp))} {CHART_CREDIT}",
-            "updated_long": fmt.date_long(last_updated(inp, f["obs"]))}
+            "updated_long": fmt.date_long(last_updated(inp, f["obs"])), "all_states": _all_states(f, inp)}
 
 
 def _toc(*items: tuple[str, str]) -> list[dict[str, str]]:
@@ -79,6 +90,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
                     ("trend", f"Trend since {first}"), ("rank", "Rank among states"), ("table", "Year-by-year table"),
                     ("summary", "Summary"), ("method", "Source and method"), ("related", "Related questions")),
         "stand_h2": f"Where {name} stands",
+        "map_hint": MAP_HINT,
         "map_aria": (f"Map of India by state and UT, shaded by GSDP in {ry}, darker is larger. {name} is shown in red. "
                      f"{HATCH}"),
         "legend": {"h": f"GSDP, {ry}, ₹ lakh crore", "items": items, "nd": "No data"},
@@ -183,6 +195,7 @@ def _ranking_texts(f: dict, inp: Inputs) -> dict:
                     ("table", "Table of all states"), ("summary", "Summary"), ("method", "Source and method"),
                     ("related", "Related questions")),
         "stand_h2": "The two measures",
+        "map_hint": MAP_HINT,
         "map_aria": "Map of India: states shaded by the selected measure; the leader is in red; no-figure areas are hatched.",
         "legend": legend, "bars_h2": bars_h2, "lede": lede, "bars_aria": aria,
         "table_h2": "All states and UTs",

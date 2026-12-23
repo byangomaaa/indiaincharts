@@ -68,6 +68,7 @@ class _Map:
         for u in m["units"]:
             del u["tips"]
             u["title"], u["mine"] = titles[u["geo"]], u["geo"] == mine
+            u["path"] = None if u["mine"] else gsdp.page_path(self.inp, u["geo"])   # the own state is not a link
         return m
 
     def outline(self, paths: dict[str, str], shade: dict[str, str]) -> dict:
@@ -152,6 +153,15 @@ def _links(p: dict) -> list[str]:
     return [RICH, POOR]
 
 
+def _page_links(p: dict) -> list[str]:
+    """Every state-page address the page links to besides its siblings: bar and table names, map units and the
+    all-states block. Each must be a page of this release (write_all)."""
+    rows = [*p.get("rank_bars", []), *(b for bars in p.get("bars", {}).values() for b in bars)]
+    rows += p["table"] if p["kind"] == "ranking" else []
+    rows += (p["map"] or {}).get("units", []) + p["texts"]["all_states"]["items"]
+    return list(dict.fromkeys(r["path"] for r in rows if r.get("path")))
+
+
 def _written(p: dict) -> dict:
     out = {k: v for k, v in p.items() if k not in DROP}
     if "measures" in out:
@@ -177,7 +187,7 @@ def _home(pages: dict[str, dict], mp: _Map, inp: Inputs) -> dict:
     return {"answers": [answer(slugs.RICHEST, "g"), answer(slugs.RICHEST, "p"), answer(slugs.POOREST, "m")],
             "states": states, "state_count": len(states), "links": [p["path"] for p in pages.values()],
             "map": mp.outline({p["geo"]: p["path"] for p in state_pages}, shade),
-            "legend": sp["texts"]["legend"], "map_caption": sp["captions"]["map"]}
+            "legend": sp["texts"]["legend"], "map_caption": sp["captions"]["map"], "map_hint": sp["texts"]["map_hint"]}
 
 
 def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:
@@ -193,6 +203,8 @@ def write_all(data_dir: Path, geo_json: Path, out: Path) -> list[str]:
                 "last_updated": p["last_updated"], "links": _links(p)} for i, p in pages.items()]
     for e in entries:
         problems += [f"{e['page_id']}: link {x!r} is not a page" for x in e["links"] if x not in paths - {e["path"]}]
+        problems += [f"{e['page_id']}: link {x!r} is not a page" for x in _page_links(pages[e["page_id"]])
+                     if x not in paths - {e["path"]}]
     if problems:
         raise GateError(problems)
 
