@@ -70,7 +70,7 @@ test("a live file last served 30 days ago is kept, one last served 120 days ago 
   assert.ok(!existsSync(join(out, old.name)));
   assert.deepEqual(manifestOf(out), {   // month was current in the live deploy (newest last_served), so served until today
     [month.name]: { first_served: "2026-08-01", last_served: TODAY },
-    [now.name]: { first_served: TODAY, last_served: TODAY },
+    [now.name]: { first_served: TODAY, last_served: TODAY, current: true },
   });
 });
 
@@ -116,7 +116,7 @@ test("a fresh file that is already live keeps its earlier first_served, is last 
   const r = await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: site.fetchFile, today: TODAY });
   assert.deepEqual(r, { kept: 0, added: 0 });
   assert.deepEqual(site.fetched, []);
-  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: "2026-10-01", last_served: TODAY } });
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: "2026-10-01", last_served: TODAY, current: true } });
   assert.deepEqual(readFileSync(join(out, now.name)), Buffer.from(now.bytes));
 });
 
@@ -125,7 +125,7 @@ test("no live manifest without firstDeploy refuses; with firstDeploy the fresh b
   await assert.rejects(assemble({ ...args, out: outDir() }), { message: "live manifest missing: refusing to drop old media files" });
   const out = outDir();
   assert.deepEqual(await assemble({ ...args, out, firstDeploy: true }), { kept: 0, added: 1 });
-  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: TODAY, last_served: TODAY } });
+  assert.deepEqual(manifestOf(out), { [now.name]: { first_served: TODAY, last_served: TODAY, current: true } });
 });
 
 test("_headers and healthcheck.txt are always in out, byte for byte from the static folder", async () => {
@@ -200,4 +200,54 @@ test("readLiveManifest: 200 gives the manifest; 404 is a first deploy only with 
   await assert.rejects(readLiveManifest(answer(200, "<html>"), {}), /manifest/);
   await assert.rejects(readLiveManifest(answer(200, "{}"), {}), /manifest/);
   await assert.rejects(readLiveManifest(async () => { throw new Error("network down"); }, { MEDIA_FIRST_DEPLOY: "1" }), /network down/);
+});
+
+// Chains assemble() over several deploys: each deploy reads the manifest and files the previous one wrote.
+const dayN = (n) => new Date(Date.UTC(2026, 0, 1) + n * 86400000).toISOString().slice(0, 10);
+async function chain(plan) {
+  let live = null, prev = null;
+  const results = [];
+  for (const [day, files] of plan) {
+    const out = outDir();
+    const fetchFile = async (rel) => new Uint8Array(readFileSync(join(prev, rel)));
+    await assemble({ fresh: freshDir(files), staticDir: STATIC, out, liveManifest: live, firstDeploy: live === null, fetchFile, today: dayN(day) });
+    live = { files: manifestOf(out) };
+    prev = out;
+    results.push({ day, out, files: live.files });
+  }
+  return results;
+}
+
+test("a file replaced on day 1 is kept until 90 days after day 1, then dropped, however many deploys follow", async () => {
+  const a = named("cards", "gsdp-goa", "png", "card A");
+  const b = named("cards", "gsdp-goa", "png", "card B");
+  const r = await chain([[0, [a]], [1, [b]], [30, [b]], [91, [b]], [95, [b]], [200, [b]]]);
+  const at = (day) => r.find((x) => x.day === day);
+  assert.equal(at(1).files[a.name].last_served, dayN(1));
+  assert.equal(at(30).files[a.name].last_served, dayN(1));   // not re-stamped by later deploys
+  assert.ok(existsSync(join(at(91).out, a.name)));           // exactly 90 days after day 1: kept
+  assert.ok(!(a.name in at(95).files) && !existsSync(join(at(95).out, a.name)));
+  assert.ok(!(a.name in at(200).files));
+  assert.deepEqual(at(200).files[b.name], { first_served: at(1).files[b.name].first_served, last_served: dayN(200), current: true });
+  assert.equal(at(30).files[a.name].current, undefined);   // kept entries are written without current
+});
+
+test("after a 120-day gap, a file current until the previous deploy and replaced today is kept, last served today", async () => {
+  const a = named("cards", "gsdp-goa", "png", "card A");
+  const b = named("cards", "gsdp-goa", "png", "card B");
+  const r = await chain([[0, [a]], [120, [b]], [200, [b]], [211, [b]]]);
+  assert.equal(r[1].files[a.name].last_served, dayN(120));
+  assert.ok(a.name in r[2].files);                            // 80 days after day 120
+  assert.ok(!(a.name in r[3].files));                         // 91 days after day 120
+});
+
+test("a live manifest from before `current` falls back to the newest-last_served rule only when no entry has current", async () => {
+  const out = outDir();
+  const live = { files: {
+    [month.name]: { first_served: "2026-08-01", last_served: "2026-12-22", current: true },
+    [old.name]: { first_served: "2026-08-01", last_served: "2026-12-22" },   // equals the newest, but a manifest with current ignores that rule
+  } };
+  await assemble({ fresh: freshDir([now]), staticDir: STATIC, out, liveManifest: live, fetchFile: liveSite([month, old]).fetchFile, today: TODAY });
+  assert.deepEqual(manifestOf(out)[month.name], { first_served: "2026-08-01", last_served: TODAY });
+  assert.deepEqual(manifestOf(out)[old.name], { first_served: "2026-08-01", last_served: "2026-12-22" });
 });

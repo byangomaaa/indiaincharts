@@ -7,9 +7,9 @@
 // out = the fresh build (site/scripts/media.ts) + every file of the live manifest that the fresh build no longer has
 // and that was last served at most KEEP_DAYS days ago (fetched from the live media site) + the static folder
 // (_headers, healthcheck.txt; copied last, so they are always exactly those files) + manifest.json for both.
-// Manifest entries: {first_served, last_served}. A fresh file is last served today and keeps its live first_served; a
-// kept file keeps both dates, except that one current in the live deploy (the newest last_served) is last served
-// today. An entry without last_served (a manifest from before this field) counts by first_served.
+// Manifest entries: {first_served, last_served, current}. A fresh file is current, last served today and keeps its live
+// first_served; a kept file is written without `current` and keeps both dates, except that one marked current in the
+// live manifest (it was current until this deploy) is last served today. An entry without last_served (a manifest from before this field) counts by first_served.
 // The live manifest is https://media.indicharts.com/manifest.json. A 404 means a first deploy only when the owner has
 // set MEDIA_FIRST_DEPLOY=1 by hand; the flag with a live manifest, or any other failure, exits 1, so old files are
 // never dropped by accident (a forgotten flag plus a later 404, say after a media rollback, would drop them all).
@@ -55,13 +55,18 @@ export async function assemble({ fresh, staticDir, out, liveManifest, fetchFile,
   const freshFiles = manifestFiles(JSON.parse(readFileSync(join(fresh, "manifest.json"), "utf8")), `${fresh}/manifest.json`);
   const liveFiles = liveManifest === null ? {} : manifestFiles(liveManifest, "live manifest");
   // Every live name is checked before anything is written or fetched.
-  // A file current in the live deploy (its last_served is the live manifest's newest) was served until today, however
-  // long ago that deploy was: it is last served today, so a gap of more than keepDays between deploys drops nothing
-  // that pages pointed at until now.
-  const newest = Object.values(liveFiles).map((v) => v?.last_served).filter(Boolean).sort().at(-1);
+  // A live file missing from the fresh build was current until today if the live manifest marks it `current: true`
+  // (every fresh entry is written with it): it is last served today, so a gap of more than keepDays between deploys
+  // drops nothing that pages pointed at until now. Any other live file keeps its last_served and is never re-stamped,
+  // so a replaced file expires keepDays after the deploy that replaced it. A live manifest from before `current`
+  // (no entry has it) falls back to the old rule: entries whose last_served is the newest are the current ones.
+  const entries = Object.values(liveFiles);
+  const legacy = !entries.some((v) => v?.current === true);
+  const newest = legacy ? entries.map((v) => v?.last_served).filter(Boolean).sort().at(-1) : undefined;
   if (newest) ageDays(newest, today);   // a malformed newest date fails here, as any other would
+  const wasCurrent = (v) => v?.current === true || (legacy && newest !== undefined && v?.last_served === newest);
   const old = Object.entries(liveFiles).filter(([name]) => !(safeName(name) in freshFiles))
-    .map(([name, v]) => [name, newest && v?.last_served === newest ? { ...v, last_served: today } : v]);
+    .map(([name, v]) => [name, wasCurrent(v) ? { ...v, last_served: today } : v]);
   const keep = old.filter(([, v]) => ageDays(v?.last_served ?? v?.first_served, today) <= keepDays);
 
   rmSync(out, { recursive: true, force: true });
@@ -69,7 +74,7 @@ export async function assemble({ fresh, staticDir, out, liveManifest, fetchFile,
   cpSync(fresh, out, { recursive: true });
   const manifest = {};
   for (const [name, v] of Object.entries(freshFiles))
-    manifest[name] = { first_served: liveFiles[name]?.first_served ?? v.first_served, last_served: today };
+    manifest[name] = { first_served: liveFiles[name]?.first_served ?? v.first_served, last_served: today, current: true };
   for (const [name, v] of keep) {
     const bytes = await fetchFile(name);
     checkHash(name, bytes);
