@@ -106,13 +106,13 @@ Darker means more in light, lighter means more in dark. No-data units use a hatc
 | Answer | Figure in bold, never wrapped (`nowrap`). Nothing follows it in the hero: the update date and the full source are in the Source and method block. |
 | Share strip | Under every picture, inside its frame, 1 px top rule. Left: copy-link button (full address from 640 px, "Copy link" below), plus Embed or Download CSV where they apply. Right: four 44 px logos (WhatsApp, Instagram, LinkedIn, X; 18 px glyphs, Simple Icons CC0, drawn in `--ink2`) and a download button. Download menu (330 px max): image sizes, Facebook, Copy CSV where it applies. Platform name as hover text. See Share images |
 | Measure switch | Radio fieldset of pills (44 px high, 999 px radius). Selected: ink fill, page-colour text. CSS `:has(#m-{key}:checked)` recolours the map, shows the matching legend and bars, and hides the rest; no JavaScript for the display. Share titles, sub-titles and sources follow the checked measure through `data-title-{key}`, `data-sub-{key}`, `data-source-{key}` |
-| Map | Official boundaries, never cropped (see India map). Legend under it: five swatches (14 px) with their ranges, then hatched "No figure"; the heading names the measure, unit and year. Credit line under the legend, .8rem |
-| Trend / value chart | Line 2.5 px, round joins. Series 2 dashed `7 5`. End values labelled, one contraction year marked. Phone drawing 400 × 300, desktop 720 × 340. Value axis from 0, "nice" steps. Single-series calculator chart ends on its last point's value |
+| Map | Official boundaries, never cropped (see India map). Legend under it: five swatches (14 px) with their ranges, then hatched "No figure"; the heading names the measure, unit and year. Credit line under the legend, .8rem. The home map carries the brand and the boundary credit like every other map. Colours come from classes only (Ruling R5): one class per unit for the measure (`g0`–`g4`, `gnd`; a switch adds one class per measure) and `mine` for the page's own state; no `style` attributes |
+| Trend / value chart | Line 2.5 px, round joins. Series 2 dashed `7 5`. End values labelled, one contraction year marked. Phone drawing 400 × 300, desktop 720 × 340. Value axis from 0, "nice" steps. Single-series calculator chart ends on its last point's value. Year labels on every trend axis follow one rule: the first and last year and every 2nd year between on desktop, every 4th on phones, and no label beside the last |
 | Ranking bars | HTML list. Name column 30% (minimum 6.5rem), bar 16 px high, value at the end. The leader is red and bold. Top 10; ranked lowest-first when the measure's leader is the minimum |
 | Table | **No horizontal scroll at any width (360 px and up); the check fails the build otherwise.** Sortable headers (arrows in the header, sorting on the primary value), numbers right-aligned and tabular, 2 px ink rule top and bottom, 1 px row rules, caption below, headers .9rem (never under 14 px). Three or four columns. A related figure goes **inside the value cell** in small muted type (`.rn`, .8em, 400): the rank after the value on ranking tables (`46.22 · 1`, 1 = highest value), the real growth under the value on the GDP table (`.gt`, shown as a second line). Ranking tables: 10 × 8 px padding, text may wrap. GDP table: four columns (year, GSDP at current prices, GSDP at 2011-12 prices with growth, income per person), 10 × 8 px padding. The CSV keeps every value and rank in its own column. A hint line above ("Select a column name to sort."), phones only. Download CSV and Copy CSV |
-| Calculator card | One panel: 1 px `--line` border, 8 px radius, 16 px padding. Inputs 44 px high, 6 px radius. Two columns on phones, four from 760 px. The result area sits under a 1 px rule with a **reserved height** (6.5rem; 5.2rem from 760 px), so an empty rate line or an error does not move the layout. Errors: `role="alert"`, ink bold, in the result area. No Calculate button; the result updates as the user types. **Two-way:** From and To take any two different dates and share one option list; a 44 px swap button (`aria-label="Swap dates"`) sits between them. Earlier-to-later gives what the amount buys then; later-to-earlier gives what today's amount was worth then (₹100 in Dec 2025 = ₹55.57 in 2013). Same dates show "Choose two different dates." The rate is positive when prices rose, in both directions. The card's height does not change between states. The address keeps `amount`, `from` and `to` |
+| Calculator card | **Nothing on the calculator is red, including its card and chart.** One panel: 1 px `--line` border, 8 px radius, 16 px padding. Inputs 44 px high, 6 px radius. Two columns on phones, four from 760 px. The result area sits under a 1 px rule with a **reserved height** (6.5rem; 5.2rem from 760 px), so an empty rate line or an error does not move the layout. Errors: `role="alert"`, ink bold, in the result area. No Calculate button; the result updates as the user types. **Two-way:** From and To take any two different dates and share one option list; a 44 px swap button (`aria-label="Swap dates"`) sits between them. Earlier-to-later gives what the amount buys then; later-to-earlier gives what today's amount was worth then (₹100 in Dec 2025 = ₹55.57 in 2013). Same dates show "Choose two different dates." The rate is positive when prices rose, in both directions. The card's height does not change between states. The address keeps `amount`, `from` and `to` |
 | Notes list | At most three lines under a table, each "Note: {fact}." and a full sentence ending in ".". .875rem, `--muted`. Prototype status never appears here |
-| Method block | Definition list: label (8rem column, `--muted`) and fact, one line each: Coverage, Base year or Base, Prices, Revisions or Averages, Gaps, Sources. Then a link to `/methodology/` |
+| Method block | Definition list, ending with an "Updated {date}" row (the page's last update, long form; the only place it appears on the page): label (8rem column, `--muted`) and fact, one line each: Coverage, Base year or Base, Prices, Revisions or Averages, Gaps, Sources. Then a link to `/methodology/` |
 | Credit line | `{source lines} Chart: IndiCharts, CC BY 4.0.` .95rem |
 | Citation | Box on `--surface`, 1 px border, 6 px radius: label "Cite", the citation, a "Copy citation" button. No explanation |
 | Related | `details` per question (answer, then a "More" link), then sibling links in a row |
@@ -159,7 +159,11 @@ Sizes: portrait 1080 × 1350 (LinkedIn, Instagram), landscape 1200 × 675 (X, Wh
 - **Credit:** each picture's own `data-source` replaces the default source line; "Chart: IndiCharts, CC BY 4.0" is always appended.
 - The page address sits next to the key number, so cropping it off also crops the figure.
 
-**Build-time card (state page).** Field `#141414`, text `#f1f1ef`, secondary text `#a9a9a6`, the state in red (`#e54f3d`, the dark-theme red, readable on ink); other bars `#343434` (not a token; Phase 1 to add one). Top to bottom: "GDP of {State}, {year}"; the number with its unit; the page address; one claim with its year, the ratio in red; the five largest economies, the state's own bar labelled by rank ("1st"); source, "Chart: IndiCharts, CC BY 4.0", brand. Anek Latin throughout. Ranking and calculator cards are not yet designed.
+**Build-time card (state page).** Field `#141414`, text `#f1f1ef`, secondary text `#a9a9a6`, the state in red (`#e54f3d`, the dark-theme red, readable on ink); other bars `#343434` (not a token; Phase 1 to add one). Top to bottom: "GDP of {State}, {year}"; the number with its unit; the page address; one claim with its year, the ratio in red; the five largest economies, the state's own bar labelled by rank ("1st"); source, "Chart: IndiCharts, CC BY 4.0", brand. Anek Latin throughout. 
+
+**Build-time card (ranking page).** Same field, colours, type and grid. Left column: title, the leader's name, its figure with unit, the page address under the figure. Right: the five largest (or, on the poorest card, lowest) values as bars; the leader is red and the others carry their value. The caption over the bars fits one line (size shrinks to a floor of about 20 px) and, when it must wrap, balances its lines and never leaves a lone word. Footer as on the state card.
+
+**Build-time card (calculator).** Same field and footer. The title names the amount converted (₹100); one ₹ figure; a small value line by year labelled with its first and last year only. **Nothing on the calculator card is red.** The home and site pages share one brand card: the name, the home heading, the address and the licence beside the outline of India in the bar grey; no figure, no red.
 
 ## Text standard
 
@@ -168,7 +172,7 @@ Text reads like a statistics office or a leading data publisher: minimal, factua
 | Element | Form | Example |
 |---|---|---|
 | Source line | `Source: {publisher}, {dataset} ({base or edition}), {release}.` | Source: MoSPI, National Accounts Statistics, state series (2011-12 base), released {date}. |
-| Note line | `Note: {fact}.` One fact per note, at most three. | Note: 2025-26 figures are advance estimates for 15 states. |
+| Note line | `Note: {fact}.` One fact per note, at most three. | Note: The source has no 2025-26 figure for Assam. |
 | Caption | What is shown, unit, period. | Gross state domestic product, current prices, ₹ lakh crore, 2011-12 to 2025-26 |
 | Method block | Short labelled facts: Coverage, Base year, Prices, Revisions, Gaps. One line each. Links to `/methodology/`. | Base year: 2011-12. State series on the 2022-23 base are not yet published. |
 | Citation | `IndiCharts ({year}). {Title}. {URL} (accessed {date}). Data: {publisher}.` with a copy button, no explanation around it. | |
@@ -182,7 +186,7 @@ Phone order. On desktop the hero splits and the right rail holds "On this page" 
 
 ### State page: "GDP of {State}"
 
-1. Breadcrumbs, H1, answer, "Data: {year}. Updated {date}. Next update: …".
+1. Breadcrumbs, H1, answer (the figure and its year; no date or source line).
 2. Map (state in red) with share strip, legend, credit.
 3. "Where {State} stands": rank, real growth, income per person.
 4. Share: the card (portrait on phones, landscape on desktop) with share strip.
@@ -224,6 +228,8 @@ The page address carries the inputs (`?amount=100&from=1990`).
 
 ## Ad slots
 
+Ad boxes are built on **staging only**, labelled "Advertisement" at a fixed height. The production build contains none (`env-guard` fails a production build with an ad box); ads are switched on at launch with the AdSense set-up.
+
 | Slot | Where | Size |
 |---|---|---|
 | Anchor | Phones and tablets (below 1000 px): AdSense anchor ad, an Auto ads overlay format placed by Google at the screen bottom, closable by the reader; Google sets its size. The page keeps 84 px of padding at its end so the anchor never covers the last line | Set by Google |
@@ -234,6 +240,20 @@ The page address carries the inputs (`?amount=100&from=1990`).
 - In-content slot count follows the page's content (owner decision 2026-12-18): a slot may follow a section or a chart where the page is long enough to carry it, so the count varies by page. As built: state page 3, ranking page 2, calculator 1.
 - Only formats and code changes documented in AdSense help are used (owner decision 2026-12-18; see `docs/decisions.md`).
 - Nothing may shift when an ad loads. The red state on the map must be fully visible above the anchor ad at 390 × 844 and 360 × 740.
+
+## Home page (interim)
+
+Until the first cluster is live the home page is an index: H1 and a one-sentence lede with the page count, "The answers" (the richest and poorest state and the inflation calculator, each with its figure), the India map with the brand and the boundary credit, a list of all state GDP pages, and a link to the calculator. Every number comes from the facts; the page has its own card (the brand card).
+
+## Status labels
+
+A value is labelled provisional, advance or revised only where the source marks it. Neither MoSPI's API nor RBI tables T19–T22 mark any year, so this release shows no such labels. A year without a figure shows "—" and a note that names the source.
+
+## Policy and build rulings
+
+- **R1, Content-Security-Policy:** `img-src` includes `blob:`. The share-image maker draws SVG through `URL.createObjectURL`. Media and data addresses stay limited to `media.indicharts.com`.
+- **R5, state map classes:** the state page map uses the ranking map's class scheme (measure key `g`, plus `mine`) instead of inline fills. Classes are `g0`–`g4` (the spec's ".q1–.q5" is a mistake in the spec).
+- The theme switch is on every page.
 
 ## Accessibility and performance
 

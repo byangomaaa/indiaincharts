@@ -1,5 +1,38 @@
 # Todo
 
+## Phase 1 part 3 Site — proof (built 2026-12-23; PR into staging pending)
+
+Plan: `docs/superpowers/plans/2026-12-22-phase1-site.md`; spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`. Full local run 2026-12-23 (staging build): pipeline 200 tests, ruff clean; Node 176 pass plain, 226 pass with `INDICHARTS_ENV=staging` (2 skipped); `page_checks` 44 pages (43 plus `/admin/`), 0 problems; budget max 96,161 bytes HTML+CSS, 37,721 bytes scripts; browser checks all passed.
+
+Each new check made to fail once on a throwaway branch `proof/site-<check>` (PR into `staging`, closed, branch deleted):
+
+| Check | How it was made to fail | Run id |
+|---|---|---|
+| Facts gate | Edited a summary number in `gsdp.py`; `tests` fails | pending |
+| Page checks | Added `style="color:red"` to `Footer.astro`; `build (staging)` fails | pending |
+| Links | Linked to `/economy/gsdp/nowhere/`; `build` fails | pending |
+| JSON-LD | Dropped `creator`; `build` fails | pending |
+| Browser | Set a table `min-width:900px`; `pages` fails on sideways scroll | pending |
+| Lighthouse | Added a 400 KB blocking image above the fold; `pages` fails on LCP | pending |
+| Env-guard | Rendered `AdSlot` in production; `build (production)` fails | pending |
+| Media keep | Ran `media_assemble` with `liveManifest: null` in a test job; fails with "live manifest missing: refusing to drop old media files" | pending |
+
+Lighthouse (best of the runs, mobile profile) and full-page heights (px) from `npm run check:browser`:
+
+| Page | Best LCP (ms) | CLS | Height 360 | Height 390 | Height 1280 |
+|---|---|---|---|---|---|
+| /economy/gsdp/maharashtra/ | 1686 | 0 | 7779 | 7599 | 6179 |
+| /economy/gsdp/assam/ | 1501 | 0 | 7561 | 7428 | 6121 |
+| /economy/richest-state/ | 1501 | 0 | 7043 | 6948 | 5465 |
+| /economy/poorest-state/ | 1681 | 0 | 7507 | 7221 | 5620 |
+| /tools/inflation-calculator/ | 1201 | 0 | 3065 | 3040 | 2469 |
+| / | 1201 | 0 | 3515 | 3436 | 1975 |
+| /about/ | not measured | not measured | not measured | not measured | 891 |
+
+- [ ] Open the PR into staging; run the 8 proofs; ask the owner about `pages` as a required check (branch protection).
+- [ ] Owner review of `docs/review/2026-12-23.md`; fixes through the same PR.
+- [ ] Release PR to `main` (owner): set `MEDIA_FIRST_DEPLOY=1` first, delete it after a green `deploy-production`.
+
 ## Phase 1 part 2 Data pipeline — review (done 2026-12-22; real pass waits for CPI Dec 2026)
 
 Plan: `docs/superpowers/plans/2026-12-21-phase1-data-pipeline.md`. Code in PR #15 (staging), released to main in PR #13 (owner). Independent whole-branch review: 1 critical + 6 important found, all fixed with failing-first tests (auto-merge setting was already on). Tests: pipeline 50, infra 55, site 4.

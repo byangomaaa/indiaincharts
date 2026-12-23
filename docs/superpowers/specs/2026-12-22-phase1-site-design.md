@@ -102,7 +102,7 @@ The prototypes stay as the visual reference, and their tests keep running in CI.
   - links to About, Contact, Methodology, Corrections, Privacy, Terms.
 - Light and dark themes follow `prefers-color-scheme`.
 - Anek Latin, self-hosted, one preload.
-- All styles are in CSS files. Map and chart fills use classes (`.q1`–`.q5`, `.nd`, `.hl`), never `style` attributes.
+- All styles are in CSS files. Map and chart fills use classes (`.g0`–`.g4`, `.gnd`, `.mine`), never `style` attributes.
 
 | Page | Address | Built from | Ad slots |
 |---|---|---|---|
