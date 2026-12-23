@@ -126,7 +126,7 @@ def test_ranking_texts(inp, pages):
     assert t["stand_h2"] == "The two measures"
     assert t["map_aria"] == ("Map of India: states shaded by the selected measure; the leader is in red; "
                              "no-figure areas are hatched.")
-    assert t["bars_h2"] == {"g": "Ten largest economies, 2024-25", "p": "Ten highest incomes per person, 2024-25"}
+    assert t["bars_h2"] == {"g": "Ten largest economies, 2024-25, ₹ lakh crore", "p": "Ten highest incomes per person, 2024-25, ₹"}
     assert t["lede"]["g"] == ("GSDP at current prices, ₹ lakh crore, 2024-25. Ten largest of 32 states and UTs with "
                               "a figure. Every state is in the table below.")
     assert t["lede"]["p"] == ("Income per person (per-capita net state domestic product, current prices), ₹, 2024-25. "
@@ -163,7 +163,7 @@ def test_ranking_texts(inp, pages):
                                 "label": "GDP of Maharashtra"}
 
     p = _texts(inp, pages, "poorest")
-    assert p["bars_h2"] == {"p": "Ten lowest incomes per person, 2024-25", "m": "Ten highest poverty shares, 2019-21"}
+    assert p["bars_h2"] == {"p": "Ten lowest incomes per person, 2024-25, ₹", "m": "Ten highest poverty shares, 2019-21, %"}
     assert p["share"]["map"]["title"]["p"] == "Bihar has the lowest income per person: ₹69,211, 2024-25"
     assert p["share"]["map"]["title"]["m"] == "Bihar has the highest poverty share: 33.76%, 2019-21"
     assert p["share"]["map"]["source"]["m"] == NITI
@@ -270,3 +270,13 @@ def test_state_texts_jk_growth_span(inp, monkeypatch):
     t = texts.texts_for("state", f, inp)
     assert t["trend_h2"] == "Jammu and Kashmir GSDP, 2011-12 to 2025-26"
     assert t["trend_lede"].endswith("Dashed line: 2011-12 prices.") and "times" not in t["share"]["trend"]["sub"]
+
+
+def test_bar_headings_carry_the_unit_once(inp):
+    """Owner review item 4: the unit appears once, in the bar heading; the share title keeps the leader's figure."""
+    i = inp
+    r = texts.texts_for("ranking", ranking.page_facts(i, "richest"), i)
+    assert r["bars_h2"] == {"g": "Ten largest economies, 2024-25, ₹ lakh crore", "p": "Ten highest incomes per person, 2024-25, ₹"}
+    assert r["share"]["map"]["title"]["g"] == "Maharashtra has the largest economy: ₹46.22 lakh crore, 2024-25"
+    p = texts.texts_for("ranking", ranking.page_facts(i, "poorest"), i)
+    assert p["bars_h2"] == {"p": "Ten lowest incomes per person, 2024-25, ₹", "m": "Ten highest poverty shares, 2019-21, %"}

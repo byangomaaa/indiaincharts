@@ -3,6 +3,7 @@
 import "../styles/site.css";
 import Base from "../layouts/Base.astro";
 import HomeMap from "../components/HomeMap.astro";
+import MapLegend from "../components/MapLegend.astro";
 import AdSlot from "../components/AdSlot.astro";
 import Whole from "../components/Whole.astro";
 import { loadSite } from "../lib/facts.ts";
@@ -17,7 +18,7 @@ if (!home.links.includes(toolHref)) throw new Error("home: the calculator page i
 <Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta(n)} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": homeLd(SITE_NAME, H.meta(n)) }} ogImage={brandImage()} scripts={[]} pageClass="sitepage">
   <Fragment slot="htext"><h1>{H.title}</h1><p class="answer">{H.lede(n)}</p></Fragment>
   <Fragment slot="hero">
-    <figure class="mapfig"><HomeMap map={home.map} aria={H.mapAria} /><figcaption><p class="mcredit">{H.mapCredit}</p></figcaption></figure>
+    <figure class="mapfig"><HomeMap map={home.map} aria={H.mapAria} /><figcaption><MapLegend legend={home.legend} /><p class="mcredit">{home.map_caption}</p></figcaption></figure>
     <section class="stand" aria-labelledby="h-ans"><h2 id="h-ans">{H.answersH}</h2><dl>{home.answers.map((a) => <div><dt><Whole text={a.label} /></dt><dd><a href={a.path}>{a.figure}</a></dd><dd class="sub">{a.name}</dd><dd class="sub">{a.caption}</dd></div>)}</dl></section>
   </Fragment>
   <AdSlot kind="in" />

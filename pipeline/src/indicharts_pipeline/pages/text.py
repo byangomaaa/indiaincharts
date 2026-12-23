@@ -26,6 +26,10 @@ CREATOR = {MOSPI_NAS: "Ministry of Statistics and Programme Implementation (MoSP
            NITI: "NITI Aayog", CPI: "Ministry of Statistics and Programme Implementation (MoSPI)"}
 INDICATOR = {"g": "gsdp_current", "p": "pcnsdp_current"}  # ranking measure key -> NAS indicator ("m" is NITI MPI)
 
+# The survey behind NITI Aayog's state MPI figures, as the NITI source line names it.
+NFHS, SURVEY_YEARS = "NFHS-5", "2019-21"
+NAMED = {NFHS}  # survey round names the facts gate accepts as names, not figures (gate.TOKEN)
+SURVEY_NOTE = f"These are survey estimates ({NFHS}). Small differences between states may not be meaningful."
 NO_LATEST = "The source has no {year} figure for {name}."
 JK_FORMER_STATE = ("Figures for 2011-12 to 2018-19 relate to the former State of Jammu and Kashmir, including "
                    "present-day Ladakh (RBI, Handbook of Statistics on Indian States {edition}).")
@@ -122,7 +126,7 @@ def _line(ds: str, f: dict, inp: Inputs, scope: str | None = None) -> str:
     if ds == NITI:
         report = f"National Multidimensional Poverty Index: A Progress Review {edition(inp, NITI)}"
         return _scoped(source_line("NITI Aayog", report,
-                                   "NFHS-5, 2019-21", _published(inp, NITI)), scope)
+                                   f"{NFHS}, {SURVEY_YEARS}", _published(inp, NITI)), scope)
     if ds == CPI:
         return _scoped(source_line("MoSPI", "Consumer Price Index, All India, Combined, General",
                                    "2012=100 to December 2025; 2024=100 from January 2025, linked with factor 0.5267",
@@ -180,7 +184,33 @@ def is_richest(f: dict) -> bool:
     return f["page_id"] == slugs.RICHEST
 
 
+# The release calendar's dataset for each page dataset: the linked CPI is rebuilt from each new 2024=100 month
+# (refresh.py), so its next update is that series' next release.
+CALENDAR = {CPI: "mospi-cpi-2024"}
+
+
+def _next_one(inp: Inputs, ds: str) -> str:
+    """The expected date of the dataset's next waiting release, "(expected)" when estimated; never inferred."""
+    when, basis = inp.next_release.get(CALENDAR.get(ds, ds), (None, ""))
+    if when is None:
+        return "no fixed date"
+    return fmt.date_long(when) + (" (expected)" if basis == "estimated" else "")
+
+
+def next_update(f: dict, inp: Inputs) -> str:
+    """The method block's "Next update" value: for the page's source datasets (a state page: its own series)."""
+    ds = [d for d in ORDER if d in (own_datasets(f, inp) if "geo" in f else f["datasets"])]
+    if len(ds) == 1:
+        s = _next_one(inp, ds[0])
+        return s[0].upper() + s[1:] + "."
+    return "; ".join(f"{SHORT[d]}: {_next_one(inp, d)}" for d in ds) + "."
+
+
 def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
+    return [*_method_rows(kind, f, inp), ("Next update", next_update(f, inp))]
+
+
+def _method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
     v = f.get("values", {})
     n_units = sum(1 for t in inp.types.values() if t != "country")
     gaps = ("Gaps", "A dash marks a figure not available. No values are imputed.")

@@ -30,6 +30,7 @@ const PAD = 12, GAP = 10;
 
 // The bars of a card. A name goes inside its bar when it fits there, otherwise after the bar, with the label (the
 // state's rank, or another bar's value) after it. The bar scale shrinks from `bwMax` until every label ends by `right`.
+// A bar with `break` (the state's own, ranked below the bars before it) has a dotted line in the gap above it.
 export function barsSvg(bars: CardBar[], bx: number, by: number, rh: number, bh: number, fs: number, bwMax: number, right: number): string {
   const lab = (b: CardBar) => (b.is_self ? b.rank_label : b.value_str);
   const nameW = (b: CardBar) => textWidth(b.name, fs, b.is_self ? 700 : 500);
@@ -51,7 +52,9 @@ export function barsSvg(bars: CardBar[], bx: number, by: number, rh: number, bh:
     const w = width(b, bw), yy = by + i * rh, ty = num(yy + bh / 2 + fs * 0.36), weight = b.is_self ? 700 : 500;
     const inBar = inside(b, bw), nx = inBar ? bx + PAD : bx + w + PAD, lx = inBar ? bx + w + PAD : nx + nameW(b) + GAP;
     // the state's own bar carries its rank, not a second ₹ figure (one figure per image)
-    return `<rect x="${bx}" y="${yy}" width="${Math.round(w)}" height="${bh}" rx="3" fill="${b.is_self ? C.hi : C.bar}"/>`
+    const gy = num(yy - (rh - bh) / 2);
+    return (b.break ? `<line x1="${bx}" x2="${right}" y1="${gy}" y2="${gy}" stroke="${C.on2}" stroke-width="3" stroke-dasharray="0 9" stroke-linecap="round"/>` : "")
+      + `<rect x="${bx}" y="${yy}" width="${Math.round(w)}" height="${bh}" rx="3" fill="${b.is_self ? C.hi : C.bar}"/>`
       + t(num(nx), ty, fs, esc(b.name), C.on, weight)
       + (lab(b) ? t(num(lx), ty, fs, esc(lab(b)), b.is_self ? C.on : C.on2, b.is_self ? 700 : 400) : "");
   }).join("");

@@ -38,18 +38,24 @@ function head(title: string, figure: string, unit: string, path: string, name?: 
     + t(M, 382 + y, fitSize(addr(path), 28, COL, 600), esc(addr(path)), C.on2, 600);
 }
 
-// Ranking: the leader's figure, the five bars of the card with the leader red; the others carry their value strings.
-// Bars and caption as on the state card (poster.ts barsSvg, capSvg).
+// The facts claim lines under the address, in the state card's claim type (bold, narrow, light text: never red here).
+function claim(lines: string[] | undefined, y: number): string {
+  return (lines ?? []).map((l, k) => t(M, y + k * 50, fitSize(l, 42, COL, 700, true), esc(l), C.on, 700, "start", "condensed")).join("");
+}
+
+// Ranking: the leader's figure, one claim line (the gap to the next unit), the five bars of the card with the leader
+// red and labelled with its place; the others carry their value strings. Bars and caption as on the state card
+// (poster.ts barsSvg, capSvg).
 function rankingSvg(f: RankingFacts): string {
   const c = f.card;
   const bars = capSvg(c.bars_title ?? "", BX, 214, 22, W - M - BX) + barsSvg(c.bars ?? [], BX, 236, 64, 44, 24, 420, W - M);
   return pngRoot(W, H, c.label) + `<rect width="${W}" height="${H}" fill="${C.field}"/>`
-    + head(c.title, c.figure, c.unit, f.path, c.name) + bars + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
+    + head(c.title, c.figure, c.unit, f.path, c.name) + claim(c.claim, 530) + bars + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
 }
 
-// Calculator: the figure and a small value line by year (the chart points), in the light text colour as the page chart
-// draws it in ink (no red), labelled with its first and last year only, so the card keeps one ₹ figure (the title
-// names the amount converted, ₹100, as the spec's card sentence does).
+// Calculator: the figure, the claim line (the page's average rate) and a small value line by year (the chart points),
+// in the light text colour as the page chart draws it in ink (no red), labelled with its first and last year only, so
+// the card keeps one ₹ figure (the title names the amount converted, ₹100, as the spec's card sentence does).
 function calcSvg(f: CalcFacts): string {
   const c = f.card, x0 = BX, x1 = W - M, y0 = 252, y1 = 520;
   const vals = f.chart.map((p) => p[1]), top = Math.max(...vals);
@@ -62,7 +68,7 @@ function calcSvg(f: CalcFacts): string {
     + `<circle cx="${r1(x(n))}" cy="${r1(y(vals[n]))}" r="8" fill="${C.on}"/>`
     + t(x0, y1 + 34, 22, esc(f.chart[0][0]), C.on2) + t(x1, y1 + 34, 22, esc(f.chart[n][0]), C.on2, 400, "end");
   return pngRoot(W, H, c.label) + `<rect width="${W}" height="${H}" fill="${C.field}"/>`
-    + head(c.title, c.figure, c.unit, f.path) + line + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
+    + head(c.title, c.figure, c.unit, f.path) + claim(c.claim, 470) + line + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
 }
 
 // The page's card as a standalone SVG for resvg.

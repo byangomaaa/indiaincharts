@@ -177,7 +177,7 @@ def test_breadcrumbs_and_jsonld(inp, pages):
 
 def test_method_rows(inp, pages):
     rows = dict(text.method_rows("state", pages["27"][1], inp))
-    assert list(rows) == ["Coverage", "Base year", "Prices", "Growth", "Ranks", "Sources"]
+    assert list(rows) == ["Coverage", "Base year", "Prices", "Growth", "Ranks", "Sources", "Next update"]
     assert f"Base year: {rows['Base year']}" == "Base year: 2011-12."
     assert f"Growth: {rows['Growth']}" == "Growth: Computed from GSDP at 2011-12 prices."
     assert f"Ranks: {rows['Ranks']}" == "Ranks: 2024-25, the latest year with a figure for every state and UT ranked."
@@ -213,3 +213,30 @@ def test_banned_phrases():
     assert text.banned_phrases("We found it. Your call?") == ["we", "?"]
     assert text.banned_phrases("Justice and ours.") == []
 
+
+
+def test_next_update_row(inp, pages):
+    """Owner review item 12: the waiting row of release_calendar.csv for the page's source dataset; "(expected)" when
+    the date is estimated; no row or no date gives "No fixed date." (never an inferred date)."""
+    nxt = lambda k: dict(text.method_rows(*pages[k], inp))["Next update"]
+    assert nxt("27") == "No fixed date."                       # MoSPI state series: no calendar row
+    assert nxt("18") == "30 November 2027 (expected)."         # Assam's own series is RBI
+    assert nxt("calc") == "12 January 2027 (expected)."        # the linked CPI follows each 2024=100 month
+    assert nxt("richest") == "MoSPI: no fixed date; RBI: 30 November 2027 (expected)."
+    assert nxt("poorest") == "MoSPI: no fixed date; RBI: 30 November 2027 (expected); NITI Aayog: no fixed date."
+    for kind, f in pages.values():
+        assert list(dict(text.method_rows(kind, f, inp)))[-1] == "Next update"
+
+
+def test_next_update_without_estimate(tmp_path):
+    shutil.copytree(FROZEN, tmp_path / "data", ignore=shutil.ignore_patterns("raw"))
+    p = tmp_path / "data" / "release_calendar.csv"
+    p.write_text(p.read_text().replace("2027-11-30,estimated", "2027-11-30,announced"))
+    i = L.load(tmp_path / "data")
+    assert dict(text.method_rows("state", gsdp.state_facts(i, "18"), i))["Next update"] == "30 November 2027."
+
+
+def test_calc_card_caption_is_the_chart_period(inp, pages):
+    """The card's claim, figure and chart all run from the first year to the last full year: one caption period."""
+    c = text.captions("calc", pages["calc"][1], inp)
+    assert c["card"] == c["chart"] == "Data: 2013 to 2025. Source: MoSPI."

@@ -147,7 +147,7 @@ def _ranking_texts(f: dict, inp: Inputs) -> dict:
     for m in ms:
         k, year, n = m["key"], m["year"], len(m["ranked"])
         bars = f["bars"][k]
-        lead_name, lead_fig = bars[0]["name"], bars[0]["value_str"]
+        lead_name, lead_fig = bars[0]["name"], ranking.show(m, bars[0]["value"])
         word = ranking.WORD[(k, m["lead"])]
         items = []
         for b, grp in enumerate(_groups(m["values"])):
@@ -156,8 +156,9 @@ def _ranking_texts(f: dict, inp: Inputs) -> dict:
             items.append(lo if lo == hi else f"{lo}–{hi}")
         legend[k] = {"h": f"{m['label']}, {m['unit']}, {year}{LABEL_NOTE.get(k, '')}", "items": items, "nd": "No figure"}
         ends = "lowest" if m["lead"] == "min" else "highest"
+        # the unit once, in the heading; each bar prints its bare number (owner review 2026-12-23)
         bars_h2[k] = {"g": f"Ten largest economies, {year}", "m": f"Ten highest poverty shares, {year}",
-                      "p": f"Ten {ends} incomes per person, {year}"}[k]
+                      "p": f"Ten {ends} incomes per person, {year}"}[k] + f", {ranking.HEAD_UNIT[k]}"
         what = {"g": f"GSDP at current prices, ₹ lakh crore, {year}. Ten largest of {n} states and UTs with a figure.",
                 "p": (f"Income per person (per-capita net state domestic product, current prices), ₹, {year}. "
                       f"Ten {ends} of {n} states and UTs with a figure."),

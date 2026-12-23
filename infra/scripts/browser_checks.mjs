@@ -12,8 +12,11 @@
 //     on the download menu item that draws the 1080 x 1350 image (it must arrive as a download);
 //   - at 1280: a click on the theme switch flips <html data-theme> and keeps it in localStorage across a reload;
 //   - full page height and a full-page screenshot.
-// At 1280, home and /about/ keep <main> in the content pages' left column (same left edge, wider than 300 px), and
-// the home map's state fill is not lighter than the page text in dark mode (system setting and switch).
+// At 1280, home and /about/ (no rail) make <main> the full content column, starting at the content pages' left edge;
+// ranking pages keep the stand within HERO_GAP_MAX of the answer; the home map is shaded (five fills or more) and its
+// brightest state fill is not lighter than the page text in dark mode (system setting and switch). On the ranking
+// pages at both phone widths every bar value stays on one line inside its row. Any failed request is an error,
+// /favicon.ico included (owner review 2026-12-23).
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
@@ -35,7 +38,7 @@ export const PAGES = [
   { path: "/tools/inflation-calculator/", state: false, share: true },
   { path: "/", state: false, share: false },
 ];
-// Pages without a rail whose <main> must still sit in the content column at 1280.
+// Pages without a rail: at 1280 their <main> must be the full content column (one column from 1000 px).
 export const LAYOUT = ["/", "/about/"];
 export const WIDTHS = [
   { width: 360, height: 740 },
@@ -49,11 +52,10 @@ export const PHONES = [
 export const DESKTOP = 1280;
 export const SHARE_WIDTH = 390;
 export const ANCHOR_BAND = 84;
-export const MIN_MAIN_WIDTH = 300;
+export const HERO_GAP_MAX = 32;  // the hero's row gap (28 px) and rounding
+export const RANKING = ["/economy/richest-state/", "/economy/poorest-state/"];
 export const LIMITS = { lcp: 1800, cls: 0.05 };
 export const RUNS = 3;
-// The browser asks for /favicon.ico on its own; the site has no favicon yet, so that one 404 is not a page error.
-export const BROWSER_FAVICON = "/favicon.ico";
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -168,7 +170,6 @@ async function openPage(browser, url, viewport, colorScheme = "light") {
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const at = m.location().url;
-    if (at && new URL(at).pathname === BROWSER_FAVICON) return;
     problems.push(`console error: ${m.text()}${at ? ` (${at})` : ""}`);
   });
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
@@ -215,11 +216,50 @@ const mineBottom = (page) =>
     return el ? { bottom: el.getBoundingClientRect().bottom, limit: innerHeight } : null;
   });
 
+// <main>'s box and the content box of .page (inside its padding) at the current width.
 const mainBox = (page) =>
   page.evaluate(() => {
-    const r = document.querySelector("main").getBoundingClientRect();
-    return { left: Math.round(r.left), width: Math.round(r.width) };
+    const r = document.querySelector("main").getBoundingClientRect(), pg = document.querySelector(".page"), cs = getComputedStyle(pg);
+    return { left: Math.round(r.left), width: Math.round(r.width), pageLeft: Math.round(pg.getBoundingClientRect().left + parseFloat(cs.paddingLeft)),
+      content: Math.round(pg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
   });
+
+// {path: mainBox at 1280} -> problems: content pages agree on main's left edge; each page in `layout` (no rail) has
+// <main> as the full content column from that edge.
+export function layoutProblems(mains, layout) {
+  const out = [], content = Object.entries(mains).filter(([p]) => !layout.includes(p)).map(([, m]) => m);
+  const left = content[0].left;
+  if (content.some((m) => m.left !== left)) out.push(`content pages disagree on main's left edge at 1280: ${content.map((m) => m.left).join(", ")}`);
+  for (const path of layout) {
+    const m = mains[path];
+    if (m.left !== left) out.push(`${path} at 1280: main starts at x=${m.left}, not at the content column's left edge (x=${left})`);
+    if (m.width !== m.content) out.push(`${path} at 1280: main is ${m.width} px wide, not the full content column (${m.content} px)`);
+  }
+  return out;
+}
+
+// Space between the ranking answer and "The two measures" (the hero's text and stand areas).
+const heroGap = (page) =>
+  page.evaluate(() => Math.round(document.querySelector(".hero .stand").getBoundingClientRect().top - document.querySelector(".hero .htext").getBoundingClientRect().bottom));
+
+export const heroGapProblem = (path, gap) =>
+  gap > HERO_GAP_MAX ? `${path} at 1280: ${gap} px between the answer and "The two measures" (at most ${HERO_GAP_MAX})` : null;
+
+// Every visible ranking bar value: its text, line count, right edge and its row's right edge.
+const barValues = (page) =>
+  page.evaluate(() => [...document.querySelectorAll(".hbars li:not(.gap) b")].filter((b) => b.getClientRects().length).map((b) => ({
+    text: b.textContent, lines: b.getClientRects().length, right: Math.round(b.getBoundingClientRect().right),
+    row: Math.round(b.closest("li").getBoundingClientRect().right) })));
+
+export const barValueProblems = (label, values) => values.flatMap((v) => [
+  ...(v.lines > 1 ? [`${label}: bar value "${v.text}" wraps onto ${v.lines} lines`] : []),
+  ...(v.right > v.row ? [`${label}: bar value "${v.text}" ends at ${v.right}, past its row (${v.row})`] : []),
+]);
+
+export const homeShadeProblem = (fills, label) => {
+  const n = new Set(fills).size;
+  return n < 5 ? `${label}: the home map has ${n} state fill(s), not the five shades of the state maps` : null;
+};
 
 // Brightest state fill on the home map against the page text colour (computed, the current theme).
 const homeColours = (page) =>
@@ -330,6 +370,9 @@ export async function run(distDir, outDir = "browser-report") {
             fail(`${label}: the red state ends at ${Math.round(m.bottom)} px, not above ${m.limit - ANCHOR_BAND} (anchor ad band)`);
         }
         if (v.width === DESKTOP) mains[p.path] = await mainBox(page);
+        if (v.width === DESKTOP && RANKING.includes(p.path)) { const e = heroGapProblem(p.path, await heroGap(page)); if (e) fail(e); }
+        if (RANKING.includes(p.path) && PHONES.some((ph) => ph.width === v.width)) for (const e of barValueProblems(label, await barValues(page))) fail(e);
+        if (v.width === DESKTOP && p.path === "/") { const e = homeShadeProblem((await homeColours(page)).fills, `${label}, light`); if (e) fail(e); }
         await scrollThrough(page);
         const file = reportName(p.path, v.width);
         heights[file] = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -337,24 +380,23 @@ export async function run(distDir, outDir = "browser-report") {
         if (p.share && v.width === SHARE_WIDTH) await shareClick(page, fail, label);
         if (v.width === DESKTOP) {
           await themeClick(page, fail, label);
-          if (p.path === "/") checkDarkFill(await homeColours(page), `${label}, dark by the switch`, fail);
+          if (p.path === "/") {
+            const c = await homeColours(page);
+            checkDarkFill(c, `${label}, dark by the switch`, fail);
+            const e = homeShadeProblem(c.fills, `${label}, dark by the switch`); if (e) fail(e);
+          }
         }
         for (const problem of await finish()) fail(`${label}: ${problem}`);
       }
     }
     // Home in dark mode from the system setting, no switch.
     const dark = await openPage(browser, origin + "/", WIDTHS.find((w) => w.width === DESKTOP), "dark");
-    checkDarkFill(await homeColours(dark.page), "/ at 1280, dark by the system setting", (m) => failures.push(m));
+    const dc = await homeColours(dark.page);
+    checkDarkFill(dc, "/ at 1280, dark by the system setting", (m) => failures.push(m));
+    const de = homeShadeProblem(dc.fills, "/ at 1280, dark by the system setting"); if (de) failures.push(de);
     for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
-    // <main> in the content column: every content page agrees on the left edge; home and /about/ match it.
-    const content = PAGES.filter((p) => !LAYOUT.includes(p.path)).map((p) => mains[p.path]);
-    const left = content[0].left;
-    if (content.some((m) => m.left !== left)) failures.push(`content pages disagree on main's left edge at 1280: ${content.map((m) => m.left).join(", ")}`);
-    for (const path of LAYOUT) {
-      const m = mains[path];
-      if (m.left !== left) failures.push(`${path} at 1280: main starts at x=${m.left}, not in the content column (x=${left})`);
-      if (m.width <= MIN_MAIN_WIDTH) failures.push(`${path} at 1280: main is ${m.width} px wide, not wider than ${MIN_MAIN_WIDTH}`);
-    }
+    // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
+    failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));
     const { default: lighthouse } = await import(pathToFileURL(site.resolve("lighthouse")).href);
     for (const p of PAGES) {

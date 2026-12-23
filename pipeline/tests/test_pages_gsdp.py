@@ -230,3 +230,30 @@ def test_card_claim_counts_states_and_uts(inp):
     assert f["card"]["claim"] == ["21st of 32 states and UTs", "by GSDP in 2024-25"]
     assert not any("state economy" in s for s in f["card"]["claim"])
     assert gsdp.state_facts(inp, "27")["card"]["claim"][0] == "India’s largest state economy:"
+
+
+def test_two_or_more_contraction_years_get_one_sentence(inp):
+    """Owner review 2026-12-23 (item 3): states with several real contraction years say how many and the deepest."""
+    f = gsdp.state_facts(inp, "30")  # Goa: 2012-13, 2013-14, 2020-21, 2022-23
+    assert f["summary"][1].endswith(" Goa had 4 years of real contraction, the deepest in 2012-13 (−15.4%).")
+    assert "only year of real contraction" not in f["summary"][1]
+    assert f["values"]["contraction_count"] == "4" and f["values"]["contraction_n"] == "15.4"
+    assert not unmatched(f)
+    j = gsdp.state_facts(inp, "1")  # J&K: the span starts in 2019-20, so one contraction (2020-21) counts
+    assert j["summary"][1].endswith(" Jammu and Kashmir's only year of real contraction was 2020-21 (−1.3%).")
+    assert "years of real contraction" not in j["summary"][1] and "contraction_count" not in j["values"]
+    a = gsdp.state_facts(inp, "12")  # Arunachal Pradesh: two
+    assert a["summary"][1].endswith(" Arunachal Pradesh had 2 years of real contraction, the deepest in 2020-21 (−3.7%).")
+    assert not unmatched(a)
+
+
+def test_a_break_marks_the_own_bar_outside_the_top(inp):
+    """Owner review item 2: a state ranked below the bars shown gets a dotted break before its own bar."""
+    a = gsdp.state_facts(inp, "18")  # Assam, 17th
+    assert [b["break"] for b in a["rank_bars"]] == [False] * 9 + [True]
+    assert [b["break"] for b in a["card"]["bars"]] == [False] * 4 + [True]
+    ap = gsdp.state_facts(inp, "28")  # Andhra Pradesh, 10th: the tenth bar follows the ninth
+    assert not any(b["break"] for b in ap["rank_bars"])
+    assert [b["break"] for b in ap["card"]["bars"]] == [False] * 4 + [True]
+    m = gsdp.state_facts(inp, "27")
+    assert not any(b["break"] for b in m["rank_bars"] + m["card"]["bars"])

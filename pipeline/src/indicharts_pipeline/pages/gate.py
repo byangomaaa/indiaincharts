@@ -10,7 +10,10 @@ from collections.abc import Iterator
 
 from . import text
 
-TOKEN = re.compile(r"\d{4}-\d{2}|\d+(?:st|nd|rd|th)\b|\d+(?:,\d+)*(?:\.\d+)?")  # as site/prototype/tests/test_number_match.py
+# As site/prototype/tests/test_number_match.py (the frozen prototype check), plus a first branch for a survey round
+# name ("NFHS-5"): one token, accepted only when it is in text.NAMED, so its digit is never read as a bare number.
+NAMED_TOKEN = r"\b[A-Z]{2,}-\d+\b"
+TOKEN = re.compile(NAMED_TOKEN + r"|\d{4}-\d{2}|\d+(?:st|nd|rd|th)\b|\d+(?:,\d+)*(?:\.\d+)?")
 PERIOD = re.compile(r"\d{4}-\d{2}|(?:19|20)\d{2}")  # 2024-25, 2019-21, 2013, Nov 2026: exempt from the match
 
 MIN_TREND_YEARS = 3
@@ -87,8 +90,12 @@ def _visible(f: dict, kind: str) -> Iterator[tuple[str, str]]:
         yield f"map.disputed[{i}].title", d["title"]
 
 
+def _named(t: str) -> bool:
+    return t in text.NAMED
+
+
 def _specific(summary: list[str]) -> set[str]:
-    return {t for s in summary for t in numbers_in(s) if not PERIOD.fullmatch(t)}
+    return {t for s in summary for t in numbers_in(s) if not PERIOD.fullmatch(t) and not _named(t)}
 
 
 def check_page(f: dict, kind: str) -> list[str]:
@@ -102,7 +109,7 @@ def check_page(f: dict, kind: str) -> list[str]:
     visible = list(_visible(f, kind))
     for where, s in visible:
         for t in numbers_in(s):
-            if t not in allowed and not PERIOD.fullmatch(t):
+            if t not in allowed and not PERIOD.fullmatch(t) and not _named(t):
                 problems.append(f"{pid}: {where}: number {t} is not in values ({s!r})")
     fixed = [x for k in FIXED if k in f for x in _strings(f[k], k)]
     fixed += [(w, s) for w, s in _strings(f.get("texts", {}), "texts") if _texts_fixed(w)]

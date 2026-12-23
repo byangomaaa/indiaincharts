@@ -1,6 +1,7 @@
 ---
 // The page frame (atlas_shell.page_shell): head tags, masthead, hero with breadcrumbs, <main>, the desktop rail, footer, scripts.
 // Slots: "htext" (after the breadcrumbs: h1 and answer), "hero" (the hero's figures), default (<main>), "end" (after the footer).
+// A page without a rail (no contents list: home and site pages) is one column wide on every screen (class norail).
 // theme.js restores the reader's theme on every page, before the page draws (Ruling P25), and drives the theme switch.
 import "../styles/tokens.css";
 import "../styles/atlas.css";
@@ -43,6 +44,9 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 <meta name="description" content={meta}>
 <link rel="canonical" href={url}>
 <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content={SITE_NAME}>
 <meta property="og:url" content={url}>
@@ -56,7 +60,7 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 </head>
 <body>
 <Masthead path={path} />
-<div class:list={["page", pageClass]}>
+<div class:list={["page", pageClass, { norail: !toc }]}>
   <div class:list={["hero", heroClass]}>
     <div class="htext"><Crumbs crumbs={crumbs} /><slot name="htext" /></div>
     <slot name="hero" />

@@ -2,8 +2,10 @@
    is dropped, the ad rules fit AdSlot.astro (<aside class="ad in|side"><p class="adlbl">), the ranking bars are
    SVG (Ruling P23: .hbars svg/rect replace the --w width), the unused .budget and .differ rules, the state ring
    (now in components.css) and the unused SVG bar-chart rules (.bars) are removed (Ruling P24; budget lever 3).
-   Design check 2026-12-23: <main> keeps the content column on pages without a rail (home, site pages); ranking values,
-   financial years and the licence name (.nw) do not wrap. */
+   Design check 2026-12-23: <main> keeps the content column; ranking values, financial years and the licence name (.nw)
+   do not wrap. Owner review 2026-12-23: pages without a rail (.norail: home, site pages) are one column from 1000 px;
+   the ranking hero's answer row keeps its own height beside the map; .hbars .gap is the dotted break before a
+   state's own bar when it ranks below the bars shown. */
 *{box-sizing:border-box}
 html{-webkit-font-smoothing:antialiased}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--fb);font-stretch:100%}
@@ -20,13 +22,13 @@ nav.top a{color:var(--hdrmuted);text-decoration:none;padding:10px 0;white-space:
 .page{max-width:1120px;margin:auto;padding:16px 16px 48px;display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:760px){nav.top{order:0;flex-basis:auto}}
 .rail{display:none}
-@media (min-width:1000px){.page{grid-template-columns:minmax(0,1fr) 300px;column-gap:48px}
+@media (min-width:1000px){.page{grid-template-columns:minmax(0,1fr) 300px;column-gap:48px}.page.norail{grid-template-columns:minmax(0,1fr)}
  .main{grid-column:1}.page .hero{grid-column:1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.rail{display:grid;align-content:start;gap:28px;grid-column:2;grid-row:1/span 2}}
 .crumbs{font-size:.875rem;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .crumbs a{color:var(--muted);display:inline-flex;align-items:center;min-height:44px}
 .hero{display:grid;gap:20px;grid-column:1/-1;min-width:0;grid-template-areas:"text" "map" "stand"}
 .hero>.htext{grid-area:text}.hero>.mapfig{grid-area:map}.hero>.stand{grid-area:stand}
-@media (min-width:760px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"text map" "stand map";align-items:start;column-gap:48px;row-gap:28px}}
+@media (min-width:760px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"text map" "stand map";align-items:start;column-gap:48px;row-gap:28px}.rk .hero{grid-template-rows:auto 1fr}}
 h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spacing:-.01em;margin:.25rem 0 .75rem;text-wrap:balance}
 .answer{font-size:1.15rem;line-height:1.5;margin:0;max-width:34ch}
 @media (min-width:640px){.answer{font-size:1.25rem}}
@@ -101,7 +103,7 @@ span.wm{font:600 .8rem var(--fb);color:var(--muted);margin-left:auto}
 .hbars li{display:grid;grid-template-columns:minmax(6.5rem,30%) minmax(0,1fr);align-items:center;column-gap:10px;min-height:30px;font-size:.92rem;color:var(--ink2)}
 .hbars .hn{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbars .hb{display:flex;align-items:center;gap:8px;min-width:0}
 .hbars svg{display:block;flex-shrink:1;min-width:0}.hbars rect{fill:var(--bar)}.hbars b{font-weight:500;white-space:nowrap}
-.nw{white-space:nowrap}
+.nw{white-space:nowrap}.hbars .gap{display:block;min-height:0;height:0;margin:6px 0 6px calc(max(6.5rem,30%) + 10px);border-top:2px dotted var(--muted)}
 .hbars .mine{color:var(--ink);font-weight:700}.hbars .mine rect{fill:var(--hl)}.hbars .mine b{font-weight:700}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:400 .875rem/1.45 var(--fb);padding:8px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-112%)}
 pre.embed{font:400 .8rem/1.5 ui-monospace,Menlo,monospace;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;margin:0}

@@ -21,7 +21,7 @@ write("good", statePage("good"));
 const { title: _t, ...noTitle } = statePage("bad");
 write("bad", noTitle);
 write("future", { ...statePage("future"), schema: 2 });
-write("site", { schema: 1, pages: [{ kind: "state", page_id: "good" }], home: { answers: [], states: [], state_count: 0, map: {}, links: [] }, corrections: [] });
+write("site", { schema: 1, pages: [{ kind: "state", page_id: "good" }], home: { answers: [], states: [], state_count: 0, map: {}, legend: {}, map_caption: "", links: [] }, corrections: [] });
 
 test("loadPage returns a complete page", () => {
   const p = loadPage("good", dir);
@@ -46,8 +46,10 @@ test("loadPage checks the keys of the page's kind", () => {
 test("loadSite checks its keys too", () => {
   assert.equal(loadSite(dir).pages.length, 1);
   const d2 = mkdtempSync(join(tmpdir(), "facts-"));
-  writeFileSync(join(d2, "site.json"), JSON.stringify({ schema: 1, pages: [], home: { answers: [], states: [], state_count: 0, map: {}, links: [] } }));
+  writeFileSync(join(d2, "site.json"), JSON.stringify({ schema: 1, pages: [], home: { answers: [], states: [], state_count: 0, map: {}, legend: {}, map_caption: "", links: [] } }));
   assert.throws(() => loadSite(d2), { message: 'facts/site.json: missing "corrections"' });
+  writeFileSync(join(d2, "site.json"), JSON.stringify({ schema: 1, pages: [], corrections: [], home: { answers: [], states: [], state_count: 0, map: {}, map_caption: "", links: [] } }));
+  assert.throws(() => loadSite(d2), { message: 'facts/site.json: missing "home.legend"' });
 });
 
 test("pagesOf loads every page of one kind", () => {
@@ -76,7 +78,7 @@ test("the real facts carry texts", built, () => {
 test("loadMedia fails without the media manifest, or without an entry for a page or the brand card", async () => {
   const { loadMedia } = await import("../src/lib/facts.ts");
   const d = mkdtempSync(join(tmpdir(), "facts-"));
-  writeFileSync(join(d, "site.json"), JSON.stringify({ schema: 1, pages: [{ kind: "state", page_id: "gsdp-goa" }], home: { answers: [], states: [], state_count: 0, map: {}, links: [] }, corrections: [] }));
+  writeFileSync(join(d, "site.json"), JSON.stringify({ schema: 1, pages: [{ kind: "state", page_id: "gsdp-goa" }], home: { answers: [], states: [], state_count: 0, map: {}, legend: {}, map_caption: "", links: [] }, corrections: [] }));
   assert.throws(() => loadMedia(d), /media\.json: not found/);
   const goa = { card: "cards/gsdp-goa.2d711642.png", csv: "csv/gsdp-goa.1a2b3c4d.csv", embed: "embed/gsdp-goa.0a0b0c0d.svg" };
   writeFileSync(join(d, "media.json"), JSON.stringify({ site: { card: "cards/site.12345678.png" } }));

@@ -235,3 +235,21 @@ def test_gate_texts_source_lines_are_fixed_wording(inp, mh):
     r = copy.deepcopy(with_texts("ranking", ranking.page_facts(inp, "poorest"), inp))
     r["texts"]["share"]["map"]["source"]["m"] += " We say."
     assert any("source.m" in p and "'we'" in p for p in gate.check_page(r, "ranking"))
+
+
+def test_named_survey_rounds(inp):
+    """A survey round name ("NFHS-5") is one token, accepted only when it is a named survey (text.NAMED); its digit is
+    never read as a bare number, so a stray "5" still has to be in the page's values."""
+    assert gate.numbers_in("These are survey estimates (NFHS-5).") == ["NFHS-5"]
+    p = with_texts("ranking", ranking.page_facts(inp, "poorest"), inp)
+    assert "survey_round" not in p["values"]
+    assert any("NFHS-5" in n for n in p["notes"]) and gate.check_page(p, "ranking") == []
+    c = with_texts("calc", calc.page_facts(inp), inp)   # a page with no 5 among its values
+    assert "5" not in c["values"].values()
+    named, six, stray = (copy.deepcopy(c) for _ in range(3))
+    named["notes"].append("These are survey estimates (NFHS-5).")
+    six["notes"].append("These are survey estimates (NFHS-6).")
+    stray["notes"].append("These are 5 survey estimates.")
+    assert gate.check_page(named, "calc") == []
+    assert any("number NFHS-6 is not in values" in x for x in gate.check_page(six, "calc"))
+    assert any("number 5 is not in values" in x for x in gate.check_page(stray, "calc"))
