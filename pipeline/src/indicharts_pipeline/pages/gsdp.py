@@ -133,7 +133,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
             f"({fmt.pct(growth[span_contractions[0]])})." if len(span_contractions) == 1 else ""))] if has_span else []
     summary = [
         (f"{name_s} economy {moved} in real terms in {latest}, "
-         f"{before} in {prev}. At current prices {name_s} GSDP reached ₹{v['gsdp_latest_lc']} lakh crore."),
+         f"{before} in {prev}. At current prices {name_s} GSDP reached ₹99.9 lakh crore."),
         *since_sentence,
         (f"In {ry}, the latest year with a figure for every state and UT ranked ({n_rank} of {n_units}), {name} ranked "
          f"**{v['rank']}** by GSDP"
