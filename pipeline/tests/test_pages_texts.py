@@ -56,7 +56,7 @@ def test_state_texts_rank_one(inp, pages):
     assert t["legend"]["items"] == ["₹0.1–0.6", "₹0.7–3.5", "₹5.2–12.13", "₹12.14–17.0", "₹18.1–46.2"]
     assert t["table_h2"] == "Maharashtra GSDP by year"
     assert t["table_caption"] == (
-        "Maharashtra GSDP by year. Small figure under the 2011-12 prices value: real growth on the previous year. "
+        "Maharashtra GSDP by year. Small figure with the 2011-12 prices value: real growth on the previous year. "
         "1 lakh crore = ₹1 trillion. Income per person is per-capita NSDP. A dash marks a figure not available. "
         "Source: MoSPI.")
     assert t["table_cols"] == ["Year", "GSDP, current (₹ lakh crore)", "GSDP, 2011-12 prices (₹ lakh crore), growth",
