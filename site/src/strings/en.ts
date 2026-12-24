@@ -43,6 +43,7 @@ export const S = {
   methodology: "Methodology",
   methodologyHref: "/methodology/",
   sortHint: "Select a column name to sort.",
+  showFewer: "Show fewer",
   measure: "Measure",
   copyLink: "Copy link",
   embed: "Embed",
@@ -51,6 +52,9 @@ export const S = {
   dlMenu: "Download or more",
   licence2: "Chart: IndiCharts, CC BY 4.0",
 } as const;
+
+// The ranking table's button (DataTable `more`): it lists the first 10 rows until pressed; n is the row count.
+export const showAll = (n: number) => `Show all ${n} states and UTs`;
 
 // What each share strip shares ("Share the map", "Download this chart as an image").
 export const WHAT = { map: "the map", card: "this card", trend: "this chart", rank: "this chart", chart: "this chart", table: "this table" } as const;
