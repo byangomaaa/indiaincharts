@@ -178,3 +178,21 @@ test("year table at 1280: one line per row (growth beside the value), under YEAR
   assert.equal(bc.yearRowProblem("m at 1280", 66.2), `m at 1280: the year table's tallest row is 66.2 px (at most ${bc.YEAR_ROW_MAX})`);
   assert.ok(bc.YEAR_ROW_MAX >= 47 && bc.YEAR_ROW_MAX < 60);
 });
+
+test("share pictures (fix round 1): no two text lines overlap, no rule crosses text, nothing leaves the image", () => {
+  const t = (s, l, r, top, bottom) => ({ kind: "text", t: s, l, r, top, bottom });
+  const rule = (l, r, top, bottom) => ({ kind: "rule", t: "rule", l, r, top, bottom });
+  assert.deepEqual(bc.overlapProblems("p", [t("a", 10, 100, 10, 40), t("b", 10, 100, 41, 70), rule(10, 400, 80, 82)], 1200, 675), []);
+  assert.deepEqual(bc.overlapProblems("p", [t("Maharashtra", 10, 100, 10, 40), t("indicharts.com", 10, 300, 30, 60)], 1200, 675),
+    ['p: "Maharashtra" overlaps "indicharts.com"']);
+  assert.deepEqual(bc.overlapProblems("p", [t("indicharts.com", 10, 300, 30, 60), rule(10, 400, 50, 52)], 1200, 675),
+    ['p: a rule at y=50 crosses "indicharts.com"']);
+  assert.deepEqual(bc.overlapProblems("p", [t("Source", 10, 300, 660, 690)], 1200, 675), ['p: "Source" leaves the 1200 x 675 image']);
+  const img = (l, r, top, bottom) => ({ kind: "image", t: "image", l, r, top, bottom });
+  assert.deepEqual(bc.overlapProblems("p", [t("Note", 10, 300, 600, 620), img(10, 1000, 100, 590)], 1080, 1350), []);
+  assert.deepEqual(bc.overlapProblems("p", [t("Note", 10, 300, 600, 620), img(10, 1000, 100, 610)], 1080, 1350), ['p: the chart image covers "Note"']);
+  assert.deepEqual(bc.overlapProblems("p", [img(10, 1000, 700, 650)], 1080, 1350), ["p: the chart image has no height (-50 px)"]);
+  assert.deepEqual(bc.overlapProblems("p", [t("a", 10, 100, 10, 40), t("b", 99.5, 200, 10, 40)], 1200, 675), [], "a touch under 1 px is not an overlap");
+  assert.ok(bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/maharashtra/") && bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/assam/"));
+  assert.deepEqual(bc.PICTURE_SIZES, ["1200x675", "1080x1350", "1080x1920"]);
+});

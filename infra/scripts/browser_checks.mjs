@@ -29,6 +29,10 @@
 // aria-expanded=true and "Show fewer"; a column sort while expanded keeps every row; a second click goes back to 10
 // rows. With JavaScript off every row shows and the button does not. The year table on YEAR_PAGE keeps every row
 // under YEAR_ROW_MAX at 1280 (growth beside the value) and does not scroll sideways at YEAR_WIDTHS.
+// Share pictures (fix round 1, pictureChecks): on PICTURE_PAGES every picture share.js draws (each figure, each measure,
+// each of PICTURE_SIZES) is drawn through the download menu with the canvas calls recorded (DRAW_PROBE): no two text
+// lines overlap, no rule (a fill 3 px thin or less) or chart image crosses a text line, a chart image has a height,
+// and no text leaves the image.
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -70,6 +74,12 @@ export const MORE_ROWS = 10;
 export const YEAR_PAGE = "/economy/gsdp/maharashtra/";
 export const YEAR_ROW_MAX = 50;  // tallest year-table row at 1280: 46.1 px on one line; 66.2 px stacked (before 2026-12-24)
 export const YEAR_WIDTHS = [640, 768, 1024];
+// The longest credits (MoSPI and RBI on the state pages; two sources on the ranking pages) and both ranking measures.
+export const PICTURE_PAGES = [
+  { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" },
+  { path: "/economy/richest-state/" }, { path: "/economy/poorest-state/" },
+];
+export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];
 export const RUNS = 3;
 
 // One check per kind of new link: a map unit on a state page, a state name in the ranking table.
@@ -115,6 +125,41 @@ export function moreProblems(label, phase, s) {
 
 export const yearRowProblem = (label, h) =>
   h > YEAR_ROW_MAX ? `${label}: the year table's tallest row is ${h} px (at most ${YEAR_ROW_MAX})` : null;
+
+// items: [{kind: "text" | "rule" | "image", t, l, r, top, bottom}] drawn on one W x H picture. An overlap must exceed 1 px both ways.
+export function overlapProblems(label, items, W, H) {
+  const out = [], hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const texts = items.filter((i) => i.kind === "text"), rules = items.filter((i) => i.kind === "rule");
+  for (const a of texts) if (a.l < -1 || a.top < -1 || a.r > W + 1 || a.bottom > H + 1) out.push(`${label}: "${a.t}" leaves the ${W} x ${H} image`);
+  texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => { if (hit(a, b)) out.push(`${label}: "${a.t}" overlaps "${b.t}"`); }));
+  for (const r of rules) for (const a of texts) if (hit(r, a)) out.push(`${label}: a rule at y=${Math.round(r.top)} crosses "${a.t}"`);
+  for (const g of items.filter((i) => i.kind === "image")) {
+    if (g.bottom - g.top < 1) out.push(`${label}: the chart image has no height (${Math.round(g.bottom - g.top)} px)`);
+    else for (const a of texts) if (hit(g, a)) out.push(`${label}: the chart image covers "${a.t}"`);
+  }
+  return out;
+}
+
+// Records every fillText (its ink box, from measureText), every thin fillRect and every drawn chart image (drawImage
+// with a box) on each canvas, as window.__draws.
+const DRAW_PROBE = () => {
+  window.__draws = [];
+  const P = CanvasRenderingContext2D.prototype, ft = P.fillText, fr = P.fillRect, di = P.drawImage;
+  P.drawImage = function (img, x, y, w, h) {
+    if (arguments.length === 5) window.__draws.push({ c: this.canvas, kind: "image", t: "image", l: x, r: x + w, top: y, bottom: y + h });
+    return di.apply(this, arguments);
+  };
+  P.fillText = function (t, x, y) {
+    const m = this.measureText(t);
+    window.__draws.push({ c: this.canvas, kind: "text", t: String(t), l: x - m.actualBoundingBoxLeft, r: x + m.actualBoundingBoxRight,
+      top: y - m.actualBoundingBoxAscent, bottom: y + m.actualBoundingBoxDescent });
+    return ft.apply(this, arguments);
+  };
+  P.fillRect = function (x, y, w, h) {
+    if (Math.min(Math.abs(w), Math.abs(h)) <= 3) window.__draws.push({ c: this.canvas, kind: "rule", t: "rule", l: x, r: x + w, top: y, bottom: y + h });
+    return fr.apply(this, arguments);
+  };
+};
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -478,6 +523,45 @@ export async function moreChecks(browser, origin, fail) {
   }
 }
 
+// Draws every picture of a page through its download menu (size by size, measure by measure) and checks the layout.
+export async function pictureChecks(browser, origin, fail) {
+  for (const { path } of PICTURE_PAGES) {
+    const context = await browser.newContext({ viewport: { width: DESKTOP, height: 800 }, deviceScaleFactor: 1, acceptDownloads: true });
+    await context.addInitScript(CSP_PROBE);
+    await context.addInitScript(DRAW_PROBE);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
+    await page.goto(origin + path, { waitUntil: "networkidle" });
+    const measures = await page.evaluate(() => [...document.querySelectorAll("input[name=m]")].map((i) => i.id.slice(2)));
+    const figs = await page.evaluate(() => [...document.querySelectorAll(".sfoot[data-fig]")].map((s) => s.dataset.fig).filter((f) => f !== "card"));
+    for (const m of measures.length ? measures : [null]) {
+      if (m) await page.click(`label[for=m-${m}]`);
+      for (const fig of figs) for (const size of PICTURE_SIZES) {
+        const label = `${path} ${fig}${m ? ` (${m})` : ""} ${size}`;
+        const btn = page.locator(`.sfoot[data-fig="${fig}"] .si[data-net="dl"]`).first();
+        await btn.scrollIntoViewIfNeeded();
+        await btn.click();
+        await page.evaluate(() => { window.__draws.length = 0; });
+        const item = page.locator(`#${await btn.getAttribute("aria-controls")} [data-act="img"][data-size="${size}"]`);
+        try {
+          await Promise.all([page.waitForEvent("download", { timeout: 20000 }), item.click()]);
+        } catch (e) {
+          fail(`${label}: the picture did not arrive (${e.message.split("\n")[0]})`);
+          continue;
+        }
+        const [W, H] = size.split("x").map(Number);
+        const items = await page.evaluate(([W, H]) => window.__draws.filter((d) => d.c.width === W && d.c.height === H).map(({ c, ...d }) => d), [W, H]);
+        if (!items.some((i) => i.kind === "text")) fail(`${label}: no text was drawn`);
+        for (const e of overlapProblems(label, items, W, H)) fail(e);
+      }
+    }
+    for (const v of await page.evaluate(() => window.__csp)) errors.push(`CSP violation: ${v}`);
+    for (const e of errors) fail(`${path} pictures: ${e}`);
+    await context.close();
+  }
+}
+
 export async function linkChecks(browser, origin, fail) {
   for (const path of FOCUS_PAGES) {
     const label = `${path} at ${DESKTOP}: map state`;
@@ -587,6 +671,7 @@ export async function run(distDir, outDir = "browser-report") {
     for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
     await linkChecks(browser, origin, (m) => failures.push(m));
     await moreChecks(browser, origin, (m) => failures.push(m));
+    await pictureChecks(browser, origin, (m) => failures.push(m));
     // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
     failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));

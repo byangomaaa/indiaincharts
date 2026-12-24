@@ -207,19 +207,33 @@
       // a story keeps clear of Instagram's own top bar (~220 px) and reply bar (~250 px)
       var colW = land ? Math.round(W * 0.34) : W - 2 * pad, y = tall ? 220 * u : pad, foot = tall ? 250 * u : pad;
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-      var put = function (txt, wt, sz, col, cond, lh, max) { font(ctx, wt, sz, cond); ctx.fillStyle = col; wrap(ctx, txt, colW, true).slice(0, max).forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
-      put("IndiCharts", 700, 32 * u, P.ink, true, 1, 1);
-      y += 30 * u; put(ds(sb, "title"), 700, 60 * u, P.ink, true, 1.02, 4);
-      y += 8 * u; put(ds(sb, "sub"), 400, 26 * u, P.ink2, false, 1.35, 4);
-      var link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
-      while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }
-      y += 10 * u; put(link, 600, as, P.ink, false, 1.3, 1);  // the address sits right under the title, sized to fit
+      // The text column, laid out from measured heights: brand, title, sub, address from the top; the credit under a
+      // rule at the foot. When they would meet (or, on a portrait picture, leave the chart less than half the width in
+      // height), the credit shrinks first (to a readable floor), then the title, then the sub; the title and sub never lose a line.
+      var title = ds(sb, "title"), sub = ds(sb, "sub"), link = linkOf(sb).replace(/^https?:\/\//, ""), as = 26 * u; font(ctx, 600, as);
+      while (ctx.measureText(link).width > colW && as > 14) { as -= 1; font(ctx, 600, as); }  // the address sits right under the title, sized to fit
       var credit = (ds(sb, "source") || "Source: MoSPI (eSankhyiki), state GSDP, 2011-12 base.") + (sb.dataset.credit ? " " + sb.dataset.credit : "") + " Chart:\u00A0IndiCharts,\u00A0CC\u00A0BY\u00A04.0";
-      font(ctx, 400, 21 * u); var fl = wrap(ctx, credit, colW), lh = 21 * u * 1.4, fy = H - foot - (fl.length - 1) * lh;
-      ctx.fillStyle = P.muted; fl.forEach(function (l, i) { ctx.fillText(l, pad, fy + i * lh); });
-      ctx.fillStyle = P.line; ctx.fillRect(pad, fy - 21 * u - 18 * u, colW, 2 * u);
+      var lines = function (txt, wt, sz, cond, bal) { font(ctx, wt, sz, cond); return wrap(ctx, txt, colW, bal); };
+      var plan = function (C, T, S) {
+        var L = { C: C, T: T, S: S, tl: lines(title, 700, T, true, true), sl: lines(sub, 400, S, false, true), fl: lines(credit, 400, C, false, false) };
+        L.top = y + 32 * u + 30 * u + L.tl.length * T * 1.02 + 8 * u + L.sl.length * S * 1.35 + 10 * u + as * 1.3;  // baseline of the address
+        L.fy = H - foot - (L.fl.length - 1) * C * 1.4; L.rule = L.fy - C - 18 * u;
+        L.ok = L.tl.length <= 4 && L.sl.length <= 4 && (land ? L.top + as * 0.4 + 24 * u <= L.rule : L.top + 44 * u + (W - 2 * pad) * 0.5 <= L.rule - 40 * u);
+        return L;
+      };
+      var C = 21 * u, T = 60 * u, S = 26 * u, L = plan(C, T, S);
+      while (!L.ok && C > 17 * u) L = plan(C = Math.max(17 * u, C - u), T, S);
+      while (!L.ok && T > 40 * u) L = plan(C, T = Math.max(40 * u, T - 2 * u), S);
+      while (!L.ok && S > 20 * u) L = plan(C, T, S = Math.max(20 * u, S - u));
+      var put = function (ls, wt, sz, col, cond, lh) { font(ctx, wt, sz, cond); ctx.fillStyle = col; ls.forEach(function (l) { y += sz * lh; ctx.fillText(l, pad, y); }); };
+      put(["IndiCharts"], 700, 32 * u, P.ink, true, 1);
+      y += 30 * u; put(L.tl, 700, T, P.ink, true, 1.02);
+      y += 8 * u; put(L.sl, 400, S, P.ink2, false, 1.35);
+      y += 10 * u; put([link], 600, as, P.ink, false, 1.3);
+      font(ctx, 400, C); ctx.fillStyle = P.muted; L.fl.forEach(function (l, i) { ctx.fillText(l, pad, L.fy + i * C * 1.4); });
+      ctx.fillStyle = P.line; ctx.fillRect(pad, L.rule, colW, 2 * u);
       var box = land ? { x: pad + colW + 56 * u, y: pad, w: W - pad * 2 - colW - 56 * u, h: H - pad * 2 }
-                     : { x: pad, y: y + 44 * u, w: W - pad * 2, h: fy - 21 * u - 18 * u - 40 * u - (y + 44 * u), tall: tall };
+                     : { x: pad, y: y + 44 * u, w: W - pad * 2, h: L.rule - 40 * u - (y + 44 * u), tall: tall };
       if (fig === "table") return drawTable(ctx, P, box, u, shot);
       if (fig === "rank") return drawBars(ctx, P, box, u, shot);
       if (fig === "map" && inShot(shot, ".mlegend")) { var lgh = drawLegend(ctx, P, box, u, shot) + 18 * u; box.y += lgh; box.h -= lgh; }
