@@ -427,3 +427,19 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 - Empty ad holes on pages Google reviews for approval look unfinished.
 - A label or date we infer is a claim the source did not make.
 - A hub with one topic would be mostly empty sections.
+
+## 2026-12-24 — Design polish (owner approved four changes)
+
+**Decision:** after an honest design self-assessment the owner approved four small changes, the third on phones and desktop:
+1. **The red state reads without colour.** State maps: the own state's ink ring is 2.5 map units (was 1.5) on a 6.5 unit surface halo (was 5); its small-unit marker gets a 1.5 unit ink ring. Ranking maps: the checked measure's leader gets the same halo and ring, drawn above its neighbours (a ring layer per measure that reuses the leader's path, shown for the checked measure only). Browser-drawn share pictures of the maps show the ring too, and only the checked measure's layers.
+2. **Compact year table on desktop.** From 640 px the growth figure sits beside its value in a fixed right-aligned slot; phones keep it under the value. Rows at 1280 go from 66 to 46 px (the table from 1,082 to 802 px).
+3. **Ranking table: first 10 rows and "Show all {n} states and UTs"**, on phones and desktop. All 36 rows stay in the HTML for search engines, AI crawlers and readers without JavaScript; the button and the clipping come from the script.
+4. **Tighter summary paragraphs:** 10 px apart (was 30 px: the 16 px margin added to the section's 14 px grid gap).
+
+**Reason:**
+- Under protan/deutan simulation the red `--hl` is only ΔE 9–13 (OKLab × 100) from the middle greys where large states' neighbours fall, and at 1.5 units the ring was about 0.75 px on a phone: identity rested on colour alone.
+- Stacked growth figures doubled every row on desktop, where there is room beside the value.
+- A 36-row table is about 10 screens on a phone and 1,750 px on desktop; the first 10 rows answer the page's question, and the rest is one tap away.
+- Paragraphs 30 px apart read as separate blocks; at 10 px the summary reads as one short piece.
+- None of the four changes a figure, a sentence from the facts, the palette or the share cards.
+
