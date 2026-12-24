@@ -96,11 +96,17 @@
       for (var i = 0; i < a.length; i++) if (!(a[i].closest("defs") && !a[i].closest("pattern"))) put(a[i], b[i]);
       c.querySelectorAll(".hit,.xhair,.hcur,.hcon,.wm,.hov,title,desc").forEach(function (n) { n.remove(); });
       var rk = svg.closest(".rk"), on = rk && rk.querySelector("input[name=m]:checked"), lv = (svg.getAttribute("data-lf") || "").split(",").map(Number);
+      if (on) c.querySelectorAll("[data-m]").forEach(function (g) { if (g.getAttribute("data-m") !== on.id.slice(2)) g.remove(); });  // other measures: figures, leader rings
+      c.querySelectorAll("use").forEach(function (u) {  // a <use> becomes its own path: the inline styles written on the shape it names would win
+        var src = c.querySelector(u.getAttribute("href")), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        if (!src || !src.getAttribute("d")) return;
+        p.setAttribute("d", src.getAttribute("d")); p.setAttribute("fill-rule", "evenodd"); p.style.cssText = u.style.cssText; u.parentNode.replaceChild(p, u);
+      });
       if (lv.length === 3) {  // figures: the selected measure only, about 11 px in the picture (never below the smallest size, where every label fits)
         var f = Math.max(lv[2], Math.min(lv[0], 11 * svg.viewBox.baseVal.width / w));
         c.querySelectorAll("g.lb").forEach(function (g) {
           var i = g.classList.contains("x3") ? 2 : g.classList.contains("x2") ? 1 : 0;
-          if ((on && g.getAttribute("data-m") !== on.id.slice(2)) || lv[i] < f) { g.remove(); return; }
+          if (lv[i] < f) { g.remove(); return; }
           [].forEach.call(g.children, function (t) { t.style.fontSize = f + "px"; t.setAttribute("dy", (f * 0.34).toFixed(1)); });
         });
       }

@@ -38,7 +38,7 @@ h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spac
 @media (min-width:640px){.indiamap{max-width:460px}}
 .indiamap .st path{stroke:var(--surface);stroke-width:.75;stroke-linejoin:round;fill-rule:evenodd}
 .indiamap .st:hover path{stroke:var(--ink);stroke-width:1.5}
-.indiamap .mine .halo{fill:none;stroke:var(--surface);stroke-width:5;stroke-linejoin:round}.indiamap .mine .shape{stroke:none}
+.indiamap :is(.mine,.lr) .halo{fill:none;stroke:var(--surface);stroke-width:6.5;stroke-linejoin:round}.indiamap :is(.mine,.lr) .shape{stroke:none}.lr{pointer-events:none;fill-rule:evenodd}
 .indiamap .mk .hit{fill:transparent}.indiamap .mk circle:not(.hit){stroke:var(--ink);stroke-width:.75}
 .mlegend{font-size:.875rem;color:var(--ink2);max-width:460px;margin-inline:auto;width:100%}
 .mlegend p{margin:0 0 6px;color:var(--muted)}
