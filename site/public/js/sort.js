@@ -1,22 +1,18 @@
 // Sortable table headers (from the prototype iic.js): click or Enter/Space sorts; gaps (a dash) stay last.
-// A table with a show-all button (.tmore, ranking pages, more than 12 rows) lists its first 10 rows in the current
-// order (class "clip", CSS) until the button is pressed; the button's labels come from the page. A sort while
-// expanded keeps every row; collapsing brings the button back into view.
+// A table with a show-all button (.tmore, ranking pages, more than 12 rows) comes clipped to its first 10 rows in the
+// current order (class "clip" in the HTML; CSS clips and shows the button only where scripts run). The button only
+// toggles the class; its labels come from the page. A sort while expanded keeps every row; collapsing brings the
+// button back into view.
 (function () {
   var table = document.getElementById("data-table");
   var more = document.querySelector('.tmore[aria-controls="data-table"]');
-  if (table && more && table.tBodies[0].rows.length > 12) {
+  if (table && more) {
     var label = more.textContent;
-    var set = function (open) {
+    more.addEventListener("click", function () {
+      var open = more.getAttribute("aria-expanded") !== "true";
       table.classList.toggle("clip", !open);
       more.setAttribute("aria-expanded", open ? "true" : "false");
       more.textContent = open ? more.getAttribute("data-less") : label;
-    };
-    set(false);
-    more.hidden = false;
-    more.addEventListener("click", function () {
-      var open = more.getAttribute("aria-expanded") !== "true";
-      set(open);
       if (!open) more.scrollIntoView({ block: "nearest" });
     });
   }

@@ -25,7 +25,8 @@
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
 // Design polish (2026-12-24, moreChecks): on the ranking pages (MORE_PAGES) at 390 and 1280 the table lists MORE_ROWS
-// rows and a visible "Show all {n} states and UTs" button (n: the table's rows); a click shows every row with
+// rows and a visible "Show all {n} states and UTs" button (n: the table's rows), from the first paint: measured right
+// at DOMContentLoaded, and with sort.js blocked (the clipping is HTML and CSS); a click shows every row with
 // aria-expanded=true and "Show fewer"; a column sort while expanded keeps every row; a second click goes back to 10
 // rows. With JavaScript off every row shows and the button does not. The year table on YEAR_PAGE keeps every row
 // under YEAR_ROW_MAX at 1280 (growth beside the value) and does not scroll sideways at YEAR_WIDTHS.
@@ -505,6 +506,15 @@ export async function moreChecks(browser, origin, fail) {
         await report("collapsed", `${label}, after Show fewer`);
       }
       for (const problem of await finish()) fail(`${label}: ${problem}`);
+      // First paint: right at DOMContentLoaded, and with sort.js blocked, 10 rows and the button already show.
+      for (const block of [false, true]) {
+        const ctx = await browser.newContext({ viewport: v, deviceScaleFactor: 1 });
+        if (block) await ctx.route("**/js/sort.js", (r) => r.abort());
+        const first = await ctx.newPage();
+        await first.goto(origin + path, { waitUntil: block ? "load" : "domcontentloaded" });
+        for (const e of moreProblems(`${label}, ${block ? "sort.js blocked" : "at DOMContentLoaded"}`, "collapsed", await tableState(first))) fail(e);
+        await ctx.close();
+      }
       // Without JavaScript (no init script can run, so no CSP probe here: the pages above cover the policy).
       const ctx = await browser.newContext({ viewport: v, deviceScaleFactor: 1, javaScriptEnabled: false });
       const nojs = await ctx.newPage();

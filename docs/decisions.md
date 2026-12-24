@@ -433,7 +433,7 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 **Decision:** after an honest design self-assessment the owner approved four small changes, the third on phones and desktop:
 1. **The red state reads without colour.** State maps: the own state's ink ring is 2.5 map units (was 1.5) on a 6.5 unit surface halo (was 5); its small-unit marker gets a 1.5 unit ink ring. Ranking maps: the checked measure's leader gets the same halo and ring, drawn above its neighbours (a ring layer per measure that reuses the leader's path, shown for the checked measure only). Browser-drawn share pictures of the maps show the ring too, and only the checked measure's layers.
 2. **Compact year table on desktop.** From 640 px the growth figure sits beside its value in a fixed right-aligned slot; phones keep it under the value. Rows at 1280 go from 66 to 46 px (the table from 1,082 to 802 px).
-3. **Ranking table: first 10 rows and "Show all {n} states and UTs"**, on phones and desktop. All 36 rows stay in the HTML for search engines, AI crawlers and readers without JavaScript; the button and the clipping come from the script.
+3. **Ranking table: first 10 rows and "Show all {n} states and UTs"**, on phones and desktop. All 36 rows stay in the HTML for search engines, AI crawlers and readers without JavaScript. The clipped state is in the HTML and CSS from the first paint, shown only where scripts run (`@media (scripting:enabled)`); the script only toggles it (fix round 1, after review: no rows collapsing after load).
 4. **Tighter summary paragraphs:** 10 px apart (was 30 px: the 16 px margin added to the section's 14 px grid gap).
 
 **Reason:**
@@ -441,5 +441,6 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 - Stacked growth figures doubled every row on desktop, where there is room beside the value.
 - A 36-row table is about 10 screens on a phone and 1,750 px on desktop; the first 10 rows answer the page's question, and the rest is one tap away.
 - Paragraphs 30 px apart read as separate blocks; at 10 px the summary reads as one short piece.
-- None of the four changes a figure, a sentence from the facts, the palette or the share cards.
+- None of the four changes a figure, the palette or the share cards. One facts sentence changed with them: the year-table caption now says "Small figure with the 2011-12 prices value" (it sat "under" the value only on phones).
+- Fix round 1 also lays out the text column of the browser-drawn share pictures from measured heights: on the state pages' landscape map pictures the page address ran into the rule above the long MoSPI and RBI credit. The credit, then the title, shrink when they would meet; a browser check draws every picture and fails on any overlap.
 

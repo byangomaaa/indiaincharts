@@ -80,7 +80,7 @@ test("2. year table: the growth figure beside the value from 640 px, under it on
   assert.match(tpl, /td: \[\{ v: r\.cur \}, \{ v: r\.con, rn: /);
 });
 
-test("3. ranking table: every row in the HTML, a hidden Show all button with the row count", on, () => {
+test("3. ranking table: every row in the HTML, clipped and the button shown from first paint where scripts run", on, () => {
   assert.equal(showAll(36), "Show all 36 states and UTs");
   assert.equal((S as Record<string, string>).showFewer, "Show fewer");
   for (const id of RANKING) {
@@ -88,17 +88,21 @@ test("3. ranking table: every row in the HTML, a hidden Show all button with the
     const body = h.match(/<table id="data-table"[\s\S]*?<\/table>/)![0].match(/<tbody>[\s\S]*<\/tbody>/)![0];
     assert.equal((body.match(/<tr>/g) ?? []).length, f.table.length, `${id}: every row in the HTML`);
     for (const r of f.table) assert.ok(body.includes(`${esc(r.name)}</`), r.name);
-    assert.match(h, /<table id="data-table" data-asis>/, `${id}: no clipping class in the HTML (the script adds it)`);
-    assert.ok(h.includes(`<button type="button" class="tmore" aria-controls="data-table" aria-expanded="false" data-less="${(S as Record<string, string>).showFewer}" hidden>${esc(showAll(f.table.length))}</button>`), id);
+    assert.match(h, /<table id="data-table" class="clip" data-asis>/, `${id}: the clipping class is in the HTML (first paint)`);
+    assert.ok(h.includes(`<button type="button" class="tmore" aria-controls="data-table" aria-expanded="false" data-less="${(S as Record<string, string>).showFewer}">${esc(showAll(f.table.length))}</button>`), id);
   }
   for (const p of ["/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/tools/inflation-calculator/"])
-    assert.doesNotMatch(page(p), /class="tmore"/, `${p}: no button`);
+    assert.doesNotMatch(page(p), /class="tmore"|class="[^"]*\bclip\b/, `${p}: no button, no clipping`);
   const a = css("atlas.css");
-  assert.match(a, /table\.clip tbody tr:nth-child\(n\+11\)\{display:none\}/);
-  assert.match(a, /\.tmore\{[^}]*min-height:44px/);
+  // Clipping and the button only where scripts run (no-JS readers and browsers without the query see every row).
+  assert.match(a, /@media \(scripting:enabled\)\{table\.clip tbody tr:nth-child\(n\+11\)\{display:none\}\.tmore\{display:inline-block\}\}/);
+  assert.equal((a.match(/table\.clip tbody/g) ?? []).length, 1, "no clipping outside the query");
+  assert.match(a, /\.tmore\{display:none;[^}]*min-height:44px/);
+  assert.ok(a.indexOf("@media (scripting:enabled){table.clip") > a.indexOf(".tmore{display:none;"), "the query comes after the hidden default, so it wins");
   assert.doesNotMatch(a.match(/\.tmore\{[^}]*\}/)![0], /--hl/, "no red on the button");
   const s = js("sort.js");
-  assert.match(s, /rows\.length > 12/, "only tables of more than 12 rows are clipped");
+  assert.doesNotMatch(s, /\.hidden|classList\.add\("clip"\)/, "the script only toggles on a click; the first state is in the HTML and CSS");
+  assert.match(s, /addEventListener\("click", function \(\) \{\s*var open/);
   assert.match(s, /scrollIntoView\(\{ block: "nearest" \}\)/);
   assert.match(s, /aria-expanded/);
   assert.doesNotMatch(s, /["'`]Show (all|fewer)/, "the labels come from the page, not the script");
