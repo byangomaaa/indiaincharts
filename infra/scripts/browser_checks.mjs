@@ -24,6 +24,11 @@
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
+// Design polish (2026-12-24, moreChecks): on the ranking pages (MORE_PAGES) at 390 and 1280 the table lists MORE_ROWS
+// rows and a visible "Show all {n} states and UTs" button (n: the table's rows); a click shows every row with
+// aria-expanded=true and "Show fewer"; a column sort while expanded keeps every row; a second click goes back to 10
+// rows. With JavaScript off every row shows and the button does not. The year table on YEAR_PAGE keeps every row
+// under YEAR_ROW_MAX at 1280 (growth beside the value) and does not scroll sideways at YEAR_WIDTHS.
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -32,6 +37,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { serve } from "./static_server.mjs";
 import { builtName } from "./design_shots.mjs";
+import { S, showAll } from "../../site/src/strings/en.ts";
 
 export const PORT = 4173;
 export const PAGES = [
@@ -59,6 +65,11 @@ export const ANCHOR_BAND = 84;
 export const HERO_GAP_MAX = 32;  // the hero's row gap (28 px) and rounding
 export const RANKING = ["/economy/richest-state/", "/economy/poorest-state/"];
 export const LIMITS = { lcp: 1800, cls: 0.05 };
+export const MORE_PAGES = RANKING;
+export const MORE_ROWS = 10;
+export const YEAR_PAGE = "/economy/gsdp/maharashtra/";
+export const YEAR_ROW_MAX = 50;  // tallest year-table row at 1280: 46.1 px on one line; 66.2 px stacked (before 2026-12-24)
+export const YEAR_WIDTHS = [640, 768, 1024];
 export const RUNS = 3;
 
 // One check per kind of new link: a map unit on a state page, a state name in the ranking table.
@@ -86,6 +97,24 @@ export function focusProblem(label, f) {
   return `${label}: no visible focus ring on a keyboard-focused map state`;
 }
 export const FOCUS_PAGES = ["/", "/economy/gsdp/maharashtra/"];
+
+// s: {rows, visible, button: {visible, text, expanded}} of the ranking table; phase: collapsed, expanded or nojs.
+export function moreProblems(label, phase, s) {
+  const out = [], l = `${label} (${phase})`, rows = phase === "collapsed" ? MORE_ROWS : s.rows;
+  if (s.visible !== rows) out.push(`${l}: ${s.visible} rows visible, not ${rows}`);
+  if (phase === "nojs") {
+    if (s.button.visible) out.push(`${l}: the button shows without JavaScript`);
+    return out;
+  }
+  if (!s.button.visible) out.push(`${l}: the Show all button is not visible`);
+  const text = phase === "collapsed" ? showAll(s.rows) : S.showFewer, expanded = phase === "collapsed" ? "false" : "true";
+  if (s.button.text !== text) out.push(`${l}: button reads "${s.button.text}", not "${text}"`);
+  if (s.button.expanded !== expanded) out.push(`${l}: aria-expanded is ${s.button.expanded}, not ${expanded}`);
+  return out;
+}
+
+export const yearRowProblem = (label, h) =>
+  h > YEAR_ROW_MAX ? `${label}: the year table's tallest row is ${h} px (at most ${YEAR_ROW_MAX})` : null;
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -404,6 +433,51 @@ async function tabToMap(page) {
   });
 }
 
+const tableState = (page) =>
+  page.evaluate(() => {
+    const rows = [...document.getElementById("data-table").tBodies[0].rows], b = document.querySelector(".tmore");
+    return { rows: rows.length, visible: rows.filter((r) => r.getClientRects().length).length,
+      button: { visible: !!b && b.getClientRects().length > 0, text: b ? b.textContent.trim() : "", expanded: b ? b.getAttribute("aria-expanded") : null } };
+  });
+
+const yearRowMax = (page) =>
+  page.evaluate(() => Math.max(...[...document.querySelectorAll("#data-table.gt tbody tr")].map((r) => Math.round(r.getBoundingClientRect().height * 10) / 10)));
+
+export async function moreChecks(browser, origin, fail) {
+  for (const path of MORE_PAGES) {
+    for (const v of WIDTHS.filter((w) => w.width === SHARE_WIDTH || w.width === DESKTOP)) {
+      const label = `${path} at ${v.width}`;
+      const { page, finish } = await openPage(browser, origin + path, v);
+      const report = async (phase, l = label) => { for (const e of moreProblems(l, phase, await tableState(page))) fail(e); };
+      const btn = page.locator(".tmore");
+      await report("collapsed");
+      if (await btn.isVisible()) {
+        await btn.click();
+        await report("expanded");
+        await page.locator("#data-table thead th").nth(1).click();
+        await report("expanded", `${label}, after a sort`);
+        await btn.click();
+        await report("collapsed", `${label}, after Show fewer`);
+      }
+      for (const problem of await finish()) fail(`${label}: ${problem}`);
+      // Without JavaScript (no init script can run, so no CSP probe here: the pages above cover the policy).
+      const ctx = await browser.newContext({ viewport: v, deviceScaleFactor: 1, javaScriptEnabled: false });
+      const nojs = await ctx.newPage();
+      await nojs.goto(origin + path, { waitUntil: "load" });
+      for (const e of moreProblems(label, "nojs", await tableState(nojs))) fail(e);
+      await ctx.close();
+    }
+  }
+  for (const width of YEAR_WIDTHS) {
+    const label = `${YEAR_PAGE} at ${width}`;
+    const { page, finish } = await openPage(browser, origin + YEAR_PAGE, { width, height: 900 });
+    const o = await overflow(page);
+    if (o.doc > o.inner) fail(`${label}: page scrolls sideways (scrollWidth ${o.doc} > ${o.inner})`);
+    for (const t of o.tables) fail(`${label}: table ${t.i + 1} scrolls sideways (${t.sw} > ${t.cw})`);
+    for (const problem of await finish()) fail(`${label}: ${problem}`);
+  }
+}
+
 export async function linkChecks(browser, origin, fail) {
   for (const path of FOCUS_PAGES) {
     const label = `${path} at ${DESKTOP}: map state`;
@@ -485,6 +559,7 @@ export async function run(distDir, outDir = "browser-report") {
             fail(`${label}: the red state ends at ${Math.round(m.bottom)} px, not above ${m.limit - ANCHOR_BAND} (anchor ad band)`);
         }
         if (v.width === DESKTOP) mains[p.path] = await mainBox(page);
+        if (v.width === DESKTOP && p.path === YEAR_PAGE) { const e = yearRowProblem(label, await yearRowMax(page)); if (e) fail(e); }
         if (v.width === DESKTOP && RANKING.includes(p.path)) { const e = heroGapProblem(p.path, await heroGap(page)); if (e) fail(e); }
         if (RANKING.includes(p.path) && PHONES.some((ph) => ph.width === v.width)) for (const e of barValueProblems(label, await barValues(page))) fail(e);
         if (v.width === DESKTOP && p.path === "/") { const e = homeShadeProblem((await homeColours(page)).fills, `${label}, light`); if (e) fail(e); }
@@ -511,6 +586,7 @@ export async function run(distDir, outDir = "browser-report") {
     const de = homeShadeProblem(dc.fills, "/ at 1280, dark by the system setting"); if (de) failures.push(de);
     for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
     await linkChecks(browser, origin, (m) => failures.push(m));
+    await moreChecks(browser, origin, (m) => failures.push(m));
     // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
     failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));

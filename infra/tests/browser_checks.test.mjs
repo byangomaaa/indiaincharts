@@ -156,3 +156,25 @@ test("keyboard focus on a map state shows a ring: an outline, or share.js's draw
   assert.match(bc.focusProblem("/ at 1280: map state", { outline: "none", width: "0px", drawn: false }), /no visible focus ring/);
   assert.match(bc.focusProblem("x", { outline: "solid", width: "0px", drawn: false }), /no visible focus ring/);
 });
+
+test("ranking table (design polish 2026-12-24): 10 rows and Show all, all rows when expanded or without JavaScript", () => {
+  assert.deepEqual(bc.RANKING, bc.MORE_PAGES);
+  assert.equal(bc.MORE_ROWS, 10);
+  const btn = (visible, text, expanded) => ({ visible, text, expanded });
+  assert.deepEqual(bc.moreProblems("r at 390", "collapsed", { rows: 36, visible: 10, button: btn(true, "Show all 36 states and UTs", "false") }), []);
+  assert.deepEqual(bc.moreProblems("r at 390", "expanded", { rows: 36, visible: 36, button: btn(true, "Show fewer", "true") }), []);
+  assert.deepEqual(bc.moreProblems("r at 390", "nojs", { rows: 36, visible: 36, button: btn(false, "Show all 36 states and UTs", "false") }), []);
+  assert.deepEqual(bc.moreProblems("r", "collapsed", { rows: 36, visible: 36, button: btn(false, "Show all 35 states and UTs", "true") }), [
+    "r (collapsed): 36 rows visible, not 10", "r (collapsed): the Show all button is not visible",
+    'r (collapsed): button reads "Show all 35 states and UTs", not "Show all 36 states and UTs"', "r (collapsed): aria-expanded is true, not false"]);
+  assert.deepEqual(bc.moreProblems("r", "expanded", { rows: 36, visible: 10, button: btn(true, "Show all 36 states and UTs", "false") }), [
+    "r (expanded): 10 rows visible, not 36", 'r (expanded): button reads "Show all 36 states and UTs", not "Show fewer"', "r (expanded): aria-expanded is false, not true"]);
+  assert.deepEqual(bc.moreProblems("r", "nojs", { rows: 36, visible: 10, button: btn(true, "Show all 36 states and UTs", "false") }), [
+    "r (nojs): 10 rows visible, not 36", "r (nojs): the button shows without JavaScript"]);
+});
+
+test("year table at 1280: one line per row (growth beside the value), under YEAR_ROW_MAX", () => {
+  assert.equal(bc.yearRowProblem("/economy/gsdp/maharashtra/ at 1280", 46.1), null);
+  assert.equal(bc.yearRowProblem("m at 1280", 66.2), `m at 1280: the year table's tallest row is 66.2 px (at most ${bc.YEAR_ROW_MAX})`);
+  assert.ok(bc.YEAR_ROW_MAX >= 47 && bc.YEAR_ROW_MAX < 60);
+});
