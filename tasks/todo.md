@@ -283,3 +283,19 @@ Verification: every quoted term matches the saved evidence copy word for word; a
 - Tests: 59 Python + 5 node, all pass; `check_pages.py` exits 0 on all four pages. Sizes: GDP 99,335 B (665 B headroom), richest 86,801 B, poorest 87,687 B, calculator 41,885 B; JS 32.7 KB.
 - Notable catches: JS/Python rounding mismatch (₹0.01) and a sign bug on negative rates; stale result sentence; layout shift in the calculator; two ₹ results in one share image; false "not published" wording for Assam/Haryana; CSVs without credit; ads 32–40 px under share strips (now ≥48 px).
 - Rulings R1–R26 in the SDD ledger (`.superpowers/sdd/2026-12-17-wave1-page-designs/progress.md`, git-ignored until the commit).
+
+## Design polish — four owner-approved changes (2026-12-24)
+
+Owner approved after the design self-assessment; change 3 on phones and desktop. Branch `feature/site-polish`.
+
+- [x] 1. Own red state ringed so it reads without colour (state maps: thicker ring; ranking maps: ring on each measure's leader)
+- [x] 2. Year table compact at ≥640 px (growth beside the value)
+- [x] 3. Ranking table: first 10 rows + "Show all {n} states and UTs" (all rows stay in the HTML; no-JS shows all)
+- [x] 4. Summary paragraphs closer together
+- [x] Verify: unit + build + page/budget/browser checks, shots looked at; task review; PR into staging; merge when green
+
+### Review (2026-12-24)
+- Ring: state maps 2.5-unit ink ring + wider halo; ranking maps ring the checked measure's leader above its neighbours. Year table rows 66 → 46 px at 1280 (one-line floor). Ranking table clipped to 10 rows from first paint (CSS under `scripting: enabled`), "Show all 36 states and UTs" / "Show fewer"; no-JS shows all rows. Summary gap 30 → 10 px.
+- Also fixed: year-table caption now says "with" (true at every width); share pictures lay the text column out from measured heights (the Maharashtra/Assam 1200×675 map pictures had rule lines through the headline and address); a browser check now draws 84 pictures and fails on any overlap.
+- Checks: pipeline 227, infra 139, site unit 59 + env-gated 269 (staging) / 220 (production), page_checks 44/43 pages 0 problems, browser checks pass; max page 89,202 bytes; LCP ≈1,053 ms; CLS 0. Task review: spec ✅, approved; fix round re-review: 3/3 addressed.
+- Deferred: printing a ranking page prints 10 rows; the 1080×1920 table picture cuts the third column header to two lines (pre-existing); no-JS hover outline on the ranking leader sits under its ring.

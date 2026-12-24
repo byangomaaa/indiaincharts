@@ -24,6 +24,16 @@
 // Lighthouse runs RUNS times per page (mobile preset, simulated throttling, performance only); the best LCP and the
 // best CLS must be under LIMITS. Report folder: {page}-{width}.png, heights.json, lighthouse.json (each run with its
 // LCP element and a summary of the request chain, so a miss can be diagnosed).
+// Design polish (2026-12-24, moreChecks): on the ranking pages (MORE_PAGES) at 390 and 1280 the table lists MORE_ROWS
+// rows and a visible "Show all {n} states and UTs" button (n: the table's rows), from the first paint: measured right
+// at DOMContentLoaded, and with sort.js blocked (the clipping is HTML and CSS); a click shows every row with
+// aria-expanded=true and "Show fewer"; a column sort while expanded keeps every row; a second click goes back to 10
+// rows. With JavaScript off every row shows and the button does not. The year table on YEAR_PAGE keeps every row
+// under YEAR_ROW_MAX at 1280 (growth beside the value) and does not scroll sideways at YEAR_WIDTHS.
+// Share pictures (fix round 1, pictureChecks): on PICTURE_PAGES every picture share.js draws (each figure, each measure,
+// each of PICTURE_SIZES) is drawn through the download menu with the canvas calls recorded (DRAW_PROBE): no two text
+// lines overlap, no rule (a fill 3 px thin or less) or chart image crosses a text line, a chart image has a height,
+// and no text leaves the image.
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -32,6 +42,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { serve } from "./static_server.mjs";
 import { builtName } from "./design_shots.mjs";
+import { S, showAll } from "../../site/src/strings/en.ts";
 
 export const PORT = 4173;
 export const PAGES = [
@@ -59,6 +70,17 @@ export const ANCHOR_BAND = 84;
 export const HERO_GAP_MAX = 32;  // the hero's row gap (28 px) and rounding
 export const RANKING = ["/economy/richest-state/", "/economy/poorest-state/"];
 export const LIMITS = { lcp: 1800, cls: 0.05 };
+export const MORE_PAGES = RANKING;
+export const MORE_ROWS = 10;
+export const YEAR_PAGE = "/economy/gsdp/maharashtra/";
+export const YEAR_ROW_MAX = 50;  // tallest year-table row at 1280: 46.1 px on one line; 66.2 px stacked (before 2026-12-24)
+export const YEAR_WIDTHS = [640, 768, 1024];
+// The longest credits (MoSPI and RBI on the state pages; two sources on the ranking pages) and both ranking measures.
+export const PICTURE_PAGES = [
+  { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" },
+  { path: "/economy/richest-state/" }, { path: "/economy/poorest-state/" },
+];
+export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];
 export const RUNS = 3;
 
 // One check per kind of new link: a map unit on a state page, a state name in the ranking table.
@@ -86,6 +108,59 @@ export function focusProblem(label, f) {
   return `${label}: no visible focus ring on a keyboard-focused map state`;
 }
 export const FOCUS_PAGES = ["/", "/economy/gsdp/maharashtra/"];
+
+// s: {rows, visible, button: {visible, text, expanded}} of the ranking table; phase: collapsed, expanded or nojs.
+export function moreProblems(label, phase, s) {
+  const out = [], l = `${label} (${phase})`, rows = phase === "collapsed" ? MORE_ROWS : s.rows;
+  if (s.visible !== rows) out.push(`${l}: ${s.visible} rows visible, not ${rows}`);
+  if (phase === "nojs") {
+    if (s.button.visible) out.push(`${l}: the button shows without JavaScript`);
+    return out;
+  }
+  if (!s.button.visible) out.push(`${l}: the Show all button is not visible`);
+  const text = phase === "collapsed" ? showAll(s.rows) : S.showFewer, expanded = phase === "collapsed" ? "false" : "true";
+  if (s.button.text !== text) out.push(`${l}: button reads "${s.button.text}", not "${text}"`);
+  if (s.button.expanded !== expanded) out.push(`${l}: aria-expanded is ${s.button.expanded}, not ${expanded}`);
+  return out;
+}
+
+export const yearRowProblem = (label, h) =>
+  h > YEAR_ROW_MAX ? `${label}: the year table's tallest row is ${h} px (at most ${YEAR_ROW_MAX})` : null;
+
+// items: [{kind: "text" | "rule" | "image", t, l, r, top, bottom}] drawn on one W x H picture. An overlap must exceed 1 px both ways.
+export function overlapProblems(label, items, W, H) {
+  const out = [], hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const texts = items.filter((i) => i.kind === "text"), rules = items.filter((i) => i.kind === "rule");
+  for (const a of texts) if (a.l < -1 || a.top < -1 || a.r > W + 1 || a.bottom > H + 1) out.push(`${label}: "${a.t}" leaves the ${W} x ${H} image`);
+  texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => { if (hit(a, b)) out.push(`${label}: "${a.t}" overlaps "${b.t}"`); }));
+  for (const r of rules) for (const a of texts) if (hit(r, a)) out.push(`${label}: a rule at y=${Math.round(r.top)} crosses "${a.t}"`);
+  for (const g of items.filter((i) => i.kind === "image")) {
+    if (g.bottom - g.top < 1) out.push(`${label}: the chart image has no height (${Math.round(g.bottom - g.top)} px)`);
+    else for (const a of texts) if (hit(g, a)) out.push(`${label}: the chart image covers "${a.t}"`);
+  }
+  return out;
+}
+
+// Records every fillText (its ink box, from measureText), every thin fillRect and every drawn chart image (drawImage
+// with a box) on each canvas, as window.__draws.
+const DRAW_PROBE = () => {
+  window.__draws = [];
+  const P = CanvasRenderingContext2D.prototype, ft = P.fillText, fr = P.fillRect, di = P.drawImage;
+  P.drawImage = function (img, x, y, w, h) {
+    if (arguments.length === 5) window.__draws.push({ c: this.canvas, kind: "image", t: "image", l: x, r: x + w, top: y, bottom: y + h });
+    return di.apply(this, arguments);
+  };
+  P.fillText = function (t, x, y) {
+    const m = this.measureText(t);
+    window.__draws.push({ c: this.canvas, kind: "text", t: String(t), l: x - m.actualBoundingBoxLeft, r: x + m.actualBoundingBoxRight,
+      top: y - m.actualBoundingBoxAscent, bottom: y + m.actualBoundingBoxDescent });
+    return ft.apply(this, arguments);
+  };
+  P.fillRect = function (x, y, w, h) {
+    if (Math.min(Math.abs(w), Math.abs(h)) <= 3) window.__draws.push({ c: this.canvas, kind: "rule", t: "rule", l: x, r: x + w, top: y, bottom: y + h });
+    return fr.apply(this, arguments);
+  };
+};
 
 export const reportName = (path, width) => `${builtName(path)}-${width}.png`;
 
@@ -404,6 +479,99 @@ async function tabToMap(page) {
   });
 }
 
+const tableState = (page) =>
+  page.evaluate(() => {
+    const rows = [...document.getElementById("data-table").tBodies[0].rows], b = document.querySelector(".tmore");
+    return { rows: rows.length, visible: rows.filter((r) => r.getClientRects().length).length,
+      button: { visible: !!b && b.getClientRects().length > 0, text: b ? b.textContent.trim() : "", expanded: b ? b.getAttribute("aria-expanded") : null } };
+  });
+
+const yearRowMax = (page) =>
+  page.evaluate(() => Math.max(...[...document.querySelectorAll("#data-table.gt tbody tr")].map((r) => Math.round(r.getBoundingClientRect().height * 10) / 10)));
+
+export async function moreChecks(browser, origin, fail) {
+  for (const path of MORE_PAGES) {
+    for (const v of WIDTHS.filter((w) => w.width === SHARE_WIDTH || w.width === DESKTOP)) {
+      const label = `${path} at ${v.width}`;
+      const { page, finish } = await openPage(browser, origin + path, v);
+      const report = async (phase, l = label) => { for (const e of moreProblems(l, phase, await tableState(page))) fail(e); };
+      const btn = page.locator(".tmore");
+      await report("collapsed");
+      if (await btn.isVisible()) {
+        await btn.click();
+        await report("expanded");
+        await page.locator("#data-table thead th").nth(1).click();
+        await report("expanded", `${label}, after a sort`);
+        await btn.click();
+        await report("collapsed", `${label}, after Show fewer`);
+      }
+      for (const problem of await finish()) fail(`${label}: ${problem}`);
+      // First paint: right at DOMContentLoaded, and with sort.js blocked, 10 rows and the button already show.
+      for (const block of [false, true]) {
+        const ctx = await browser.newContext({ viewport: v, deviceScaleFactor: 1 });
+        if (block) await ctx.route("**/js/sort.js", (r) => r.abort());
+        const first = await ctx.newPage();
+        await first.goto(origin + path, { waitUntil: block ? "load" : "domcontentloaded" });
+        for (const e of moreProblems(`${label}, ${block ? "sort.js blocked" : "at DOMContentLoaded"}`, "collapsed", await tableState(first))) fail(e);
+        await ctx.close();
+      }
+      // Without JavaScript (no init script can run, so no CSP probe here: the pages above cover the policy).
+      const ctx = await browser.newContext({ viewport: v, deviceScaleFactor: 1, javaScriptEnabled: false });
+      const nojs = await ctx.newPage();
+      await nojs.goto(origin + path, { waitUntil: "load" });
+      for (const e of moreProblems(label, "nojs", await tableState(nojs))) fail(e);
+      await ctx.close();
+    }
+  }
+  for (const width of YEAR_WIDTHS) {
+    const label = `${YEAR_PAGE} at ${width}`;
+    const { page, finish } = await openPage(browser, origin + YEAR_PAGE, { width, height: 900 });
+    const o = await overflow(page);
+    if (o.doc > o.inner) fail(`${label}: page scrolls sideways (scrollWidth ${o.doc} > ${o.inner})`);
+    for (const t of o.tables) fail(`${label}: table ${t.i + 1} scrolls sideways (${t.sw} > ${t.cw})`);
+    for (const problem of await finish()) fail(`${label}: ${problem}`);
+  }
+}
+
+// Draws every picture of a page through its download menu (size by size, measure by measure) and checks the layout.
+export async function pictureChecks(browser, origin, fail) {
+  for (const { path } of PICTURE_PAGES) {
+    const context = await browser.newContext({ viewport: { width: DESKTOP, height: 800 }, deviceScaleFactor: 1, acceptDownloads: true });
+    await context.addInitScript(CSP_PROBE);
+    await context.addInitScript(DRAW_PROBE);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
+    await page.goto(origin + path, { waitUntil: "networkidle" });
+    const measures = await page.evaluate(() => [...document.querySelectorAll("input[name=m]")].map((i) => i.id.slice(2)));
+    const figs = await page.evaluate(() => [...document.querySelectorAll(".sfoot[data-fig]")].map((s) => s.dataset.fig).filter((f) => f !== "card"));
+    for (const m of measures.length ? measures : [null]) {
+      if (m) await page.click(`label[for=m-${m}]`);
+      for (const fig of figs) for (const size of PICTURE_SIZES) {
+        const label = `${path} ${fig}${m ? ` (${m})` : ""} ${size}`;
+        const btn = page.locator(`.sfoot[data-fig="${fig}"] .si[data-net="dl"]`).first();
+        await btn.scrollIntoViewIfNeeded();
+        await btn.click();
+        await page.evaluate(() => { window.__draws.length = 0; });
+        const item = page.locator(`#${await btn.getAttribute("aria-controls")} [data-act="img"][data-size="${size}"]`);
+        try {
+          await Promise.all([page.waitForEvent("download", { timeout: 20000 }), item.click()]);
+        } catch (e) {
+          fail(`${label}: the picture did not arrive (${e.message.split("\n")[0]})`);
+          continue;
+        }
+        const [W, H] = size.split("x").map(Number);
+        const items = await page.evaluate(([W, H]) => window.__draws.filter((d) => d.c.width === W && d.c.height === H).map(({ c, ...d }) => d), [W, H]);
+        if (!items.some((i) => i.kind === "text")) fail(`${label}: no text was drawn`);
+        for (const e of overlapProblems(label, items, W, H)) fail(e);
+      }
+    }
+    for (const v of await page.evaluate(() => window.__csp)) errors.push(`CSP violation: ${v}`);
+    for (const e of errors) fail(`${path} pictures: ${e}`);
+    await context.close();
+  }
+}
+
 export async function linkChecks(browser, origin, fail) {
   for (const path of FOCUS_PAGES) {
     const label = `${path} at ${DESKTOP}: map state`;
@@ -485,6 +653,7 @@ export async function run(distDir, outDir = "browser-report") {
             fail(`${label}: the red state ends at ${Math.round(m.bottom)} px, not above ${m.limit - ANCHOR_BAND} (anchor ad band)`);
         }
         if (v.width === DESKTOP) mains[p.path] = await mainBox(page);
+        if (v.width === DESKTOP && p.path === YEAR_PAGE) { const e = yearRowProblem(label, await yearRowMax(page)); if (e) fail(e); }
         if (v.width === DESKTOP && RANKING.includes(p.path)) { const e = heroGapProblem(p.path, await heroGap(page)); if (e) fail(e); }
         if (RANKING.includes(p.path) && PHONES.some((ph) => ph.width === v.width)) for (const e of barValueProblems(label, await barValues(page))) fail(e);
         if (v.width === DESKTOP && p.path === "/") { const e = homeShadeProblem((await homeColours(page)).fills, `${label}, light`); if (e) fail(e); }
@@ -511,6 +680,8 @@ export async function run(distDir, outDir = "browser-report") {
     const de = homeShadeProblem(dc.fills, "/ at 1280, dark by the system setting"); if (de) failures.push(de);
     for (const problem of await dark.finish()) failures.push(`/ at 1280 dark: ${problem}`);
     await linkChecks(browser, origin, (m) => failures.push(m));
+    await moreChecks(browser, origin, (m) => failures.push(m));
+    await pictureChecks(browser, origin, (m) => failures.push(m));
     // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
     failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));

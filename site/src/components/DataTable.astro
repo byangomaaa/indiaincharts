@@ -2,9 +2,15 @@
 // The data table (common.table_html, r_rank.table_and_csv, t_calc): sortable headers (sort.js), caption below.
 // A related figure sits inside the value cell in small muted type (`rn`: real growth, or " · rank"); an empty value
 // shows a dash. A row heading with an `href` links to that state's page (sort.js sorts by the cell text).
-import { S } from "../strings/en.ts";
+// `more` (ranking tables of more than MORE_MIN rows): the table carries class "clip" and a "Show all {n} states and
+// UTs" button follows it. CSS clips to the first 10 rows and shows the button only under @media (scripting:enabled),
+// so the clipped state is there from the first paint; sort.js only toggles it. Every row stays in the HTML; without
+// JavaScript (or in a browser without the query) all rows show and the button does not.
+import { S, showAll } from "../strings/en.ts";
 export interface Cell { v: string; rn?: string }
-interface Props { cols: string[]; rows: { th: string; href?: string | null; td: Cell[] }[]; caption: string; cls?: string; asis?: boolean; hint?: boolean }
-const { cols, rows, caption, cls, asis = false, hint = false } = Astro.props;
+interface Props { cols: string[]; rows: { th: string; href?: string | null; td: Cell[] }[]; caption: string; cls?: string; asis?: boolean; hint?: boolean; more?: boolean }
+const { cols, rows, caption, cls, asis = false, hint = false, more = false } = Astro.props;
+const MORE_MIN = 12;
+const clip = more && rows.length > MORE_MIN;
 ---
-{hint && <p class="thint">{S.sortHint}</p>}<div class="tablewrap"><div class="tablescroll"><table id="data-table" class={cls} data-asis={asis ? "" : undefined}><caption>{caption}</caption><thead><tr>{cols.map((c) => <th scope="col" tabindex="0">{c}</th>)}</tr></thead><tbody>{rows.map((r) => <tr><th scope="row">{r.href ? <a href={r.href}>{r.th}</a> : r.th}</th>{r.td.map((c) => <td>{c.v || S.dash}{c.v && c.rn && <span class="rn">{c.rn}</span>}</td>)}</tr>)}</tbody></table></div></div>
+{hint && <p class="thint">{S.sortHint}</p>}<div class="tablewrap"><div class="tablescroll"><table id="data-table" class={[cls, clip && "clip"].filter(Boolean).join(" ") || undefined} data-asis={asis ? "" : undefined}><caption>{caption}</caption><thead><tr>{cols.map((c) => <th scope="col" tabindex="0">{c}</th>)}</tr></thead><tbody>{rows.map((r) => <tr><th scope="row">{r.href ? <a href={r.href}>{r.th}</a> : r.th}</th>{r.td.map((c) => <td>{c.v || S.dash}{c.v && c.rn && <span class="rn">{c.rn}</span>}</td>)}</tr>)}</tbody></table></div></div>{clip && <button type="button" class="tmore" aria-controls="data-table" aria-expanded="false" data-less={S.showFewer}>{showAll(rows.length)}</button>}

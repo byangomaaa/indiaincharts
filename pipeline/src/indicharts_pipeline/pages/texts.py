@@ -110,7 +110,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
         "bars_aria": (f"Top {n_bars} states and UTs by GSDP, {ry}, ₹ lakh crore" if in_top
                       else f"States and UTs by GSDP, {ry}, ₹ lakh crore"),
         "table_h2": f"{name} GSDP by year",
-        "table_caption": (f"{name} GSDP by year. Small figure under the 2011-12 prices value: real growth on the "
+        "table_caption": (f"{name} GSDP by year. Small figure with the 2011-12 prices value: real growth on the "
                           "previous year. 1 lakh crore = ₹1 trillion. Income per person is per-capita NSDP. A dash marks "
                           f"a figure not available. Source: {text.short(own)}."),
         "table_cols": ["Year", "GSDP, current (₹ lakh crore)", "GSDP, 2011-12 prices (₹ lakh crore), growth",

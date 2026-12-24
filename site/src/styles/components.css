@@ -4,9 +4,9 @@
    #nd-hatch the no-figure hatch, .sw0-.sw4 legend swatches,
    .sprite the icon sprite, .fs12/.fs13 chart text size. */
 .chartbox{position:relative}.m{display:block}.d{display:none}@media (min-width:640px){.m{display:none}.d{display:block}}.chart .tick,.chart .unit,.chart .lbl{font-size:var(--fs)}
-.indiamap .mine .shape{fill:var(--hl)}.indiamap .mine .ring{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.indiamap :is(.mine,.lr) .shape{fill:var(--hl)}.indiamap :is(.mine,.lr) .ring{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
 text.hl{fill:var(--tih)}.lb{font-weight:600;font-size:21px;font-variant-numeric:tabular-nums;text-anchor:middle;pointer-events:none}.lb text{transform:translateY(.34em)}.lb.x2,.lb.x3{display:none}.lb .b0{fill:var(--ti0)}.lb .b1{fill:var(--ti1)}.lb .b2{fill:var(--ti2)}.lb .b3{fill:var(--ti3)}.lb .b4{fill:var(--ti4)}@media (min-width:640px){.lb{font-size:13.7px}.lb.x2,.lb.x3{display:inline}}@media (min-width:800px){.lb{font-size:19px}.lb.x3{display:none}}
-.indiamap .g0 path,.indiamap .mk.g0 circle:not(.hit){fill:var(--t0)}.indiamap .g1 path,.indiamap .mk.g1 circle:not(.hit){fill:var(--t1)}.indiamap .g2 path,.indiamap .mk.g2 circle:not(.hit){fill:var(--t2)}.indiamap .g3 path,.indiamap .mk.g3 circle:not(.hit){fill:var(--t3)}.indiamap .g4 path,.indiamap .mk.g4 circle:not(.hit){fill:var(--t4)}.indiamap .gnd path,.indiamap .mk.gnd circle:not(.hit){fill:url(#nd-hatch)}.indiamap .mk.mine circle:not(.hit){fill:var(--hl)}.nd{fill:var(--nd)}
+.indiamap .g0 path,.indiamap .mk.g0 circle:not(.hit){fill:var(--t0)}.indiamap .g1 path,.indiamap .mk.g1 circle:not(.hit){fill:var(--t1)}.indiamap .g2 path,.indiamap .mk.g2 circle:not(.hit){fill:var(--t2)}.indiamap .g3 path,.indiamap .mk.g3 circle:not(.hit){fill:var(--t3)}.indiamap .g4 path,.indiamap .mk.g4 circle:not(.hit){fill:var(--t4)}.indiamap .gnd path,.indiamap .mk.gnd circle:not(.hit){fill:url(#nd-hatch)}.indiamap .mk.mine circle:not(.hit){fill:var(--hl);stroke-width:1.5}.nd{fill:var(--nd)}
 #nd-hatch rect{fill:var(--nd)}#nd-hatch line{stroke:var(--muted);stroke-width:1.1}
 .sw0{background:var(--t0)}.sw1{background:var(--t1)}.sw2{background:var(--t2)}.sw3{background:var(--t3)}.sw4{background:var(--t4)}
 .sprite{position:absolute;width:0;height:0}.fs12{--fs:12px}.fs13{--fs:13px}
