@@ -299,3 +299,10 @@ Owner approved after the design self-assessment; change 3 on phones and desktop.
 - Also fixed: year-table caption now says "with" (true at every width); share pictures lay the text column out from measured heights (the Maharashtra/Assam 1200×675 map pictures had rule lines through the headline and address); a browser check now draws 84 pictures and fails on any overlap.
 - Checks: pipeline 227, infra 139, site unit 59 + env-gated 269 (staging) / 220 (production), page_checks 44/43 pages 0 problems, browser checks pass; max page 89,202 bytes; LCP ≈1,053 ms; CLS 0. Task review: spec ✅, approved; fix round re-review: 3/3 addressed.
 - Deferred: printing a ranking page prints 10 rows; the 1080×1920 table picture cuts the third column header to two lines (pre-existing); no-JS hover outline on the ranking leader sits under its ring.
+
+## Release: Phase 1 part 3 to production (2026-12-25)
+
+- [x] `MEDIA_FIRST_DEPLOY=1` set (owner asked Claude to set it), release PR #34 (staging → main) with all rulings and deferred minors; checks green
+- [x] Owner merged #34; deploy-production 51793530961 green; live-check 51793632140 green
+- [x] Verified: media.indicharts.com/manifest.json 200 with 103 files; indicharts.com 302 to the Access login; www 301 to indicharts.com
+- [x] `MEDIA_FIRST_DEPLOY` deleted
