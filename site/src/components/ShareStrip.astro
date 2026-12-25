@@ -1,0 +1,24 @@
+---
+// The share strip under a picture (common.share_bar): the address that travels with the picture (tap to copy) and the
+// plain actions on the left, four platform logos and the download menu on the right. On ranking pages the title, sub
+// and source follow the checked measure (data-title-{key} ...); `keys` lists the measures, the first is the default.
+import type { Share, MeasureShare } from "../lib/facts.ts";
+import { S, SHARE_NETS, WHAT } from "../strings/en.ts";
+interface Props { fig: keyof typeof WHAT; share: Share | MeasureShare; extras?: ("embed" | "csv" | "csvdl")[]; keys?: string[]; card?: string }
+const { fig, share, extras = [], keys, card } = Astro.props;
+const what = WHAT[fig];
+const attrs: Record<string, string> = {};
+if (keys) {
+  const m = share as MeasureShare;
+  for (const part of ["title", "sub", "source"] as const) for (const k of keys) attrs[`data-${part}-${k}`] = m[part][k];
+  attrs["data-title"] = m.title[keys[0]]; attrs["data-sub"] = m.sub[keys[0]]; attrs["data-source"] = m.source[keys[0]];
+} else {
+  const s = share as Share;
+  attrs["data-title"] = s.title; attrs["data-sub"] = s.sub; attrs["data-source"] = s.source;
+}
+if (share.credit) attrs["data-credit"] = share.credit;
+if (card) attrs["data-card"] = card;
+const addr = share.link.replace(/^https?:\/\//, "");
+const menu = `m-${fig}`;
+---
+<div class="sfoot" role="group" aria-label={S.sharePre + what} data-fig={fig} data-link={share.link} data-what={what} data-x={extras.join(",")} {...attrs}><div class="sacts"><button type="button" class="tl" data-act="copy" aria-label={S.copyLink}><svg aria-hidden="true"><use href="#i-link"/></svg><span class="addr">{addr}</span><span class="short">{S.copyLink}</span></button>{extras.includes("embed") && <button type="button" class="tl" data-act="embed" aria-expanded="false" aria-controls="embed-code">{S.embed}</button>}{extras.includes("csvdl") && <button type="button" class="tl" data-act="csvdl">{S.csvdl}</button>}</div><div class="sicons">{SHARE_NETS.map(([k, name]) => <button type="button" class="si" data-net={k} aria-label={name} aria-expanded={k === "ig" ? "false" : undefined} aria-controls={k === "ig" ? menu : undefined}><svg aria-hidden="true"><use href={`#i-${k}`}/></svg></button>)}<button type="button" class="si" data-net="dl" aria-expanded="false" aria-controls={menu} aria-label={S.dlMenu}><svg aria-hidden="true"><use href="#i-dl"/></svg></button><div class="sharemenu" id={menu} hidden></div></div></div>

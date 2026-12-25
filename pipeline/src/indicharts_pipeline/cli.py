@@ -1,4 +1,4 @@
-"""indicharts-pipeline: refresh (daily, CI) | load-manual rbi|niti (owner's Mac) | due (reminders)."""
+"""indicharts-pipeline: refresh (daily, CI) | load-manual rbi|niti (owner's Mac) | due (reminders) | facts (site)."""
 import argparse
 import json
 import sys
@@ -11,6 +11,7 @@ from .geo import Geo, GeoError
 from .manual import load
 from .manual.common import ManualError
 from .normalise import NormaliseError
+from .pages import build
 from .store import Store
 
 DATA = Path(__file__).resolve().parents[3] / "data"
@@ -28,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("source", choices=["rbi", "niti"])
     d = sub.add_parser("due")
     d.add_argument("--reminders", type=Path, required=True)
+    f = sub.add_parser("facts")
+    f.add_argument("--out", type=Path, required=True)
+    f.add_argument("--data", type=Path, default=argparse.SUPPRESS)  # also accepted after the sub-command
     a = p.parse_args(argv)
     store = Store(a.data)
     now = datetime.now(UTC)
@@ -39,12 +43,20 @@ def main(argv: list[str] | None = None) -> int:
             out = refresh.run(store, raw, values, checks.load_thresholds(), now, a.snapshots)
             a.outcome.write_text(json.dumps(out.as_json(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(refresh.summary(out))
+        elif a.cmd == "facts":
+            ids = build.write_all(a.data, a.data / "geo" / "india-states.json", a.out)
+            print(f"facts: wrote {len(ids)} pages to {a.out}")
         elif a.cmd == "load-manual":
             print(load.run(a.source, store, geo, MANUAL / a.source, now))
         else:
             items = releasecal.reminders(store.table("release_calendar.csv"), store.table("datasets.csv"), now.date())
             a.reminders.write_text(json.dumps(items, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(f"{len(items)} reminder(s)")
+    except build.GateError as e:
+        print(f"facts: FAIL: {len(e.problems)} problem(s)", file=sys.stderr)
+        for problem in e.problems:
+            print(problem, file=sys.stderr)
+        return 1
     except (mospi.FetchError, NormaliseError, GeoError, ManualError) as e:
         print(f"pipeline: FAIL: {e}", file=sys.stderr)
         return 1

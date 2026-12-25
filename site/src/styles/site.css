@@ -1,0 +1,8 @@
+/* Fixed-copy pages: plain text blocks, a list of routes, the corrections table (the state list .plist is in
+   components.css: every content page carries it too). */
+.sitepage .main p,.sitepage .main li{max-width:62ch;margin:0}
+.plain,.routes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.credit{color:var(--muted);font-size:.9rem}
+.tablewrap{overflow-x:auto}
+.tablewrap table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tablewrap th,.tablewrap td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}

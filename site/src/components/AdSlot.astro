@@ -1,0 +1,8 @@
+---
+// Reserved ad space (classes .ad.in / .ad.side, as share.js's menu looks for them): a labelled fixed-height box on staging (in: 280 px, side: 600 px); nothing at all in production.
+import { buildEnv } from "../lib/env.ts";
+import { S } from "../strings/en.ts";
+interface Props { kind: "in" | "side" }
+const { kind } = Astro.props;
+---
+{buildEnv() === "staging" && <aside class={`ad ${kind}`}><p class="adlbl">{S.ad}</p></aside>}

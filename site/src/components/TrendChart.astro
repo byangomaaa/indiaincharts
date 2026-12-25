@@ -1,0 +1,9 @@
+---
+// The trend chart (state page) or the value line (calculator), phone and desktop drawings; CSS shows one (.m / .d).
+// The state chart has a tooltip box that share.js fills from the hit columns.
+import { trendSvg, valueSvg, TREND_BOXES, VALUE_BOXES, type TrendInput, type ValueInput } from "../lib/trend.ts";
+interface Props { trend?: TrendInput; value?: ValueInput }
+const { trend, value } = Astro.props;
+const svgs = trend ? TREND_BOXES.map((b) => trendSvg(b, trend)) : VALUE_BOXES.map((b) => valueSvg(b, value!));
+---
+{svgs.map((s, i) => <div class={`chartbox ${i ? "d" : "m"}`}><Fragment set:html={s} />{trend && <div class="tip" hidden></div>}</div>)}

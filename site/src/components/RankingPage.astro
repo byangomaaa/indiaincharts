@@ -1,0 +1,49 @@
+---
+// "Richest state in India" and "Poorest state in India": one template (r_rank.py; design-system "Ranking page").
+// The switch picks the measure; map colours, legend, captions, bars, headings and share texts follow it in CSS.
+import "../styles/rank.css";
+import Base from "../layouts/Base.astro";
+import IndiaMap from "./IndiaMap.astro";
+import MapLegend from "./MapLegend.astro";
+import MeasureSwitch from "./MeasureSwitch.astro";
+import ShareStrip from "./ShareStrip.astro";
+import ShareSprite from "./ShareSprite.astro";
+import Stand from "./Stand.astro";
+import RankBars from "./RankBars.astro";
+import DataTable from "./DataTable.astro";
+import Notes from "./Notes.astro";
+import MethodBlock from "./MethodBlock.astro";
+import Related from "./Related.astro";
+import AdSlot from "./AdSlot.astro";
+import AllStates from "./AllStates.astro";
+import type { RankingFacts } from "../lib/facts.ts";
+import { relHref, strong } from "../lib/text.ts";
+import { mediaOf } from "../lib/page.ts";
+import { SHARE_JS, SORT_JS } from "../lib/scripts.ts";
+import { SITE_NAME, S } from "../strings/en.ts";
+// keys: the measures whose colouring CSS (rank-{key}.css) the page imports; the facts must name the same, in order.
+interface Props { f: RankingFacts; keys: string[] }
+const { f, keys } = Astro.props;
+const t = f.texts;
+if (f.measures.map((m) => m.key).join() !== keys.join())
+  throw new Error(`${f.page_id}: facts measures ${f.measures.map((m) => m.key)} differ from the page's measure styles ${keys}`);
+const media = mediaOf(f);
+const stand = f.two_measures.map((m) => ({ label: m.label, figure: m.name, sub: m.sub }));
+const rows = f.table.map((r) => ({ th: r.name!, href: r.path && relHref(f.path, r.path), td: keys.map((k) => ({ v: r[`value_${k}`] === S.dash ? "" : r[`value_${k}`], rn: S.rankSep + r[`rank_${k}`] })) }));
+---
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={media.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc} pageClass="rk">
+  <Fragment slot="htext"><h1>{f.h1}</h1><p class="answer" set:html={strong(f.answer.text)}></p></Fragment>
+  <Fragment slot="hero">
+    <figure class="mapfig shot" id="map"><MeasureSwitch options={f.measures} /><IndiaMap map={f.map} aria={t.map_aria} switch here={f.path} /><div class="tip maptip" hidden></div><figcaption>{keys.map((k) => <MapLegend legend={t.legend[k]} m={k} />)}{keys.map((k) => <p class="mcredit" data-m={k}>{f.captions[`map:${k}`]}</p>)}<p class="mcredit">{t.map_hint}</p></figcaption><ShareStrip fig="map" share={t.share.map} keys={keys} /></figure>
+    <Stand h2={t.stand_h2} items={stand} />
+  </Fragment>
+  <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{keys.map((k) => <span data-m={k}>{t.bars_h2[k]}</span>)}</h2>{keys.map((k) => <p class="lede" data-m={k}>{t.lede[k]}</p>)}<figure class="shot">{keys.map((k) => <RankBars bars={f.bars[k].map((b) => ({ ...b, on: b.is_lead }))} aria={t.bars_aria[k]} m={k} here={f.path} />)}<div class="capline">{keys.map((k) => <p class="cap" data-m={k}>{f.captions[`bars:${k}`]}</p>)}<span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} keys={keys} /></figure></section>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} asis hint more /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
+  <section aria-labelledby="h-sum" class="summary" id="summary"><h2 id="h-sum">{S.summaryH}</h2>{f.summary.map((p) => <p set:html={strong(p)}></p>)}</section>
+  <AdSlot kind="in" />
+  <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
+  <Related related={f.related} siblings={t.siblings} />
+  <AllStates all={t.all_states} here={f.path} />
+  <ShareSprite slot="end" csvUrl={media.csvUrl} />
+</Base>

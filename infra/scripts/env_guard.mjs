@@ -35,12 +35,18 @@ export function checkBuild(distDir, env) {
   } else {
     if (robots !== null && /^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: production must not 'Disallow: /'");
     if (existsSync(join(distDir, "admin"))) problems.push("admin/: the admin page must never be in a production build");
+    // The chart embed page must stay out of search results: its robots meta is required, and the one allowed 'noindex'.
+    const embed = join(distDir, "embed", "index.html");
+    if (!existsSync(embed) || !/<meta name="robots" content="noindex">/.test(readFileSync(embed, "utf8")))
+      problems.push(`${join("embed", "index.html")}: production must carry <meta name="robots" content="noindex">`);
     for (const file of walk(distDir)) {
       if (!TEXT.has(extname(file))) continue;
       const body = readFileSync(file, "utf8");
       const rel = relative(distDir, file);
-      if (/noindex/i.test(body)) problems.push(`${rel}: production contains 'noindex'`);
+      if (/noindex/i.test(body) && rel !== join("embed", "index.html")) problems.push(`${rel}: production contains 'noindex'`);
       if (/staging\.indicharts\.com/i.test(body)) problems.push(`${rel}: production contains 'staging.indicharts.com'`);
+      if (/class="ad /.test(body)) problems.push(`${rel}: production contains an ad box (class="ad ")`);
+      if (/(?:src|href)="\/media\//.test(body)) problems.push(`${rel}: production contains a /media/ path (media is served from the media host)`);
       if (/\.workers\.dev/i.test(body)) problems.push(`${rel}: production contains a '.workers.dev' address`);
     }
   }
@@ -55,6 +61,9 @@ export function checkConfigs(paths) {
     if (c.preview_urls !== false) problems.push(`${p}: preview_urls must be false`);
     if ("main" in c) problems.push(`${p}: no Worker script allowed (remove "main")`);
     if (!c.assets || !c.assets.directory) problems.push(`${p}: assets.directory is required`);
+    // the site's relative links ("../goa/") resolve only if every page address ends in "/" (Task 19)
+    if (/(^|\/)site\/dist\/?$/.test(c.assets?.directory ?? "") && c.assets.html_handling !== "auto-trailing-slash")
+      problems.push(`${p}: html_handling must be "auto-trailing-slash" (the site's relative links need it)`);
   }
   return problems;
 }

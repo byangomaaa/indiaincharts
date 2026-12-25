@@ -1,0 +1,5 @@
+---
+// The two ways to reach the project: email, and the GitHub issue form for a data error.
+import { CONTACT as C } from "../strings/en.ts";
+---
+<ul class="routes"><li>{C.emailLabel}<a href={`mailto:${C.email}`}>{C.email}</a></li><li>{C.issueLabel}<a href={C.issueUrl}>{C.issueText}</a></li></ul>

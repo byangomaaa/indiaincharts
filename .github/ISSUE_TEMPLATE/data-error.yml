@@ -1,0 +1,25 @@
+name: Data error
+description: Report a figure, label or source on a page that looks wrong.
+labels: ["data-error"]
+body:
+  - type: input
+    id: page_address
+    attributes:
+      label: Page address
+      description: The address of the page, for example https://indicharts.com/economy/richest-state/
+    validations:
+      required: true
+  - type: textarea
+    id: what_looks_wrong
+    attributes:
+      label: What looks wrong
+      description: The figure or text, and what it should be.
+    validations:
+      required: true
+  - type: textarea
+    id: source_checked
+    attributes:
+      label: Source you checked
+      description: The publication, table or link where the correct figure appears.
+    validations:
+      required: false

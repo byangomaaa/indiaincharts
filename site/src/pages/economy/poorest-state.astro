@@ -1,0 +1,9 @@
+---
+// The measures this page switches between (p, m): their colouring CSS, and the keys RankingPage checks against the facts.
+import "../../styles/rank-p.css";
+import "../../styles/rank-m.css";
+import RankingPage from "../../components/RankingPage.astro";
+import { loadPage, type RankingFacts } from "../../lib/facts.ts";
+const f = loadPage("poorest-state") as RankingFacts;
+---
+<RankingPage f={f} keys={["p", "m"]} />

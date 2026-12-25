@@ -1,0 +1,8 @@
+---
+import { FOOTER_LINKS, S } from "../strings/en.ts";
+---
+<footer><div class="bar">
+  <span>{S.licencePre}<a class="nw" href={S.licenceUrl} rel="license">{S.licence}</a>.</span>
+  <span>{S.dataNote}</span>
+  <nav aria-label={S.footerLabel}>{FOOTER_LINKS.map((l, i) => <>{i > 0 && ", "}<a href={l.href}>{l.label}</a></>)}</nav>
+</div></footer>

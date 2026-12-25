@@ -1,0 +1,7 @@
+---
+// The citation box: label, the facts citation, a copy button (share.js copies data-text).
+import { S } from "../strings/en.ts";
+interface Props { text: string }
+const { text } = Astro.props;
+---
+<div class="cite"><p class="cl">{S.cite}</p><p>{text}</p><div><button type="button" class="tl" data-act="copy" data-text={text}>{S.copyCite}</button></div></div>

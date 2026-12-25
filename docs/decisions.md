@@ -364,3 +364,83 @@ Spec: `docs/superpowers/specs/2026-12-21-phase1-data-pipeline-design.md`.
 **Trigger for Polars/DuckDB:** the pipeline uses Python's standard library for tables. Adopt Polars or DuckDB when a dataset passes about 100,000 rows (e.g. a saved mandi feed or district pages) or pages need joins across large datasets. The CSV format in `/data` does not change; only `store.py`, `normalise.py` and parts of `checks.py` are rewritten, proven by the same tests.
 
 **Finding:** CPI 2024=100 is served by the public API at `getCPIData` (not `getCPIIndex`), so no MCP endpoint is needed in production. Nov 2026 = 110.43. The linking factor 0.5267 matches the 2025 overlap within 0.26%.
+
+## 2026-12-23 — Internal links between pages (owner decision)
+
+**Decision:** the owner asked that all pages link to each other ("build all four linking parts"), with a visible cue that a link is clickable, including "a subtle change in colour" on hover:
+1. **All-states block** on every content page (32 state pages, both rankings, the calculator): "GDP of 32 states and union territories", the 32 state pages alphabetically in columns, the page's own state as plain text.
+2. **State names are links** in the bar lists (state and ranking pages) and the ranking tables. The page's own state is not a link.
+3. **Clickable maps** on the state and ranking pages, as on the home page: each state with a page opens it; the own state and the 4 units without a page are not links. Caption: "Select a state to open its page." On phones the first tap shows the figure, a second tap opens the page.
+4. **No dead ends:** the calculator and the six site pages end with "Explore:" and links to "GDP by state", "Richest state" and "Poorest state" (a wrapping row, as the sibling links).
+5. **Link styling:** at rest, the text colour over a thin muted underline (phones have no hover); on hover and focus the text and underline turn `--link`, a new muted ink-blue (`#1d4f91` light, `#8cb4e8` dark; 7.2:1 and 8.8:1 on the page, at least 6.4:1 on every panel), used for nothing else. Map states get a `--link` outline; the fill never changes. Never red: the palette is now "Ink and one red, plus a muted link blue on hover only".
+
+**Reason:**
+- Every page links to every state page, so readers and crawlers reach the whole cluster from any page, and no page ends without a way on.
+- A colour change only on hover would leave phones without a cue, so the underline stays at rest; the blue is reserved for hover and focus so that red keeps one meaning.
+- The state pages were 3.7 KB under the 100 KB budget. The links cost about 4.6 KB with absolute addresses, so addresses are written relative to the page where that is shorter (`../goa/`; the Worker always adds the trailing slash) and the block's links sit without list items. `page_checks` now resolves relative addresses, so a typo still fails the build. The largest page (Maharashtra) was then 99,786 bytes on staging, about 200 bytes of headroom. Fix round 1 rounds the map vertices to whole units of the 600-wide display grid at build time (absolute coordinates, so shared borders stay identical; at most 0.38 px on screen; `data/geo/india-states.json` unchanged; `docs/licences/india-boundaries.md`). That saves 11,298 bytes on every state and ranking page: the largest is now 88,488 bytes (11.5 KB of headroom), and a test keeps at least 10,000 bytes on every page.
+- The local test server (`static_server.mjs`) now compresses html, css, js, svg and json (br, then gzip) as Cloudflare does, so the Lighthouse LCP in the browser checks reflects transferred bytes (about 1,050 ms on content pages); the limits are unchanged.
+- "GDP by state" is the link text, not "GDP of every state": 4 of the 36 units have no GDP page.
+
+## 2026-12-23 — Site owner review: 16 changes (owner decision)
+
+**Decision:** the owner approved every recommendation on the review list (`docs/review/2026-12-23.md`):
+1. **Home map:** shaded like the state maps (GSDP, rank year), with legend, brand and data and boundary credit; no red.
+2. **States outside the top bars:** a dotted break before the state's own bar, on the page and on the card.
+3. **Contraction years:** two or more real contraction years in the growth span get "{State} had {n} years of real contraction, the deepest in {year} ({−x.x}%)."; one keeps the single-year wording.
+4. **Ranking bars on a phone:** the unit once in the bar heading, bare numbers on the bars.
+5. **Ranking hero gap:** closed; the answer row is no longer stretched by the map.
+6. **Poverty ranking note:** "These are survey estimates (NFHS-5). Small differences between states may not be meaningful."
+7. **Ranking cards:** one claim line, a ratio (richest) or a percentage below the second-lowest (poorest); never a second ₹ figure.
+8. **Leader's bar label:** "1st" on the richest card, "Lowest" on the poorest card.
+9. **Calculator card:** a claim line with the page's average rate and its period.
+10. **Poorest card heading:** "per person" once.
+11. **Calculator note:** "The result above uses the latest month, {month}. The table uses yearly averages."
+12. **Next update:** a row in Source and method from `release_calendar.csv`, "(expected)" when estimated, "No fixed date." without a date.
+13. **Sitemap dates:** no change.
+14. **Phone share strip:** no change (two rows accepted).
+15. **Pages without a rail:** one column from 1000 px.
+16. **Favicon:** "IC" on an ink tile with a red dot (SVG, 32 × 32 ICO, 180 × 180 touch icon).
+
+**Reason:**
+- Each change answers a question found in the design check; the owner chose the recommended option for each.
+- A shared card covers one period: the calculator card's figure ("in 2025 prices"), its chart and its claim all run from the first year to the last full year ("Prices rose 4.9% a year on average, 2013–2025", the annual-average rate over that span). The page's answer keeps its own rate to the latest month.
+- The facts gate reads a named survey round ("NFHS-5", `text.NAMED`) as one name, not as the number 5, so no value exists only to let a survey name pass.
+- MoSPI's state accounts and NITI's MPI have no expected date in the release calendar, so their pages say "No fixed date" instead of a guessed date.
+
+## 2026-12-22 — Phase 1 site: Python facts and Astro pages, map outlines committed, dates, contact, interim home (owner decisions)
+
+**Decision:**
+- **Approach:** Python works out every number and sentence (a new `facts` step in the pipeline package); Astro only lays the pages out.
+- **Map outlines:** the simplified outlines file `data/geo/india-states.json` (the paths every page already shows) is committed. The SoI shapefile and any full-detail file stay out of git.
+- **Ad slots:** dashed "Advertisement" boxes on staging only; production leaves the slots out until Launch.
+- **Status labels:** provisional, advance or revised appear only where the source marks the value. No source does today, so none are shown.
+- **Dates:** a source line gives the publication date only where the source states it (RBI 30 Nov 2026, NITI 17 Jul 2023); each page has one "Last updated" date.
+- **Contact:** contact@indicharts.com (Cloudflare Email Routing, set up in Launch) plus a "Report a data error" GitHub issue link.
+- **Home page:** a full designed hub is wanted and deferred; the first release has an interim short index.
+- **About:** "IndiCharts is an independent project by Byangomaaa."
+
+Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
+
+**Reason:**
+- The tested Python fact code keeps producing the numbers, which is where a mistake would cost most.
+- The outlines are public on every page; committing them lets CI build the map.
+- Empty ad holes on pages Google reviews for approval look unfinished.
+- A label or date we infer is a claim the source did not make.
+- A hub with one topic would be mostly empty sections.
+
+## 2026-12-24 — Design polish (owner approved four changes)
+
+**Decision:** after an honest design self-assessment the owner approved four small changes, the third on phones and desktop:
+1. **The red state reads without colour.** State maps: the own state's ink ring is 2.5 map units (was 1.5) on a 6.5 unit surface halo (was 5); its small-unit marker gets a 1.5 unit ink ring. Ranking maps: the checked measure's leader gets the same halo and ring, drawn above its neighbours (a ring layer per measure that reuses the leader's path, shown for the checked measure only). Browser-drawn share pictures of the maps show the ring too, and only the checked measure's layers.
+2. **Compact year table on desktop.** From 640 px the growth figure sits beside its value in a fixed right-aligned slot; phones keep it under the value. Rows at 1280 go from 66 to 46 px (the table from 1,082 to 802 px).
+3. **Ranking table: first 10 rows and "Show all {n} states and UTs"**, on phones and desktop. All 36 rows stay in the HTML for search engines, AI crawlers and readers without JavaScript. The clipped state is in the HTML and CSS from the first paint, shown only where scripts run (`@media (scripting:enabled)`); the script only toggles it (fix round 1, after review: no rows collapsing after load).
+4. **Tighter summary paragraphs:** 10 px apart (was 30 px: the 16 px margin added to the section's 14 px grid gap).
+
+**Reason:**
+- Under protan/deutan simulation the red `--hl` is only ΔE 9–13 (OKLab × 100) from the middle greys where large states' neighbours fall, and at 1.5 units the ring was about 0.75 px on a phone: identity rested on colour alone.
+- Stacked growth figures doubled every row on desktop, where there is room beside the value.
+- A 36-row table is about 10 screens on a phone and 1,750 px on desktop; the first 10 rows answer the page's question, and the rest is one tap away.
+- Paragraphs 30 px apart read as separate blocks; at 10 px the summary reads as one short piece.
+- None of the four changes a figure, the palette or the share cards. One facts sentence changed with them: the year-table caption now says "Small figure with the 2011-12 prices value" (it sat "under" the value only on phones).
+- Fix round 1 also lays out the text column of the browser-drawn share pictures from measured heights: on the state pages' landscape map pictures the page address ran into the rule above the long MoSPI and RBI credit. The credit, then the title, shrink when they would meet; a browser check draws every picture and fails on any overlap.
+

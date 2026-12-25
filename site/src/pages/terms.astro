@@ -1,0 +1,16 @@
+---
+import SitePage from "../layouts/SitePage.astro";
+import { S } from "../strings/en.ts";
+---
+<SitePage name="Terms" path="/terms/" meta="Terms of use for IndiCharts: licence of charts and text, source terms, no warranty, no endorsement.">
+  <section aria-labelledby="h-t1"><h2 id="h-t1">Charts and text</h2>
+    <p>Charts, infographics and summaries by IndiCharts are published under <a href={S.licenceUrl} rel="license">{S.licence}</a>. Reuse needs a credit and a link to the page.</p></section>
+  <section aria-labelledby="h-t2"><h2 id="h-t2">Data</h2>
+    <p>The figures come from the sources named on each page. They stay under those sources' terms and carry the credit line of the source.</p></section>
+  <section aria-labelledby="h-t3"><h2 id="h-t3">No warranty</h2>
+    <p>Figures are provided as published by their sources, without warranty of any kind. Check the source before relying on a figure for a decision.</p></section>
+  <section aria-labelledby="h-t4"><h2 id="h-t4">No endorsement</h2>
+    <p>IndiCharts is not endorsed by any government body.</p></section>
+  <section aria-labelledby="h-t5"><h2 id="h-t5">No government emblems</h2>
+    <p>Government emblems and ministry logos are not used on this site. They remain the property of their owners.</p></section>
+</SitePage>

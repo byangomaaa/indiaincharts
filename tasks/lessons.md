@@ -71,3 +71,13 @@ The working name "IndiaInCharts" was on every prototype page and share image, bu
 ## 2026-12-20 — Owner set-up guides: one step at a time, click by click
 
 The owner found the Cloudflare and GitHub set-up list too short to follow ("be more detailed in your guidelines"). Rule: when the owner does something in a dashboard, guide **one step at a time**. Say which button to click, what the next screen shows, what to type or choose, and how to tell the step is done. Then wait for the owner (or a screenshot) before the next step. Keep the short list only as a map, never as the instructions.
+
+## 2026-12-22 — Data status labels come from the source, never from us
+
+- **What happened:** I listed "provisional labels for the latest NAS years" as a site task. The owner: a year is provisional only if the source document marks it so. Neither the MoSPI API (no status field) nor the RBI Handbook tables T19–T22 mark any year as provisional, advance or revised.
+- **Rule:** a status label (provisional, advance estimate, revised, quick estimate) appears only where the source marks that value, and the page cites where. Never infer a status from a year being the latest, or from general knowledge of how an agency revises.
+
+## 2026-12-23 — Keeping the Mac awake: on while working, off when finished
+
+- **What happened:** I stopped caffeinate when the work paused, then restarted it for new work without saying so. The owner asked whether it had been stopped, then made clear that was only a question: caffeinate may run while I work.
+- **Rule:** run caffeinate while working and stop it by its process id when the work is finished, even when finished means waiting on the owner. Say when it is started and when it is stopped, so the owner never has to ask.

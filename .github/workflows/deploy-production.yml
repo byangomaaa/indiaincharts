@@ -15,14 +15,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Facts
+        working-directory: pipeline
+        run: uv sync --locked && uv run indicharts-pipeline facts --out ../site/.facts
       - run: npm ci
         working-directory: site
       - run: npm run build
         working-directory: site
+        env:
+          INDICHARTS_ENV: production
       - run: node infra/scripts/finalize.mjs site/dist production
       - run: node infra/scripts/env_guard.mjs build site/dist production
       - run: node infra/scripts/env_guard.mjs configs infra/wrangler.production.json infra/wrangler.media.json
       - run: node infra/scripts/budget.mjs site/dist
+      - run: node infra/scripts/page_checks.mjs site/dist site/.media production
+      - name: Assemble the media folder (fresh build + files first served in the last 90 days)
+        env:
+          MEDIA_FIRST_DEPLOY: ${{ vars.MEDIA_FIRST_DEPLOY }}
+        run: node infra/scripts/media_assemble.mjs site/.media infra/media/public infra/media/out
       - name: Deploy indicharts-media
         working-directory: site
         env:
