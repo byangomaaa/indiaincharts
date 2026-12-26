@@ -5,14 +5,12 @@ A rank is given only for a year in which every ranked unit has a figure. `values
 gsdp.py. RELEASED lists the pages that are written; the others exist in the tests only, until the owner releases them.
 """
 from itertools import pairwise
-from statistics import median
 
 from . import fmt, gsdp, neighbours, slugs, text
 from .load import Inputs, Obs
 
 RELEASED = ("10",)   # LGD codes, in release order: Bihar (owner review)
 CUR, CON = "pcnsdp_current", "pcnsdp_constant"
-MEDIAN = "median"    # the comparison bar that is not a place
 
 
 def page_path(inp: Inputs, geo: str) -> str | None:
@@ -20,9 +18,8 @@ def page_path(inp: Inputs, geo: str) -> str | None:
     return f"/economy/per-capita-income/{slugs.slug(geo)}/" if geo in RELEASED and inp.nas[CUR].get(geo) else None
 
 
-def link(inp: Inputs, geo: str) -> str | None:
-    """Where a state's name leads from an income page: its income page, or its GDP page until that is released."""
-    return page_path(inp, geo) or gsdp.page_path(inp, geo)
+def all_released(inp: Inputs) -> bool:
+    return all(page_path(inp, g) for g, s in inp.nas[CUR].items() if s)
 
 
 def _moved(v: float, up: str, down: str) -> str:
@@ -57,8 +54,13 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     rank_in = {y: [g for g, _ in gsdp.ranking(inp, CUR, y)].index(geo) + 1
                for y in years if all(y in inp.nas[CUR][g] for g in units)}
     rank = rank_in[ry]
-    mid = median(vals.values())
-    off_mid = (vals[geo] / mid - 1) * 100
+
+    # the neighbours with a figure, or without any the two places above and below in rank
+    around = sorted(g for g in neighbours.of(geo) if g in vals)
+    by_rank = not neighbours.of(geo)
+    if by_rank:
+        around = [g for g in order[max(0, rank - 3):rank + 2] if g != geo]
+    closest = min(around, key=lambda g: abs(vals[g] - vals[geo]))
 
     since = gsdp.JK_SINCE if geo == gsdp.JK else first
     multiple = con[latest] / con[since]
@@ -69,9 +71,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "real_total_n": f"{abs(multiple - 1) * 100:.0f}", "cagr_n": f"{abs(cagr):.1f}",
         "con_since": fmt.indian(con[since]), "con_latest": fmt.indian(con[latest]),
         "rank": fmt.ordinal(rank), "rank_since": fmt.ordinal(rank_in[since]), "n_rank": str(n),
-        "median": fmt.indian(mid), "off_mid_n": f"{abs(off_mid):.0f}",
         "n_units": str(sum(1 for t in inp.types.values() if t != "country")),
-        "mid_a": fmt.ordinal(n // 2), "mid_b": fmt.ordinal(n // 2 + 1),
     }
 
     figure = f"₹{v['latest']}"
@@ -105,16 +105,21 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     if geo != top:
         far.append(f"{fmt.poss(inp.names[top])} figure, the highest, was {v['top_ratio']} times {poss}")
     if geo != low:
-        far.append(f"{poss} was {v['low_ratio']} times that of {inp.names[low]}, the lowest")
-    side = "below" if off_mid < 0 else "above"
+        far.append(f"{poss} {'figure, the highest, ' if geo == top else ''}was {v['low_ratio']} times that of {inp.names[low]}, the lowest")
+    v["closest"] = fmt.indian(vals[closest])
+    if by_rank:
+        near = f"The closest figure to it was that of {inp.names[closest]}, ₹{v['closest']}."
+    elif len(neighbours.of(geo)) == 1:
+        near = f"Its neighbour {inp.names[closest]} had ₹{v['closest']}."
+    else:
+        near = f"Among {poss} neighbours, {inp.names[closest]} was the closest in income, with ₹{v['closest']}."
     summary = [
         (f"{poss} per capita income {_moved(nominal, 'rose', 'fell')} at current prices in {latest}, from ₹{v['prev']} to "
          f"{figure}. With inflation removed it {_moved(growth[latest], 'rose', 'fell')}, {before}."),
         (f"At 2011-12 prices, {poss} income per person went from ₹{v['con_since']} in {since} to ₹{v['con_latest']} in "
          f"{latest}, an average {'fall' if cagr < 0 else 'rise'} of {v['cagr_n']}% a year."),
         held,
-        (f"In {ry}, {'; '.join(far)}. The median of the {n} was ₹{v['median']}, and {poss} figure was {v['off_mid_n']}% "
-         f"{side} it."),
+        f"In {ry}, {'; '.join(far)}. {near}",
     ]
 
     trend = {
@@ -126,37 +131,29 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         v["dip_n"] = f"{abs(growth[falls[0]]):.1f}"
         trend["labels"]["dip"] = {"year": falls[0], "text": f"{fmt.pct(growth[falls[0]])} in {falls[0]}"}
 
-    # --- comparison: the neighbours, or without any the two places above and below in rank
-    around = [g for g in neighbours.of(geo) if g in vals]
-    by_rank = not neighbours.of(geo)
-    if by_rank:
-        i = order.index(geo)
-        around = [g for g in order[max(0, i - 2):i + 3] if g != geo]
-    rows = sorted([(g, vals[g]) for g in (geo, *around)] + [(MEDIAN, mid)], key=lambda r: (-r[1], r[0] == MEDIAN, r[0]))
-    vmax = rows[0][1]
+    # --- comparison: the state, those around it, and the highest state
+    rows = sorted({geo, top, *around}, key=lambda g: order.index(g))
     bars = []
-    for g, val in rows:
-        s = fmt.indian(val)
-        v[f"bar:{g}"] = s
-        is_mid = g == MEDIAN
-        if not is_mid:
-            v[f"bar:{g}:rank"] = str(order.index(g) + 1)
-        label = f"Median of {n}" if is_mid else inp.names[g]
-        bars.append({"geo": g, "name": label, "rank": None if is_mid else order.index(g) + 1, "value": val,
-                     "frac": val / vmax, "value_str": f"₹{s}", "is_self": g == geo, "break": False,
-                     "path": None if is_mid or g == geo else link(inp, g),
-                     "title": f"{label}: ₹{s} ({ry})" + ("" if is_mid else f", rank {order.index(g) + 1} of {n}")})
+    for g in rows:
+        r = order.index(g) + 1
+        s = v[f"bar:{g}"] = fmt.indian(vals[g])
+        v[f"bar:{g}:rank"] = str(r)
+        bars.append({"geo": g, "name": inp.names[g] + (" (highest)" if g == top else ""), "rank": r, "value": vals[g],
+                     "frac": vals[g] / vals[top], "value_str": f"₹{s}", "is_self": g == geo, "break": False,
+                     "path": None if g == geo else page_path(inp, g),
+                     "title": f"{inp.names[g]}: ₹{s} ({ry}), rank {r} of {n}"})
+    beaten = sum(vals[g] < vals[geo] for g in around)
+    v["n_around"], v["n_beaten"] = str(len(around)), str(beaten)
 
-    # --- share card: the highest, the median, the lowest and the state (its bar carries the rank, not a second figure)
-    card_rows = sorted({top: vals[top], low: vals[low], geo: vals[geo], MEDIAN: mid}.items(), key=lambda r: -r[1])
-    card_bars = [{"geo": g, "name": f"Median of {n}" if g == MEDIAN else inp.names[g], "value": val,
-                  "frac": val / card_rows[0][1], "break": False, "is_self": g == geo,
-                  "value_str": "" if g == geo else fmt.indian(val), "rank_label": v["rank"] if g == geo else ""}
-                 for g, val in card_rows]
+    # --- share card: the highest, the lowest and the state (its bar carries the rank, not a second figure)
+    card_bars = [{"geo": g, "name": inp.names[g], "value": vals[g],
+                  "frac": vals[g] / vals[top], "break": False, "is_self": g == geo,
+                  "value_str": "" if g == geo else fmt.indian(vals[g]), "rank_label": v["rank"] if g == geo else ""}
+                 for g in sorted({top, low, geo}, key=lambda g: order.index(g))]
     card = {
         "title": f"Per capita income of {name}, {latest}", "figure": figure, "unit": "a year per person, current prices",
         "claim": [f"{v['rank']} of {n} states and UTs", f"in {ry}"], "claim_ratio": None,
-        "bars_title": f"Highest, median and lowest, {ry}, ₹", "bars": card_bars,
+        "bars_title": f"Highest and lowest, {ry}, ₹", "bars": card_bars,
         "label": (f"Share card: per capita income of {name} {latest}, {figure} at current prices. "
                   f"{v['rank']} of {n} states and UTs in {ry}."),
     }
@@ -175,6 +172,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     gdp = inp.nas["gsdp_current"][geo]
     gdp_year = max(gdp)
     v["gdp"] = fmt.lakh_crore(gdp[gdp_year].value)
+    stand.append({"label": f"GDP, {gdp_year}", "figure": f"₹{v['gdp']} lakh crore", "sub": "At current prices.",
+                  "link": {"text": f"GDP of {name}", "path": gsdp.page_path(inp, geo)}})
     related = [
         {"q": f"What is the GDP of {name}?",
          "a": f"₹{v['gdp']} lakh crore in {gdp_year} at current prices (Gross State Domestic Product).",
@@ -194,7 +193,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     return {
         "geo": geo, "name": name, "slug": slugs.slug(geo), "page_id": f"per-capita-income-{slugs.slug(geo)}",
         "path": f"/economy/per-capita-income/{slugs.slug(geo)}/", "latest": latest, "first": first, "since": since,
-        "prev": prev, "rank_year": ry, "n_rank": n, "by_rank": by_rank,
+        "prev": prev, "rank_year": ry, "n_rank": n, "by_rank": by_rank, "around": [inp.names[g] for g in around], "beaten": beaten,
         "no_figure": sorted(inp.names[g] for g in neighbours.of(geo) if g not in vals),
         "values": v, "answer": answer, "stand": stand, "trend": trend, "rank_bars": bars, "table": table,
         "summary": summary, "note_keys": note_keys, "notes": text.notes_for(geo, {"note_keys": note_keys}, inp),

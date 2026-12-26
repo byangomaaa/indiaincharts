@@ -57,10 +57,12 @@ def test_bihar(inp, pages):
     assert f["answer"]["text"] == ("Bihar's per capita income was **₹76,300** in 2025-26 at current prices. "
                                    "In 2024-25 it ranked 32nd of 32 states and UTs.")
     assert f["stand"][1]["figure"] == "₹6,358"                                    # 76,300 / 12
-    assert {b["name"] for b in f["rank_bars"]} == {"Median of 32", "West Bengal", "Uttar Pradesh", "Jharkhand", "Bihar"}
+    assert {b["name"] for b in f["rank_bars"]} == {"Sikkim (highest)", "West Bengal", "Uttar Pradesh", "Jharkhand",
+                                                    "Bihar"}
     assert [b["value"] for b in f["rank_bars"]] == sorted((b["value"] for b in f["rank_bars"]), reverse=True)
-    vals = sorted(o["2024-25"].value for o in s.values() if "2024-25" in o)
-    assert next(b for b in f["rank_bars"] if b["geo"] == "median")["value"] == (vals[15] + vals[16]) / 2
+    assert f["rank_bars"][0]["value"] == max(o["2024-25"].value for o in s.values() if "2024-25" in o)
+    assert f["texts"]["rank_h2"] == "Bihar has a lower income per person than all its neighbours"
+    assert f["stand"][3]["link"] == {"text": "GDP of Bihar", "path": "/economy/gsdp/bihar/"}
     assert f["table"][0]["year"] == "2025-26" and f["table"][0]["rank"] == "—"     # 15 of 32 have the year
     assert f["table"][1]["rank"] == "32"
 
@@ -92,10 +94,17 @@ def test_ranks_and_growth_recomputed(inp, pages):
 def test_compared_with(pages, inp):
     for g, f in pages.items():
         geos = {b["geo"] for b in f["rank_bars"]}
-        assert {g, "median"} <= geos and sum(b["is_self"] for b in f["rank_bars"]) == 1
+        top = f["rank_bars"][0]["geo"]
+        assert f["rank_bars"][0]["rank"] == 1 and g in geos and sum(b["is_self"] for b in f["rank_bars"]) == 1
         have = {n for n in neighbours.of(g) if inp.nas["pcnsdp_current"].get(n)}
-        assert geos - {g, "median"} == have if have else len(geos) >= 4, f["name"]
-        assert 2 <= len(f["card"]["bars"]) <= 5
+        assert geos - {g, top} == have - {top} if have else len(geos) >= 4, f["name"]
+        assert 2 <= len(f["card"]["bars"]) <= 3
+        cur = {u: s["2024-25"].value for u, s in inp.nas["pcnsdp_current"].items() if s}
+        lower, h2 = sum(cur[u] < cur[g] for u in have), f["texts"]["rank_h2"]
+        if len(have) > 1 and 0 < lower < len(have):
+            assert f"higher income per person than {lower} of its {len(have)} neighbours" in h2
+        elif have:
+            assert f"has a {'higher' if lower else 'lower'} income per person than" in h2
     assert "no figure" in pages["18"]["texts"]["rank_lede"]   # Assam: Nagaland
     assert "next to it in rank" in pages["35"]["texts"]["rank_lede"]
 
@@ -104,7 +113,7 @@ def test_words(pages):
     assert "was 1.01 times Goa's" in pages["30"]["summary"][-1]
     for f in pages.values():
         body = json.dumps({k: f[k] for k in ("answer", "summary", "stand", "texts", "card", "related")}, ensure_ascii=False)
-        assert not re.search(r"\bnan\b|None|grew −|rose −|\bofficial\b", body), f["name"]
+        assert not re.search(r"\bnan\b|None|grew −|rose −|\bofficial\b|[Mm]edian", body), f["name"]
         assert "not a salary" in f["stand"][1]["sub"]
 
 
@@ -119,6 +128,11 @@ def test_the_two_bihar_pages_link_to_each_other(tmp_path):
     build.write_all(FROZEN, GEO, out)
     read = lambda i: json.loads((out / f"{i}.json").read_text(encoding="utf-8"))
     gdp, inc = read("gsdp-bihar"), read("per-capita-income-bihar")
+    assert gdp["stand"][2]["link"] == {"text": "Per capita income of Bihar", "path": inc["path"]}
+    assert inc["stand"][3]["link"]["path"] == gdp["path"]
+    # the map and the bars lead to income pages only, never to GDP pages
+    assert not [u["path"] for u in [*inc["map"]["units"], *inc["rank_bars"]] if u.get("path")]
+    assert inc["texts"]["map_hint"] == "Select a state to see its figure."
     assert inc["path"] in [s["path"] for s in gdp["texts"]["siblings"]]
     assert gdp["path"] in [s["path"] for s in inc["texts"]["siblings"]]
     assert "/economy/per-capita-income/" not in json.dumps(read("gsdp-goa"))

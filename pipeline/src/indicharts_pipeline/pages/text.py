@@ -235,7 +235,6 @@ def _method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
                 ("Prices", "Current prices are each year's rupees; 2011-12 prices remove inflation."),
                 ("Growth", "Computed from the figures at 2011-12 prices."),
                 ("Ranks", f"Given for the years in which all {n} have a figure; the latest is {ry}."),
-                ("Median", f"Halfway between the {v['mid_a']} and {v['mid_b']} of the {n}, computed by IndiCharts."),
                 ("Sources", _sources_row(f, inp))]
     if kind == "ranking":
         yp = v["year_p"]
@@ -302,7 +301,7 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
     if kind == "income":
         ry, span, own = f["rank_year"], f"{f['first']} to {f['latest']}", short(own_datasets(f, inp))
         every = short(nas_datasets(inp, "pcnsdp_current", [g for g, s in inp.nas["pcnsdp_current"].items() if s], ry))
-        # the median is computed from every unit, so the comparison and the card name every source
+        # ranks are computed from every unit, so the comparison and the card name every source
         return {"map": caption(ry, every, boundaries=True), "trend": caption(span, own), "rank": caption(ry, every),
                 "table": caption(span, own),
                 "card": caption(" and ".join(dict.fromkeys(sorted({ry, f["latest"]}))), every)}

@@ -24,7 +24,7 @@ Same Atlas design and order as the GDP pages. What is different:
 | Key figures | Income now; per month (the yearly figure divided by 12, labelled as an average); rank; growth after inflation since 2011-12 |
 | Map | All states shaded by income, own state in red |
 | Trend | Income as published, and with inflation removed |
-| Comparison | The state, its neighbours, and the middle state of the 32 |
+| Comparison | The state, its neighbours, and the highest state (owner review 2026-12-27: no median) |
 | Table | Year, income, growth, income at 2011-12 prices, real growth, rank that year. CSV |
 | Summary | Computed facts, for example the change in rank since 2011-12 and the ratio to the highest and lowest state |
 | Why figures differ | NSDP per person is not the same as GSDP per person, a budget projection, or what a typical person earns |
