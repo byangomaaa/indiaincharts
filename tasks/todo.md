@@ -306,3 +306,13 @@ Owner approved after the design self-assessment; change 3 on phones and desktop.
 - [x] Owner merged #34; deploy-production 51793530961 green; live-check 51793632140 green
 - [x] Verified: media.indicharts.com/manifest.json 200 with 103 files; indicharts.com 302 to the Access login; www 301 to indicharts.com
 - [x] `MEDIA_FIRST_DEPLOY` deleted
+
+## Launch (started 2026-12-25)
+
+Order: things the public site needs first, then open it, then tell search engines. Owner does dashboard steps one at a time; Claude does code and checks.
+
+- [x] 1. Email Routing: contact@indicharts.com forwards to the owner's inbox (dashboard); test mail arrives — done 2026-12-25 (MX + SPF live; first mail landed in spam, owner adds a Gmail filter)
+- [ ] 2. Web Analytics: site added in Cloudflare (manual snippet, not automatic injection); Claude adds the beacon to production pages only, allows it in the CSP (script-src static.cloudflareinsights.com, connect-src cloudflareinsights.com), updates the Privacy page; PR → staging → owner merges release into main
+- [ ] 3. AI crawlers: "Block AI bots" off and Cloudflare's managed robots.txt off for indicharts.com; Claude checks production robots.txt and llms.txt
+- [ ] 4. Remove the Access lock on indicharts.com (owner deletes the Access application); Claude sets PRODUCTION_LOCKED=false and runs live-check (staging stays locked)
+- [ ] 5. Search Console (domain property, DNS verification) + sitemap-index.xml; Bing Webmaster Tools import from Search Console; Claude checks fetches

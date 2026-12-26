@@ -7,10 +7,13 @@ import { finalize } from "../scripts/finalize.mjs";
 import { checkBuild, checkConfigs } from "../scripts/env_guard.mjs";
 
 const EMBED = '<html><head><meta name="robots" content="noindex"></head></html>';
+// Production pages carry the Cloudflare Web Analytics beacon (launch 2026-12-26); staging pages never do.
+const BEACON = '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "t"}\'></script>';
 
 function site(env, files = {}) {
   const d = mkdtempSync(join(tmpdir(), "eg-"));
-  writeFileSync(join(d, "index.html"), '<html><head><meta name="indicharts-build" content="indicharts"></head></html>');
+  const beacon = env === "production" ? BEACON : "";
+  writeFileSync(join(d, "index.html"), `<html><head><meta name="indicharts-build" content="indicharts">${beacon}</head></html>`);
   mkdirSync(join(d, "embed"));
   writeFileSync(join(d, "embed", "index.html"), EMBED);
   for (const [p, body] of Object.entries(files)) {
@@ -159,4 +162,15 @@ test("production build with a /media/ path fails; staging may use it", () => {
     assert.ok(checkBuild(site("production", { "a/index.html": html }), "production").some((p) => /\/media\//.test(p)), html);
     assert.deepEqual(checkBuild(site("staging", { "a/index.html": html }), "staging"), [], html);
   }
+});
+
+test("production: every page but the embed page carries the analytics beacon", () => {
+  assert.deepEqual(checkBuild(site("production", { "b/index.html": `<html>${BEACON}</html>` }), "production"), []);
+  const p = checkBuild(site("production", { "a/index.html": "<html><head></head></html>" }), "production");
+  assert.ok(p.some((x) => /a\/index\.html/.test(x) && /analytics beacon/.test(x)), p.join("; "));
+});
+
+test("staging: no page loads the analytics beacon (staging visits are never counted)", () => {
+  const p = checkBuild(site("staging", { "a/index.html": `<html>${BEACON}</html>` }), "staging");
+  assert.ok(p.some((x) => /a\/index\.html/.test(x) && /cloudflareinsights/.test(x)), p.join("; "));
 });
