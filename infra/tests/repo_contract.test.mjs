@@ -171,8 +171,10 @@ test("deploy-production: checks, then media_assemble, then the media deploy, the
     at(/wrangler deploy -c \.\.\/infra\/wrangler\.media\.json/), at(/wrangler deploy -c \.\.\/infra\/wrangler\.production\.json/),
   ];
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(" "));
-  // No step may carry on after a failure (pages must never point at media that did not deploy).
-  assert.doesNotMatch(workflow("deploy-production"), /continue-on-error|if: always\(\)/);
+  // No step may carry on after a failure (pages must never point at media that did not deploy), except the two IndexNow
+  // steps: a search engine that does not answer never stops a release.
+  assert.doesNotMatch(workflow("deploy-production"), /if: always\(\)/);
+  assert.deepEqual(steps.flatMap((s, i) => (/continue-on-error/.test(s) ? [i] : [])), [at(/indexnow\.mjs before/), at(/indexnow\.mjs announce/)]);
   assert.match(steps[at(/media_assemble/)], /MEDIA_FIRST_DEPLOY: \$\{\{ vars\.MEDIA_FIRST_DEPLOY \}\}/);
 });
 

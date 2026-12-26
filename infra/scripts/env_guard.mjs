@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENVS } from "./finalize.mjs";
+import { KEY } from "./indexnow.mjs";
 
 const TEXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".svg", ".webmanifest", ".csv", ".map", ".htm", ""]);
 
@@ -29,6 +30,11 @@ export function checkBuild(distDir, env) {
   for (const h of ["Content-Security-Policy", "Strict-Transport-Security"])
     if (headers !== null && !new RegExp(`^\\/\\*\\n(?:[ \\t].*\\n)*?[ \\t]+${h}: `, "m").test(headers))
       problems.push(`_headers: ${env} must send '${h}' on /*`);
+
+  const keyPath = join(distDir, `${KEY}.txt`);
+  if (env === "staging" && existsSync(keyPath)) problems.push(`${KEY}.txt: the IndexNow key file belongs to production only`);
+  if (env === "production" && (!existsSync(keyPath) || readFileSync(keyPath, "utf8") !== KEY))
+    problems.push(`${KEY}.txt: production must serve the IndexNow key`);
 
   if (env === "staging") {
     for (const file of walk(distDir)) {
