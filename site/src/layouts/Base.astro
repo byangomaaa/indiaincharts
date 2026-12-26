@@ -10,10 +10,11 @@ import Masthead from "../components/Masthead.astro";
 import Footer from "../components/Footer.astro";
 import Crumbs from "../components/Crumbs.astro";
 import Toc from "../components/Toc.astro";
-import AdSlot from "../components/AdSlot.astro";
+import Promo from "../components/Promo.astro";
 import type { Crumb } from "../lib/facts.ts";
 import { ORIGIN, SITE_NAME, S } from "../strings/en.ts";
-import { THEME_JS } from "../lib/scripts.ts";
+import { PROMO_JS, THEME_JS } from "../lib/scripts.ts";
+import { inVariant } from "../lib/promo.ts";
 import { ANALYTICS } from "../lib/env.ts";
 
 interface Props {
@@ -28,10 +29,14 @@ interface Props {
   toc?: { id: string; label: string }[];
   pageClass?: string;
   heroClass?: string;
+  promo?: boolean;  // load promo.js on a page that places promos itself (the staging preview)
 }
 const { title, meta, path, crumbs, jsonld, ogImage, ogAlt, scripts, toc, pageClass, heroClass } = Astro.props;
 const url = `${ORIGIN}${path}`;
 // "<" escaped so that no source text inside the JSON can close the script element.
+// A page with a promo (an in-content one, or the rail's) loads promo.js before it draws, so the store badge for the
+// reader's phone is the only one from the first paint (no shift).
+const promo = Astro.props.promo || !!toc || inVariant(path) !== null;
 const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 ---
 <!DOCTYPE html>
@@ -57,6 +62,7 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 {ogAlt && <meta property="og:image:alt" content={ogAlt}>}
 <meta name="twitter:card" content="summary_large_image">
 <script is:inline src={THEME_JS}></script>
+{promo && <script is:inline src={PROMO_JS}></script>}
 {ld && <script type="application/ld+json" set:html={ld}></script>}
 </head>
 <body>
@@ -67,7 +73,7 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
     <slot name="hero" />
   </div>
   <main class="main" id="content"><slot /></main>
-  {toc && <aside class="rail" aria-label={S.toc}><Toc items={toc} /><AdSlot kind="side" /></aside>}
+  {toc && <aside class="rail" aria-label={S.toc}><Toc items={toc} /><Promo kind="side" path={path} /></aside>}
 </div>
 <Footer />
 <slot name="end" />

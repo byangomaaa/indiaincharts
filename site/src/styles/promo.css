@@ -1,0 +1,50 @@
+/* House promo for Pulse (docs/design-system.md "House promo (Pulse)"; Promo.astro). Every class here is the promo's
+   own (.promo and its p-prefixed parts), so nothing outside the box changes. Pulse's colours (light brand #3B2FC9,
+   lift #CBC7FF; dark brand #A9A3FF with #0B0E10 on it) stay inside the box; text uses the page's ink. Fixed sizes,
+   set here and never by script: in-content 300 px high on phones, 280 px from 640 px; sidebar 300 x 600. Each line of
+   the wording is a block line, balanced when a phone is too narrow for it. Call to action by device: the website button
+   (and in the sidebar the QR code) where a fine pointer can hover, else the store badges; promo.js marks
+   <html data-store> so a phone keeps its own badge. */
+.promo{--pb:#3B2FC9;--pon:#fff;--pbg:#f5f4ff;--pline:#cbc7ff;box-sizing:border-box;overflow:hidden;margin:0;padding:14px 16px;border:1px solid var(--pline);border-radius:6px;background:var(--pbg);color:var(--ink);display:flex;flex-direction:column;gap:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .promo{--pb:#A9A3FF;--pon:#0B0E10;--pbg:#171726;--pline:#2f2b5e}}
+:root[data-theme=dark] .promo{--pb:#A9A3FF;--pon:#0B0E10;--pbg:#171726;--pline:#2f2b5e}
+.promo.in{height:300px;margin-top:16px}
+.ptop{display:flex;align-items:center;gap:10px}
+.pico{width:40px;height:40px;border-radius:9px;flex:none}
+.ptop p{margin:0;display:grid;line-height:1.25}
+.ptop b{font:700 1.05rem/1.2 var(--fd);color:var(--pb)}
+.ptop span{font-size:.75rem;color:var(--muted)}
+.ph{margin:2px 0 0;font:700 1.5rem/1.08 var(--fd);font-stretch:75%;color:var(--pb)}
+.pb{margin:0;font-size:.95rem;line-height:1.35;color:var(--ink2)}
+.ph span,.pb span{display:block;text-wrap:balance}
+.pcta{margin-top:auto;display:flex}
+.pweb,.pqr{display:none}
+.pweb{align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--pb);color:var(--pon);font-weight:600;font-size:.95rem;text-decoration:none;white-space:nowrap}
+.pweb:hover{text-decoration:underline}
+.pweb:focus-visible,.pstores a:focus-visible{outline:2px solid var(--pb);outline-offset:2px}
+.pstores{margin:0;display:flex;align-items:center;height:60px}
+.pstores a{line-height:0;border-radius:8px}
+.pios{padding:10px;margin-left:-10px}
+.pios img{height:40px;width:auto}.pplay img{height:60px;width:auto}
+[data-store=ios] .pplay,[data-store=android] .pios{display:none}
+[data-store=android] .pplay{margin-left:-10px}
+@media (hover:hover) and (pointer:fine){.pstores{display:none}.pweb{display:inline-flex}.pqr{display:grid}}
+@media (min-width:640px){
+ .promo.in{height:280px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;gap:10px 24px;padding:20px 24px}
+ .in .ptop{grid-column:1/-1}
+ .in .ph{font-size:1.75rem}
+ .in .pb{font-size:1rem}
+ .in .pcta{grid-column:2;grid-row:2/4;align-self:end;margin:0}
+ .in .pstores{flex-direction:column;align-items:flex-end;height:120px}
+ .in .pios,[data-store=android] .in .pplay{margin:0}
+}
+.promo.side{width:300px;height:600px;padding:16px;display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:10px 12px}
+.side .ptop,.side .ph,.side .pb,.side .pweb{grid-column:1/-1}
+.side .ph{font-size:1.7rem}
+.pshot{grid-column:1;grid-row:4;align-self:end;width:100px;height:auto;border-radius:10px;border:1px solid var(--pline)}
+.side .pcta{display:contents}
+.pqr{grid-column:2;grid-row:4;align-self:end;margin:0;gap:6px;justify-items:center;font-size:.8rem;line-height:1.3;color:var(--ink2)}
+.pqr img{width:112px;height:112px}
+.side .pweb{grid-row:5;justify-content:center}
+.side .pstores{grid-column:2;grid-row:4;align-self:end;flex-direction:column;align-items:flex-start;height:120px}
+.side .pios{margin:0}

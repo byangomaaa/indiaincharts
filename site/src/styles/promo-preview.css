@@ -1,0 +1,2 @@
+/* The staging-only promo preview (/admin/promo/): the sidebar promos side by side. */
+.pgrid{display:flex;flex-wrap:wrap;gap:24px;align-items:start}

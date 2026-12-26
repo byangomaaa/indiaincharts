@@ -15,6 +15,7 @@ import Notes from "./Notes.astro";
 import MethodBlock from "./MethodBlock.astro";
 import Related from "./Related.astro";
 import AdSlot from "./AdSlot.astro";
+import Promo from "./Promo.astro";
 import AllStates from "./AllStates.astro";
 import type { RankingFacts } from "../lib/facts.ts";
 import { relHref, strong } from "../lib/text.ts";
@@ -38,7 +39,7 @@ const rows = f.table.map((r) => ({ th: r.name!, href: r.path && relHref(f.path, 
     <Stand h2={t.stand_h2} items={stand} />
   </Fragment>
   <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{keys.map((k) => <span data-m={k}>{t.bars_h2[k]}</span>)}</h2>{keys.map((k) => <p class="lede" data-m={k}>{t.lede[k]}</p>)}<figure class="shot">{keys.map((k) => <RankBars bars={f.bars[k].map((b) => ({ ...b, on: b.is_lead }))} aria={t.bars_aria[k]} m={k} here={f.path} />)}<div class="capline">{keys.map((k) => <p class="cap" data-m={k}>{f.captions[`bars:${k}`]}</p>)}<span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} keys={keys} /></figure></section>
-  <AdSlot kind="in" />
+  <Promo kind="in" path={f.path} />
   <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} asis hint more /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
   <section aria-labelledby="h-sum" class="summary" id="summary"><h2 id="h-sum">{S.summaryH}</h2>{f.summary.map((p) => <p set:html={strong(p)}></p>)}</section>
   <AdSlot kind="in" />

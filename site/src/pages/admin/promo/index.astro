@@ -1,0 +1,20 @@
+---
+// Staging only (production finalize removes /admin; env-guard fails if it remains): every Pulse promo variant, in the
+// content column and in the sidebar, for the owner's review. B names the longest state or UT name, its widest case.
+import "../../../styles/promo-preview.css";
+import Base from "../../../layouts/Base.astro";
+import Promo from "../../../components/Promo.astro";
+import { pagesOf } from "../../../lib/facts.ts";
+import { SIDE_ROTATION } from "../../../lib/promo.ts";
+import type { PromoId } from "../../../strings/promo.ts";
+import { brandImage } from "../../../lib/page.ts";
+import { SITE_NAME } from "../../../strings/en.ts";
+const NAMES: Record<PromoId, string> = { A: "A, Conferences", B: "B, State business", C: "C, Follow-up", D: "D, Expo stall", E: "E, Before a meeting" };
+const longest = pagesOf("state").map((f) => f.name).sort((a, b) => b.length - a.length)[0];
+const path = "/admin/promo/";
+---
+<Base title={`Pulse promo preview | ${SITE_NAME}`} meta="Every Pulse promo variant, staging only." path={path} crumbs={[{ name: "Admin", path: "/admin/" }, { name: "Pulse promo", path }]} jsonld={null} ogImage={brandImage()} scripts={[]} pageClass="sitepage" promo>
+  <Fragment slot="htext"><h1>Pulse promo preview</h1><p class="answer">Staging only. In the content column, then in the sidebar.</p></Fragment>
+  {(Object.keys(NAMES) as PromoId[]).map((v) => <section aria-labelledby={`h-${v}`}><h2 id={`h-${v}`}>{NAMES[v]}</h2><Promo kind="in" v={v} state={longest} /></section>)}
+  <section aria-labelledby="h-side"><h2 id="h-side">Sidebar</h2><div class="pgrid">{SIDE_ROTATION.map((v) => <Promo kind="side" v={v} />)}</div></section>
+</Base>

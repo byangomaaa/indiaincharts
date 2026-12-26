@@ -80,15 +80,15 @@ test("ranking map: each measure's leader label is hl", on, () => {
   for (const l of f.map.layers) if (l.labels[l.lead]) assert.match(h, labelRe(l.labels[l.lead], "hl"), l.key);
 });
 
-test("staging shows ad boxes, three on a state page", on, () => {
-  // Classes as share.js reads them (.ad.in, .ad.side) so its menu avoids the boxes.
+test("staging shows ad boxes, two on a state page (the first in-content space and the sidebar carry the Pulse promo)", on, () => {
+  // Classes as share.js reads them (.ad.in; the promo .promo.in) so its menu avoids the boxes (tests/promo.test.ts).
   const n = (p: string) => (page(p).match(/class="ad in"/g) ?? []).length;
-  assert.equal(n("/economy/gsdp/goa/"), 3);
-  assert.equal(n("/economy/richest-state/"), 2);
-  assert.equal(n("/economy/poorest-state/"), 2);
-  assert.equal(n("/tools/inflation-calculator/"), 1);
-  assert.match(page("/economy/gsdp/goa/"), /<aside class="ad side">/);
-  assert.doesNotMatch(page("/economy/gsdp/goa/"), /ad-in|ad-side/);
+  assert.equal(n("/economy/gsdp/goa/"), 2);
+  assert.equal(n("/economy/richest-state/"), 1);
+  assert.equal(n("/economy/poorest-state/"), 1);
+  assert.equal(n("/tools/inflation-calculator/"), 0);
+  assert.match(page("/economy/gsdp/goa/"), /<aside class="promo side"/);
+  assert.doesNotMatch(page("/economy/gsdp/goa/"), /ad-in|ad-side|class="ad side"/);
 });
 
 test("calculator works without script: default result in HTML", on, () => {
@@ -118,11 +118,12 @@ test("content pages keep the security policy: no style attribute, no inline scri
   }
 });
 
-test("each page loads only its own scripts", on, () => {
+test("each page loads only its own scripts (promo.js where the Pulse promo shows)", on, () => {
   const js = (h: string) => [...h.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]).sort();
-  assert.deepEqual(js(page("/economy/gsdp/goa/")), ["/js/share.js", "/js/sort.js", "/js/theme.js"]);
-  assert.deepEqual(js(page("/economy/poorest-state/")), ["/js/share.js", "/js/sort.js", "/js/theme.js"]);
-  assert.deepEqual(js(page("/tools/inflation-calculator/")), ["/js/calc.js", "/js/share.js", "/js/sort.js", "/js/theme.js"]);
+  assert.deepEqual(js(page("/economy/gsdp/goa/")), ["/js/promo.js", "/js/share.js", "/js/sort.js", "/js/theme.js"]);
+  assert.deepEqual(js(page("/economy/poorest-state/")), ["/js/promo.js", "/js/share.js", "/js/sort.js", "/js/theme.js"]);
+  assert.deepEqual(js(page("/tools/inflation-calculator/")), ["/js/calc.js", "/js/promo.js", "/js/share.js", "/js/sort.js", "/js/theme.js"]);
+  assert.deepEqual(js(page("/privacy/")), ["/js/theme.js"]);
   assert.ok(existsSync(new URL("tools/inflation-calculator/cpi.json", dist)));
 });
 
@@ -175,8 +176,8 @@ test("home map: all units and disputed areas drawn, a link on each unit that has
   assert.doesNotMatch(svg, /\sstyle=/);
 });
 
-test("ad slots: one on home, none on any site page", on, () => {
-  assert.equal((page("/").match(/class="ad in"/g) ?? []).length, 1);
+test("ad slots: none on home (its one space carries the Pulse promo), none on any site page", on, () => {
+  assert.equal((page("/").match(/class="ad in"/g) ?? []).length, 0);
   for (const p of SITE_PAGES) assert.doesNotMatch(page(p), /class="ad[ "]/, p);
 });
 
