@@ -242,9 +242,28 @@ Ad boxes are built on **staging only**, labelled "Advertisement" at a fixed heig
 | In-content | Between sections, with the "Advertisement" label (.75rem); fixed-size unit (336 × 280 from 760 px, 300 × 250 on phones) inside a fixed 280 px slot, dashed outline until filled | 280 px high |
 
 - Nothing above the answer: the answer and the map are free of ads. At least 48 px of clear space between the bottom of a share strip and the top of the next ad slot's "Advertisement" label (AdSense: no placements that invite accidental clicks). No pop-ups or interstitials. Auto ads: overlay anchor only; in-page formats, vignette and side rail off.
-- In-content slot count follows the page's content (owner decision 2026-12-18): a slot may follow a section or a chart where the page is long enough to carry it, so the count varies by page. As built: state page 3, ranking page 2, calculator 1.
+- In-content slot count follows the page's content (owner decision 2026-12-18): a slot may follow a section or a chart where the page is long enough to carry it, so the count varies by page. As built: state page 3, ranking page 2, calculator 1. Since 2026-12-26 the first in-content space and the sidebar carry the Pulse house promo (below); the ad boxes left: state page 2, ranking page 1, calculator and home none.
 - Only formats and code changes documented in AdSense help are used (owner decision 2026-12-18; see `docs/decisions.md`).
 - Nothing may shift when an ad loads. The red state on the map must be fully visible above the anchor ad at 390 × 844 and 360 × 740.
+
+## House promo (Pulse)
+
+Until AdSense, the reserved spaces carry a promo for Pulse, the owner's card scanner app (owner approved 2026-12-26; `docs/decisions.md`). It is in **both builds** and is not an ad box (class `promo`, never `ad`). Component `Promo.astro`, CSS `promo.css`, wording `strings/promo.ts`, variants and links `lib/promo.ts`.
+
+| | In-content | Sidebar |
+|---|---|---|
+| Where | The page's first in-content space; About and Methodology after their first section | Top of the rail under "On this page" (from 1000 px, pages with a rail) |
+| Size (fixed in CSS, never by script) | 300 px high below 640 px; 280 px from 640 px; full column width | 300 × 600 |
+| Layout | Phones: icon row, headline, body, call to action at the foot. From 640 px: text left, call to action bottom right | Icon row, headline, body; phone screenshot (100 px wide, lazy) beside the QR code (112 px, caption "Scan to get the app") or the stacked store badges; website button across the foot |
+
+- **Content:** Pulse icon (40 px, alt "Pulse app icon"), "Pulse" and the label "From the makers of IndiCharts" (.75rem, `--muted`); headline in Anek Latin 700 at 75 % width (1.5rem phones, 1.75rem from 640 px, 1.7rem sidebar), Pulse indigo; body .95–1rem in `--ink2`.
+- **Lines:** each line of the approved wording is its own block line (`<span>`, `display:block`), with `text-wrap:balance` when a line is wider than the box. Measured: no in-content line wraps at 360 px (B with "Andaman and Nicobar Islands" included); in the sidebar A's body line "Pulse turns each card into a phone contact," wraps once.
+- **Colours, inside the box only:** light: surface `#f5f4ff`, 1 px border `#cbc7ff` (Pulse lift), headline and button `#3B2FC9` with white text; dark (system setting or the switch, as `tokens.css`): surface `#171726`, border `#2f2b5e`, brand `#A9A3FF` with `#0B0E10` on the button. 6 px corners. Never `--hl` or `--link`.
+- **Call to action by device:** `@media (hover:hover) and (pointer:fine)`: the button "Visit pulsecardscanner.com" (and the sidebar QR code of the same address). Otherwise the official App Store and Google Play badges: App Store 40 px high with 10 px clear space (Apple's minimum height), Google Play 60 px high including its own clear space, so both read the same size. `promo.js` runs in the head and marks `<html data-store="ios|android">`: iPhone, iPad, iPod and iPadOS (a Macintosh with touch) keep the App Store badge, Android keeps Google Play, others and readers without JavaScript see both. The badge row has a fixed height, so hiding one moves nothing.
+- **Links:** website `?utm_source=indicharts&utm_medium=promo&utm_campaign={a–e}`; Google Play with `&referrer=` carrying the same tags; App Store plain. `rel="noopener"`, same tab. All images self-hosted under `/promo/`, lazy, with width and height.
+- **Badges:** Apple's and Google's official artwork, unmodified (copied from the Pulse site), per the Apple App Store Marketing Guidelines and the Google Play badge guidelines: no recolouring, minimum size and clear space kept, App Store first.
+- **Variant map:** in-content: state pages B (names the state or UT), richest A, poorest E, home A, calculator C, About C, Methodology E. Sidebar: rotation D, E, C, A by the page's index in the sorted list of rail pages, skipping the page's in-content variant (`sideVariant`): neighbouring state pages differ; D (sidebar only) shows on 9 pages. No promo on Privacy, Terms, Contact, Corrections, the embed page, 404 or admin. `/admin/promo/` (staging only) shows all five variants in both kinds.
+- share.js keeps its download menus off the promo as off the ad boxes (`.ad.in,.promo.in`).
 
 ## Home page (interim)
 
@@ -266,4 +285,4 @@ A value is labelled provisional, advance or revised only where the source marks 
 - Focus ring 2 px `--ink`, 2 px offset; every control reachable by keyboard; sortable headers are focusable.
 - Charts: `role="img"` with a label or title and description; the table is the text alternative. Maps whose states are links: `role="group"` with the same label (see Clickable maps). Errors use `role="alert"`.
 - `prefers-reduced-motion`: no transitions.
-- Budget per page (phone, 4G): HTML + CSS under 100 KB, JS under 50 KB before ads, LCP under 1.8 s, CLS under 0.05. With the internal links (2026-12-23) the largest state page (Maharashtra) reached 99,786 bytes; rounding the map vertices to whole units of the 600-wide grid at build time (`round_path`) saves 11,298 bytes on every state and ranking page, so the largest is now 88,488 bytes on staging (88,254 in production): 11.5 KB of headroom. A test keeps at least 10,000 bytes of headroom on every page. Calculator script about 10 KB plus about 5 KB of index data.
+- Budget per page (phone, 4G): HTML + CSS under 100 KB, JS under 50 KB before ads, LCP under 1.8 s, CLS under 0.05. With the internal links (2026-12-23) the largest state page (Maharashtra) reached 99,786 bytes; rounding the map vertices to whole units of the 600-wide grid at build time (`round_path`) saves 11,298 bytes on every state and ranking page, so the largest was 88,488 bytes on staging (88,254 in production). The Pulse promo (2026-12-26) adds about 5,800 bytes: the largest page (Jammu and Kashmir) is now 94,845 bytes on staging. A test keeps at least 4,000 bytes of headroom on every page (10,000 before the promo; a data year adds about 830 bytes to a state page). Calculator script about 10 KB plus about 5 KB of index data.
