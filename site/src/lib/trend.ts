@@ -68,13 +68,12 @@ function frame(b: Box, ymax: number, xs: string[], p?: Paint) {
   const n = xs.length;
   const x = (i: number) => b.L + (i * (b.W - b.L - b.R)) / (n - 1);
   const y = (v: number) => b.T + (b.H - b.T - b.B) * (1 - v / ymax);
-  let out = "";
-  for (let k = 0; k <= ticks; k++) {
-    const yy = y(k * stepv);
-    out += `<line ${cls("grid", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${f1(yy)}" y2="${f1(yy)}"/><text ${cls("tick", p)} x="${b.L - 8}" y="${f1(yy + 4)}" text-anchor="end">${g(k * stepv)}</text>`;
-  }
+  // one path for the grid and one group per axis for the labels: the shared attributes are written once (byte budget)
+  const vs = Array.from({ length: ticks + 1 }, (_, k) => k * stepv);
+  let out = `<path ${cls("grid", p)} d="${vs.map((v) => `M${b.L} ${f1(y(v))}H${b.W - b.R}`).join("")}"/>`
+    + `<g ${cls("tick", p)} text-anchor="end">${vs.map((v) => `<text x="${b.L - 8}" y="${f1(y(v) + 4)}">${g(v)}</text>`).join("")}</g>`;
   out += `<line ${cls("axis", p)} x1="${b.L}" x2="${b.W - b.R}" y1="${b.H - b.B}" y2="${b.H - b.B}"/>`;
-  for (const i of xLabelIndices(n, b.every)) out += `<text ${cls("tick", p)} x="${f1(x(i))}" y="${b.H - b.B + 20}" text-anchor="middle">${esc(xs[i])}</text>`;
+  out += `<g ${cls("tick", p)} text-anchor="middle">${xLabelIndices(n, b.every).map((i) => `<text x="${f1(x(i))}" y="${b.H - b.B + 20}">${esc(xs[i])}</text>`).join("")}</g>`;
   return { out, x, y };
 }
 
@@ -122,7 +121,7 @@ export function trendSvg(b: Box, t: TrendInput, p?: Paint): string {
     `<circle class="dot s1f hcur" r="5" visibility="hidden"/><circle class="dot s2f hcon" r="5" visibility="hidden"/>`;
   t.points.forEach((q, i) => {
     const h = t.hits[i];
-    s += `<rect class="hit" x="${f1(x(i) - colw / 2)}" y="${b.T}" width="${f1(colw)}" height="${b.H - b.T - b.B}" data-year="${esc(q.year)}" data-cur="${esc(h.cur)}" data-con="${esc(h.con)}" data-g="${esc(h.growth)}" data-ycur="${f1(y(cur[i]))}" data-ycon="${f1(y(con[i]))}"/>`;
+    s += `<rect class="hit" x="${f1(x(i) - colw / 2)}" y="${b.T}" width="${f1(colw)}" height="${b.H - b.T - b.B}" data-v="${esc([q.year, h.cur, h.con, h.growth, f1(y(cur[i])), f1(y(con[i]))].join("|"))}"/>`;
   });
   return s + "</svg>";
 }
