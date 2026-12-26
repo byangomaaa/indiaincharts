@@ -312,14 +312,14 @@ Owner approved after the design self-assessment; change 3 on phones and desktop.
 Order: things the public site needs first, then open it, then tell search engines. Owner does dashboard steps one at a time; Claude does code and checks.
 
 - [x] 1. Email Routing: contact@indicharts.com forwards to the owner's inbox (dashboard); test mail arrives — done 2026-12-25 (MX + SPF live; first mail landed in spam, owner adds a Gmail filter)
-- [ ] 2. Web Analytics: site added in Cloudflare (manual snippet, not automatic injection); Claude adds the beacon to production pages only, allows it in the CSP (script-src static.cloudflareinsights.com, connect-src cloudflareinsights.com), updates the Privacy page; PR → staging → owner merges release into main
+- [x] 2. Web Analytics: site added in Cloudflare (JS snippet); beacon on production pages only, allowed in the CSP (script-src static.cloudflareinsights.com, connect-src cloudflareinsights.com), Privacy page updated (#36) — released 2026-12-26 (PR #40, deploy-production 51963416253, live-check 51963502255)
 - [ ] 3. AI crawlers: "Block AI bots" off and Cloudflare's managed robots.txt off for indicharts.com; Claude checks production robots.txt and llms.txt
 - [ ] 4. Remove the Access lock on indicharts.com (owner deletes the Access application); Claude sets PRODUCTION_LOCKED=false and runs live-check (staging stays locked)
 - [ ] 5. Search Console (domain property, DNS verification) + sitemap-index.xml; Bing Webmaster Tools import from Search Console; Claude checks fetches
 
 ## Before the next yearly GDP release (expected mid-2027)
 
-- [ ] Slim the state pages by 2–3 KB (largest page 93,947 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
+- [ ] Slim the state pages by 2–3 KB (largest page 93,956 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
 
 ## Pulse promo redesign: Ink (owner approved 2026-12-26)
 
@@ -330,6 +330,7 @@ Owner chose direction 1 "Ink" from `site/prototype/promo-options/` and approved 
 - [x] Browser checks: reserved sizes still exact (300 / 280 / 300×600), nothing outside the box, call to action by device; screenshots at 360, 390, 1280, light and dark
 - [x] Budget: max page stays under 94,000 bytes
 - [x] Docs: `docs/design-system.md` "House promo (Pulse)", `docs/decisions.md`
-- [ ] PR into staging, checks green, merge, deploy, look at staging
+- [x] PR into staging, checks green, merge, deploy, look at staging (#39, deploy-staging 51962113818, live-check green)
+- [x] Released to production with #36 and #37 (PR #40, owner merged 2026-12-26; deploy-production 51963416253, live-check 51963502255); comparison page and merged branches deleted
 
 **Review (2026-12-26):** staging: page checks 0 problems, 293 tests pass, browser checks pass (exact 300 / 280 / 300×600, 320 px and 115 % text, call to action per device, CLS 0); production: 244 tests pass, largest page 93,956 bytes. Two findings while building: the screenshot's width and height attributes gave it an aspect ratio that still sized the rows (fixed with `aspect-ratio:auto`), and on state pages at 1280 px the content column is about 740 px, not 1090, so the three-column layout follows the box's width (container query), not the screen's.
