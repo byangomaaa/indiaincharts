@@ -316,3 +316,7 @@ Order: things the public site needs first, then open it, then tell search engine
 - [ ] 3. AI crawlers: "Block AI bots" off and Cloudflare's managed robots.txt off for indicharts.com; Claude checks production robots.txt and llms.txt
 - [ ] 4. Remove the Access lock on indicharts.com (owner deletes the Access application); Claude sets PRODUCTION_LOCKED=false and runs live-check (staging stays locked)
 - [ ] 5. Search Console (domain property, DNS verification) + sitemap-index.xml; Bing Webmaster Tools import from Search Console; Claude checks fetches
+
+## Before the next yearly GDP release (expected mid-2027)
+
+- [ ] Slim the state pages by 2–3 KB (largest page 93,947 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
