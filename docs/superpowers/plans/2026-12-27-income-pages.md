@@ -20,6 +20,6 @@
 - [x] 3. Site: shared `StatePage.astro`, income route, chart, card, embed, sitemap, llms.txt, page checks
 - [x] 4. Bihar GDP page links to its income page, and back
 - [x] 5. Full checks: both builds, budget, page checks, Node and Python tests, browser checks; look at the page at 390 and 1280, light and dark
-- [ ] 6. PR into staging, merge, **owner reviews Bihar**
-- [ ] 7. Other 15 of batch 1 after approval: Uttar Pradesh, Gujarat, Maharashtra, Karnataka, Kerala, Haryana, West Bengal, Delhi (about 5,000 searches a month each), then seven of the 500 group chosen with the owner
-- [ ] 8. Batch 2 about two weeks later, if Search Console shows no problem; then the two state-wise tables
+- [x] 6. PR into staging, merge, **owner reviews Bihar**
+- [x] 7. (All 32 built together, owner 2026-12-27.) Other 15 of batch 1 after approval: Uttar Pradesh, Gujarat, Maharashtra, Karnataka, Kerala, Haryana, West Bengal, Delhi (about 5,000 searches a month each), then seven of the 500 group chosen with the owner
+- [ ] 8. Next: the two state-wise tables

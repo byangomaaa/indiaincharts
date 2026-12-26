@@ -345,6 +345,7 @@ Plan: `docs/superpowers/plans/2026-12-27-income-pages.md`. `income.RELEASED` in 
 - [x] Trend chart markup slimmed; pipeline facts, wording and gate for all 32; shared state page; Bihar page
 - [x] Trial build of all 32 in production mode: page checks 0 problems, largest income page 92,647 bytes (Uttar Pradesh)
 - [x] Checks: pipeline 235 tests, staging and production builds, page checks 0 problems, browser checks; looked at 390 and 1280, light and dark, and the share pictures
-- [ ] Owner reviews Bihar on staging
-- [ ] Batch 1 (16 pages), then batch 2 about two weeks later if Search Console shows no problem
+- [x] Owner reviewed Bihar on staging and approved it 2026-12-27, after three changes (#47: neighbours instead of the median, links near the top, map leads to income pages)
+- [x] All 32 pages built for staging (owner: "you can build all the pages if you want"); 1,374 table figures recomputed from the raw tables, 0 mismatches; every page looked over by script at 360 and 1280 px
+- [ ] Owner looks at staging and merges the release into main
 - [ ] Two state-wise tables (GDP and income)

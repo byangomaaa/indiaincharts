@@ -492,3 +492,4 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 
 **Reason:** about 54,000 searches a month across the family, no new data or licence needed; two batches show how Google receives the first before the rest follow.
 - **Links (owner review 2026-12-27):** on an income page the map and the bars lead to income pages only, never to GDP pages; a state whose income page is not built yet has no link. The GDP and income pages of a state link to each other from the "Where {State} stands" figures near the top.
+- **All 32 at once on staging (owner, 2026-12-27):** replaces the two batches, so every state on the income map is a link. To release only the 16 most searched first, set `income.RELEASED = BATCH_1` before the release.
