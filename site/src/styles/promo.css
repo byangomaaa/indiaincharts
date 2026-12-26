@@ -1,0 +1,50 @@
+/* House promo for Pulse (docs/design-system.md "House promo (Pulse)"; Promo.astro). Every class here is the promo's
+   own (.promo and its parts: pt top, ph headline, pb body, pm screenshot, pc call to action, pw website, pq QR, pa App
+   Store, pg Google Play), so nothing outside the box changes. Pulse's colours (light brand #3B2FC9, lift #CBC7FF; dark
+   brand #A9A3FF; button text in the page background) stay inside the box. Reserved sizes, set here and never by
+   script, as minimums so that larger text or a 320 px screen grows the box instead of cutting it (nothing is
+   clipped; the content is static, so nothing shifts): in-content 300 px high on phones, 280 px from 640 px; sidebar
+   300 wide, 600 high. From 640 px the in-content promo is two columns: the copy, then the call to action centred
+   beside it (the top of the app's screenshot above the button, or above the phone's own store badge; both badges
+   alone where the store is not known), the spare width shared evenly around the two columns. The sidebar's
+   screenshot takes the height the copy leaves (contain:size, so it never makes the box taller; beside the QR code at
+   most 311 px, so never cropped at the sides), the button below; on touch the screenshot spans the box and the store badge sits below. Each line of the
+   wording is a block line, balanced when a box is too narrow for it. Call to action by device, in both kinds: the
+   website button and QR code where a fine pointer can hover, else the store badges; promo.js marks
+   <html data-store> so a phone or tablet keeps its own badge. */
+.promo{--pb:#3B2FC9;--pg:#f5f4ff;--pl:#cbc7ff;padding:14px 16px;border:1px solid var(--pl);border-radius:6px;background:var(--pg);display:flex;flex-flow:column;gap:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .promo{--pb:#A9A3FF;--pg:#171726;--pl:#2f2b5e}}
+:root[data-theme=dark] .promo{--pb:#A9A3FF;--pg:#171726;--pl:#2f2b5e}
+.promo.in{min-height:300px;margin-top:16px}
+.promo p{margin:0}
+.pt{display:flow-root;line-height:1.25}
+.pt img{float:left;margin-right:10px;border-radius:9px}
+.pt b{display:block;font:700 1.05rem var(--fd);color:var(--pb)}
+.pt span{font-size:.75rem;color:var(--muted)}
+.ph{font:condensed 700 1.5rem/1.08 var(--fd);color:var(--pb)}
+.pb{font-size:.95rem;line-height:1.35;color:var(--ink2)}
+.ph span,.pb span{display:block;text-wrap:balance}
+.pm,.pq,.pw{display:none}
+.pm{object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--pl)}
+.pc{display:flex;align-items:center}
+.pw{line-height:44px;padding:0 18px;border-radius:6px;background:var(--pb);color:var(--bg);font-weight:600;font-size:.95rem;text-align:center;text-decoration:none;white-space:nowrap}
+.pw:hover{opacity:.9}
+.pa{padding:10px}.pa,.pg{line-height:0}
+.pq{justify-items:center;font-size:.8rem;color:var(--ink2)}
+[data-store=ios] .pg,[data-store=android] .pa{display:none}
+@media (max-width:639px){.promo .pc{margin-top:auto;flex-wrap:wrap}.pa,[data-store=android] .pg{margin-left:-10px}}
+@media (min-width:640px){
+ .promo.in{min-height:280px;padding:20px;display:grid;grid-template:auto auto 1fr/fit-content(36rem) auto;justify-content:space-evenly;gap:10px 24px}
+ .in .pc{grid-area:1/2/4;align-self:center;flex-flow:column;gap:10px}
+ .in .pm{height:166px}
+ .in .ph{font-size:1.75rem}.in .pb{font-size:1rem}
+ [data-store] .in .pm{display:block}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:640px){.pm{display:block}}
+.promo.side{width:300px;min-height:600px;padding:16px;display:grid;grid:auto auto auto 1fr/140px auto;gap:10px}
+.promo.side *{grid-column:1/-1}
+.side .pm{display:block;width:100%;height:100%;align-self:center;contain:size;aspect-ratio:auto}
+.side .pa,.side .pg{justify-self:center}
+.side .pc{display:contents}
+.side .pq{grid-area:4/2;align-self:center}
+@media (hover:hover) and (pointer:fine){.pa,.pg{display:none}.pw{display:block}.pq{display:grid}.side .pm{grid-column:1;max-height:311px}}

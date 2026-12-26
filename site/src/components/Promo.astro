@@ -1,0 +1,29 @@
+---
+// The house promo for Pulse in a reserved ad space (docs/design-system.md "House promo (Pulse)"): kind "in" takes a
+// page's first in-content space, "side" the rail's 300 x 600 space; both keep their reserved height as a minimum, so
+// larger text grows the box instead of cutting it. Every line of the approved wording is its own block line. The call
+// to action follows the device in CSS, in both kinds: the website button (and the sidebar's QR code) on a mouse and
+// keyboard computer, the store badges on touch screens; promo.js keeps the badge of the reader's phone or tablet. The
+// in-content promo is a region named by PROMO.aria; the sidebar one is a plain box, as the
+// rail is already a landmark. data-nosnippet keeps promo text out of search snippets. Links open in the same tab (no
+// rel needed); the icon is decorative (alt "", the name follows it). Not class "ad": the promo is in both builds, ad
+// boxes are staging-only. Short class names (pt top, ph headline, pb body, pm screenshot, pc call to action, pw
+// website, pq QR, pa App Store, pg Google Play) keep the bytes down.
+import "../styles/promo.css";
+import { PROMO, promoLines, type PromoId } from "../strings/promo.ts";
+import { APP_STORE, inVariant, playUrl, qrPath, railPaths, sideVariant, webUrl } from "../lib/promo.ts";
+import { loadSite } from "../lib/facts.ts";
+// path: the page's address, which sets the variant (src/lib/promo.ts); v: a variant given outright (the staging preview).
+interface Props { kind: "in" | "side"; path?: string; v?: PromoId; state?: string }
+const { kind, path, state } = Astro.props;
+const v = Astro.props.v ?? (kind === "in" ? inVariant(path!) : sideVariant(path!, railPaths(loadSite().pages)));
+if (!v) throw new Error(`promo: no in-content variant for ${path}`);
+const { h, b } = promoLines(v, state);
+const Box = kind === "in" ? "section" : "div";
+---
+<Box class={`promo ${kind}`} aria-label={kind === "in" ? PROMO.aria : undefined} data-nosnippet="">
+<p class="pt"><img src="/p/icon.webp" width="40" height="40" alt="" loading="lazy"><b>{PROMO.name}</b> <span>{PROMO.label}</span></p>
+<p class="ph">{h.map((l, i) => <>{i > 0 && " "}<span>{l}</span></>)}</p>
+<p class="pb">{b.map((l, i) => <>{i > 0 && " "}<span>{l}</span></>)}</p>
+<p class="pc"><img class="pm" src="/p/home.webp" width="140" height="311" alt={PROMO.shot} loading="lazy">{kind === "side" && <span class="pq"><img src={qrPath(v)} width="112" height="112" alt={PROMO.qrAlt} loading="lazy">{PROMO.qr}</span>}<a class="pw" href={webUrl(v)}>{PROMO.web}</a><a class="pa" href={APP_STORE}><img src="/p/app-store.svg" width="120" height="40" alt={PROMO.appStore} loading="lazy"></a><a class="pg" href={playUrl(v)}><img src="/p/play.png" width="155" height="60" alt={PROMO.play} loading="lazy"></a></p>
+</Box>

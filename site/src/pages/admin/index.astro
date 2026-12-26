@@ -22,7 +22,7 @@ const prs = (r: { dataset_id: string; fetched_at: string }) =>
   <body>
     <main>
       <h1>Data admin</h1>
-      <p>Built {new Date().toISOString().slice(0, 10)} from <code>/data</code> on staging. <a href={runs}>Daily data runs</a></p>
+      <p>Built {new Date().toISOString().slice(0, 10)} from <code>/data</code> on staging. <a href={runs}>Daily data runs</a> · <a href="/admin/promo/">Pulse promo preview</a></p>
 
       <h2>Overdue ({v.overdue.length})</h2>
       {v.overdue.length === 0 ? <p>Nothing overdue.</p> :
