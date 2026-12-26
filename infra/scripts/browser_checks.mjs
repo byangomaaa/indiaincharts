@@ -35,11 +35,14 @@
 // lines overlap, no rule (a fill 3 px thin or less) or chart image crosses a text line, a chart image has a height,
 // and no text leaves the image.
 // Pulse promo (2026-12-26, promoChecks): on PROMO_PAGES at PROMO_WIDTHS, in light and dark, every visible promo box
-// has its fixed size (promoSize: in-content 300 px high below 640 px, 280 px from 640; sidebar 300 x 600), no line
-// of its wording is wider than its line or ends past the box, nothing ends below the box, and the page does not scroll
-// sideways. On a state page each of STORE_DEVICES shows only its call to action: a desktop the website button, an
-// iPhone the App Store badge, an Android phone the Google Play badge; with the promo scrolled into view no layout
-// shift is recorded (hiding a badge must not move anything).
+// has its reserved size (promoSize: in-content 300 px high below 640 px, 280 px from 640; sidebar 300 x 600), no line
+// of its wording is wider than its line or ends past the box, nothing ends below or right of the box, and the page
+// does not scroll sideways. The sizes are minimums (fix round 2): on PROMO_FIT_PAGES at PROMO_FIT (320 px, and 360 px
+// with 115 % text), on a touch screen of no known store (both badges) and on a desktop, the box may grow but its call
+// to action stays inside it. On a state page each of STORE_DEVICES shows only its call to action, in the in-content
+// promo and, where the rail shows (desktop, iPad at 1180 px), in the sidebar promo: a desktop the website button, an
+// iPhone or iPad the App Store badge, an Android phone the Google Play badge; with the promo scrolled into view no
+// layout shift is recorded (hiding a badge must not move anything).
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -94,16 +97,24 @@ export const PROMO_PAGES = ["/economy/gsdp/maharashtra/", "/economy/richest-stat
 export const PROMO_WIDTHS = [360, 390, 1280];
 export const PROMO_SCHEMES = ["light", "dark"];
 export const promoSize = (kind, width) => (kind === "side" ? { h: 600, w: 300 } : { h: width < 640 ? 300 : 280 });
-// m: one promo box as promoBoxes measures it ({kind, v, h, w, right, bottom, contentBottom, lines: [{text, sw, cw, right}]}).
-export function promoProblems(label, width, m) {
+// Fix round 2: the reserved heights are minimums; these widths and text sizes may grow a box, never cut its content.
+export const PROMO_FIT = [{ width: 320, text: 1 }, { width: 360, text: 1.15 }];
+export const PROMO_FIT_PAGES = ["/economy/gsdp/andaman-and-nicobar-islands/", "/economy/gsdp/maharashtra/", "/economy/richest-state/"];
+// The staging-only preview of every variant in both kinds: each at its reserved size on a desktop and on a touch
+// screen with both badges (the tallest sidebar call to action).
+export const PROMO_PREVIEW = "/admin/promo/";
+// m: one promo box as promoBoxes measures it ({kind, v, h, w, right, bottom, contentBottom, contentRight, lines:
+// [{text, sw, cw, right}]}); grow: the box may be taller than its reserved height (PROMO_FIT), not shorter.
+export function promoProblems(label, width, m, { grow = false } = {}) {
   const out = [], want = promoSize(m.kind, width), l = `${label}: ${m.kind} promo ${m.v}`;
-  if (m.h !== want.h) out.push(`${l} is ${m.h} px high, not ${want.h}`);
+  if (grow ? m.h < want.h : m.h !== want.h) out.push(`${l} is ${m.h} px high, ${grow ? "under" : "not"} ${want.h}`);
   if (want.w && m.w !== want.w) out.push(`${l} is ${m.w} px wide, not ${want.w}`);
   for (const x of m.lines) {
     if (x.sw > x.cw) out.push(`${l}: "${x.text}" overflows its line (${x.sw} > ${x.cw})`);
     if (x.right > m.right) out.push(`${l}: "${x.text}" ends at ${x.right}, past the box (${m.right})`);
   }
   if (m.contentBottom > m.bottom) out.push(`${l}: content ends at ${m.contentBottom}, below the box (${m.bottom})`);
+  if (m.contentRight > m.right) out.push(`${l}: content ends at ${m.contentRight}, right of the box (${m.right})`);
   return out;
 }
 // Devices for the call to action (Playwright device descriptors; null: a desktop browser, mouse and no touch).
@@ -111,7 +122,13 @@ export const STORE_DEVICES = [
   { name: "desktop", device: null, want: { web: true, ios: false, play: false } },
   { name: "iPhone", device: "iPhone 13", want: { web: false, ios: true, play: false } },
   { name: "Android", device: "Pixel 7", want: { web: false, ios: false, play: true } },
+  // fix round 2: an iPad in landscape shows the rail; its sidebar promo shows the App Store badge too
+  { name: "iPad", side: true, want: { web: false, ios: true, play: false }, device: {
+    viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2,
+    userAgent: "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" } },
 ];
+// A touch screen of no known store (neither Apple nor Android): both badges, the widest call to action.
+const TOUCH_UNKNOWN = { hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" };
 const CTA = { web: "website button", ios: "App Store badge", play: "Google Play badge" };
 export function storeProblems(label, device, seen) {
   const want = STORE_DEVICES.find((d) => d.name === device).want;
@@ -638,15 +655,23 @@ export async function linkChecks(browser, origin, fail) {
 const promoBoxes = (page) =>
   page.evaluate(() => [...document.querySelectorAll(".promo")].filter((b) => b.getClientRects().length).map((b) => {
     const r = b.getBoundingClientRect();
-    let contentBottom = 0;
-    b.querySelectorAll("*").forEach((e) => { if (e.getClientRects().length) contentBottom = Math.max(contentBottom, e.getBoundingClientRect().bottom); });
+    let contentBottom = 0, contentRight = 0;
+    b.querySelectorAll("*").forEach((e) => {
+      if (!e.getClientRects().length) return;
+      const q = e.getBoundingClientRect();
+      contentBottom = Math.max(contentBottom, q.bottom);
+      contentRight = Math.max(contentRight, q.right);
+    });
     const lines = [...b.querySelectorAll(".ph span,.pb span")].map((s) => {
       const g = document.createRange();
       g.selectNodeContents(s);
       return { text: s.textContent, sw: s.scrollWidth, cw: s.clientWidth, right: Math.round(Math.max(...[...g.getClientRects()].map((q) => q.right))) };
     });
-    return { kind: b.classList.contains("side") ? "side" : "in", v: b.dataset.v, h: Math.round(r.height), w: Math.round(r.width),
-      right: Math.round(r.right), bottom: Math.round(r.bottom), contentBottom: Math.round(contentBottom), lines };
+    // the variant, from the website link's campaign tag (the box carries no data attribute)
+    const v = (b.querySelector(".pw")?.href.match(/utm_campaign=([a-e])/) ?? [, "?"])[1].toUpperCase();
+    return { kind: b.classList.contains("side") ? "side" : "in", v, h: Math.round(r.height), w: Math.round(r.width),
+      right: Math.round(r.right), bottom: Math.round(r.bottom), contentBottom: Math.round(contentBottom),
+      contentRight: Math.round(contentRight), lines };
   }));
 
 // Sums layout shifts (without recent input) from the first byte, as window.__shift.
@@ -667,22 +692,57 @@ export async function promoChecks(browser, origin, fail) {
     for (const b of boxes) for (const e of promoProblems(label, width, b)) fail(e);
     for (const problem of await finish()) fail(`${label}: ${problem}`);
   }
+  if ((await fetch(origin + PROMO_PREVIEW)).ok) for (const [who, extra] of [["desktop", {}], ["touch", TOUCH_UNKNOWN]]) {
+    const label = `${PROMO_PREVIEW} at ${DESKTOP} (${who})`;
+    const context = await browser.newContext({ viewport: { width: DESKTOP, height: 800 }, ...extra });
+    const page = await context.newPage();
+    await page.goto(origin + PROMO_PREVIEW, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = await promoBoxes(page);
+    if (boxes.filter((b) => b.kind === "side").length !== 4) fail(`${label}: ${boxes.filter((b) => b.kind === "side").length} sidebar promos, not 4`);
+    for (const b of boxes) for (const e of promoProblems(label, DESKTOP, b)) fail(e);
+    await context.close();
+  }
+  // reserved sizes are minimums: at 320 px and at 360 px with larger text the call to action stays inside the box
+  for (const path of PROMO_FIT_PAGES) for (const { width, text } of PROMO_FIT) for (const [who, extra] of [["touch", TOUCH_UNKNOWN], ["desktop", {}]]) {
+    const label = `${path} at ${width}${text === 1 ? "" : ` with ${Math.round(text * 100)} % text`} (${who})`;
+    const context = await browser.newContext({ viewport: { width, height: 800 }, ...extra });
+    const page = await context.newPage();
+    await page.goto(origin + path, { waitUntil: "networkidle" });
+    if (text !== 1) await page.evaluate((t) => { document.documentElement.style.fontSize = `${16 * t}px`; }, text);
+    await page.evaluate(() => document.fonts.ready);
+    const o = await overflow(page);
+    if (o.doc > o.inner) fail(`${label}: page scrolls sideways (scrollWidth ${o.doc} > ${o.inner})`);
+    const boxes = (await promoBoxes(page)).filter((b) => b.kind === "in");
+    if (boxes.length !== 1) fail(`${label}: ${boxes.length} in-content promos, not 1`);
+    const cta = await page.evaluate(() => [...document.querySelectorAll(".promo.in .pc > *")].filter((e) => e.getClientRects().length).length);
+    if (!cta) fail(`${label}: no call to action shows`);
+    for (const b of boxes) for (const e of promoProblems(label, width, b, { grow: true })) fail(e);
+    await context.close();
+  }
   const { devices } = createRequire(new URL("../../site/package.json", import.meta.url))("playwright");
   const path = PROMO_PAGES[0];
   for (const d of STORE_DEVICES) {
-    const opts = d.device ? { ...devices[d.device] } : { viewport: { width: DESKTOP, height: 800 } };
+    const opts = typeof d.device === "string" ? { ...devices[d.device] } : d.device ? { ...d.device } : { viewport: { width: DESKTOP, height: 800 } };
     delete opts.defaultBrowserType;
     const context = await browser.newContext(opts);
     await context.addInitScript(SHIFT_PROBE);
     const page = await context.newPage();
     await page.goto(origin + path, { waitUntil: "networkidle" });
     const seen = await page.evaluate(() => {
-      const box = document.querySelector(".promo.in"), on = (sel) => { const e = box.querySelector(sel); return !!e && e.getClientRects().length > 0; };
+      const cta = (box) => { const on = (sel) => { const e = box.querySelector(sel); return !!e && e.getClientRects().length > 0; };
+        return { web: on(".pw"), ios: on(".pa"), play: on(".pg") }; };
+      const box = document.querySelector(".promo.in"), side = document.querySelector(".promo.side");
       box.scrollIntoView({ block: "center" });
-      return { web: on(".pw"), ios: on(".pa"), play: on(".pg") };
+      return { in: cta(box), side: side && side.getClientRects().length ? cta(side) : null };
     });
     await page.waitForTimeout(500);
-    for (const e of storeProblems(path, d.name, seen)) fail(e);
+    for (const e of storeProblems(path, d.name, seen.in)) fail(e);
+    // the sidebar promo follows the same rule where the rail shows (desktop, iPad landscape)
+    if (d.side || !d.device) {
+      if (!seen.side) fail(`${path} (${d.name}): no sidebar promo shows`);
+      else for (const e of storeProblems(`${path} sidebar`, d.name, seen.side)) fail(e);
+    }
     const shift = await page.evaluate(() => window.__shift);
     if (shift > 0) fail(`${path} (${d.name}): layout shift ${shift.toFixed(4)} with the promo in view`);
     await context.close();
