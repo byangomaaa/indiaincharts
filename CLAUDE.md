@@ -276,7 +276,7 @@ Pages are unlimited in principle; this workflow only decides **order**.
 | | Development | Staging | Production |
 |---|---|---|---|
 | Git branch | `feature/*` (short-lived) | `staging` | `main` |
-| URL | local only | `staging.indicharts.com` | `indicharts.com` (locked with Cloudflare Access until launch) |
+| URL | local only | `staging.indicharts.com` | `indicharts.com` (public since 2026-12-26) |
 | Data store | dev bucket/folder (sample data, disposable) | staging bucket (full real data) | production bucket |
 | Search engines / AI crawlers | blocked | **blocked**: Cloudflare Access (email code) + `noindex` header + disallow-all robots.txt | allowed |
 | Ads, analytics | off | off | on |
