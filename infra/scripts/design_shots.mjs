@@ -41,7 +41,7 @@ export const shotName = (side, name, width, theme) => `${side}-${name}-${width}-
 export function builtName(path) {
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 0) return "home";
-  if (parts[0] === "economy" && parts[1] === "gsdp") return `gsdp-${parts[2]}`;
+  if (parts[0] === "economy" && parts[2]) return `${parts[1]}-${parts[2]}`;
   return parts.at(-1);
 }
 const protoName = (file) => file.replace(/\.html$/, "");

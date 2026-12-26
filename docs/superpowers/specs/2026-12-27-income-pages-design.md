@@ -1,6 +1,6 @@
-# Income pages: "Per capita income of {state}" (draft for the owner's review)
+# Income pages: "Per capita income of {state}"
 
-Status: DRAFT, 2026-12-27. Nothing is built until the owner approves it.
+Status: approved by the owner 2026-12-27, with all four recommendations. Plan: `docs/superpowers/plans/2026-12-27-income-pages.md`.
 
 Naming: these pages are the rest of wave 1 as approved on 2026-12-17. Recent notes call them "wave 2". The original wave 2 (unemployment by state, "{state} economy" hubs) comes after them.
 

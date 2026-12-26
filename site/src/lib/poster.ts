@@ -3,7 +3,7 @@
 // The site address sits directly under the number, so cropping it off also crops the figure.
 // With `png`, the same drawing is a standalone file for resvg (src/cards/card.ts): namespace, size, no class, and
 // font-stretch as a keyword, the only form resvg reads.
-import type { CardBar, StateFacts } from "./facts.ts";
+import type { CardBar, IncomeFacts, StateFacts } from "./facts.ts";
 import { esc } from "./text.ts";
 import { balance, fitSize, textWidth } from "./textwidth.ts";
 import { ORIGIN, S, SITE_NAME } from "../strings/en.ts";
@@ -74,7 +74,7 @@ export function capSvg(text: string, x: number, y: number, size: number, maxW: n
 export const pngRoot = (W: number, H: number, label: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" font-family="${C.font}">`;
 
-export function posterSvg(f: StateFacts, orient: "land" | "port", png = false): string {
+export function posterSvg(f: StateFacts | IncomeFacts, orient: "land" | "port", png = false): string {
   const c = f.card, L = LAYOUT[orient], { W, H, m } = L;
   const narrow = (pct: string) => (png ? "condensed" : pct);
   const [bx, by, rh, bh, fs, bw] = L.bars;

@@ -6,7 +6,9 @@ every figure, year and name comes from the facts, and every number a text prints
 gate can match it. Fixed-wording keys (gate.TEXTS_FIXED: source and credit lines, the date, table captions and the
 table share sub-title) carry no data figures and are read for banned phrases only.
 """
-from . import fmt, gsdp, ranking, slugs, text
+from statistics import median
+
+from . import fmt, gsdp, income, ranking, slugs, text
 from .geo_map import bins
 from .load import Inputs, last_updated
 from .maplabels import LABEL_NOTE
@@ -30,13 +32,23 @@ def _page_link(page_id: str, kind: str, path: str) -> dict[str, str]:
     return {"name": name, "path": path, "label": name}
 
 
+def _state_link(kind: str, inp: Inputs, geo: str, path: str) -> dict[str, str]:
+    return {"name": inp.names[geo], "path": path, "label": text.h1(kind, {"name": inp.names[geo]})}
+
+
+def _hub_links() -> list[dict[str, str]]:
+    return [_page_link(slugs.RICHEST, "ranking", f"/economy/{slugs.RICHEST}/"),
+            _page_link(slugs.POOREST, "ranking", f"/economy/{slugs.POOREST}/"),
+            _page_link(slugs.CALC, "calc", f"/tools/{slugs.CALC}/")]
+
+
 def _all_states(f: dict, inp: Inputs) -> dict:
     """The block near the foot of every content page: each state page, alphabetically, the page's own state without
     an address (shown as plain text). The count it prints is put in f["values"]."""
     geos = sorted(gsdp.ranked_units(inp), key=lambda g: inp.names[g])
     f["values"]["all_states_n"] = str(len(geos))
     return {"h2": f"GDP of {len(geos)} states and union territories",
-            "items": [{"name": inp.names[g], "path": None if g == f.get("geo") else gsdp.page_path(inp, g)}
+            "items": [{"name": inp.names[g], "path": None if gsdp.page_path(inp, g) == f["path"] else gsdp.page_path(inp, g)}
                       for g in geos]}
 
 
@@ -82,9 +94,9 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
     target = text.SITE + text.MAP_SHARE_TARGET
     siblings = [{"name": inp.names[g], "path": f"/economy/gsdp/{slugs.slug(g)}/", "label": f"GDP of {inp.names[g]}"}
                 for g in (_geo(f["neighbours"]["above"]), _geo(f["neighbours"]["below"])) if g]
-    siblings += [_page_link(slugs.RICHEST, "ranking", f"/economy/{slugs.RICHEST}/"),
-                 _page_link(slugs.POOREST, "ranking", f"/economy/{slugs.POOREST}/"),
-                 _page_link(slugs.CALC, "calc", f"/tools/{slugs.CALC}/")]
+    if income.page_path(inp, f["geo"]):
+        siblings.insert(0, _state_link("income", inp, f["geo"], income.page_path(inp, f["geo"])))
+    siblings += _hub_links()
     return {
         "toc": _toc(("map", "Map of all states"), ("stand", f"Where {name} stands"), ("card", "Share"),
                     ("trend", f"Trend since {first}"), ("rank", "Rank among states"), ("table", "Year-by-year table"),
@@ -143,6 +155,83 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
 def _geo(x) -> str | None:
     """A neighbour as state_facts gives it (a geo id) or as the facts command writes it ({geo, name, path})."""
     return x["geo"] if isinstance(x, dict) else x
+
+
+def _income_texts(f: dict, inp: Inputs) -> dict:
+    v, name, ry, n = f["values"], f["name"], f["rank_year"], f["n_rank"]
+    first, latest, since = f["first"], f["latest"], f["since"]
+    poss, page = fmt.poss(name, "’"), text.SITE + f["path"]
+    ranked = dict(gsdp.ranking(inp, "pcnsdp_current", ry))
+    items = []
+    for b, grp in enumerate(_groups(ranked)):
+        v[f"legend:p:{b}:lo"], v[f"legend:p:{b}:hi"] = fmt.indian(grp[0]), fmt.indian(grp[-1])
+        items.append(f"₹{fmt.indian(grp[0])}–{fmt.indian(grp[-1])}")
+    top = {r["year"]: r for r in f["table"]}
+    grew = f["stand"][2]["figure"].startswith("+")
+    trend_h2 = (f"{poss} income per person {'grew' if grew else 'fell'} {v['real_total_n']}% after inflation since {since}")
+    side = "below" if ranked[f["geo"]] < median(ranked.values()) else "above"
+    rank_h2 = (f"{poss} income per person is {v['off_mid_n']}% {side} the median" if v["off_mid_n"] != "0" else
+               f"{poss} income per person is at the median")
+    who = f"{name} and the places next to it in rank" if f["by_rank"] else f"{name} and its neighbours"
+    gap = f" {text._and(f['no_figure'])} {'has' if len(f['no_figure']) == 1 else 'have'} no figure." if f["no_figure"] else ""
+    own, every = text.own_datasets(f, inp), text.nas_datasets(inp, "pcnsdp_current", ranked, ry)
+    own_src, all_src = text.lines_for(f, inp, own), text.lines_for(f, inp, every)
+    near = [b["geo"] for b in f["rank_bars"] if b["geo"] in ranked and not b["is_self"]]
+    siblings = [_state_link("state", inp, f["geo"], gsdp.page_path(inp, f["geo"]))]
+    siblings += [_state_link("income", inp, g, income.page_path(inp, g)) for g in near if income.page_path(inp, g)]
+    return {
+        "toc": _toc(("map", "Map of all states"), ("stand", f"Where {name} stands"), ("card", "Share"),
+                    ("trend", f"Trend since {first}"), ("rank", "Compared with others"), ("table", "Year-by-year table"),
+                    ("summary", "Summary"), ("differ", "Why figures differ"), ("method", "Source and method"),
+                    ("related", "Related questions")),
+        "stand_h2": f"Where {name} stands", "map_hint": MAP_HINT,
+        "map_aria": (f"Map of India by state and UT, shaded by per capita income in {ry}, darker is higher. {name} is "
+                     f"shown in red. {HATCH}"),
+        "legend": {"h": f"Per capita income, {ry}, ₹{LABEL_NOTE['p']}", "items": items, "nd": "No data"},
+        "trend_h2": trend_h2,
+        "trend_lede": (f"Per capita income, ₹ thousand a year, {first} to {latest}. Solid line: current prices. Dashed line: "
+                       "2011-12 prices, inflation removed."),
+        "trend_title": f"{name} per capita income, {first} to {latest}",
+        "trend_desc": (f"Line chart in thousand rupees a year. At current prices it went from ₹{top[first]['cur']} to "
+                       f"₹{top[latest]['cur']}; at 2011-12 prices from ₹{top[first]['con']} to ₹{top[latest]['con']}."),
+        "trend_unit": "₹ thousand", "trend_ends": ["current prices", "2011-12 prices"],
+        "rank_h2": rank_h2,
+        "rank_lede": (f"{who}, ₹ a year at current prices, {ry}. The median is the middle of the {n} states and UTs with a "
+                      f"figure.{gap}"),
+        "rank_all": {"text": f"All {n} ranked", "href": text.MAP_SHARE_TARGET},
+        "bars_aria": f"Per capita income of {who}, {ry}, ₹",
+        "table_h2": f"{name} per capita income by year",
+        "table_caption": (f"{name} per capita income (per-capita NSDP) by year. Small figure with the 2011-12 prices value: "
+                          f"real growth on the previous year. Rank: 1 = highest, given where all {n} have a figure. "
+                          f"Source: {text.short(own)}."),
+        "table_cols": ["Year", "Current prices (₹)", "2011-12 prices (₹), growth", "Rank"],
+        "differ_h2": "Why other figures differ",
+        "differ": [
+            ["GSDP per person", ("Higher than the figure here: GSDP is counted before the wear of machines and buildings "
+                                 "(depreciation) is taken off, and NSDP, used on this page, after it.")],
+            ["2011-12 prices", (f"With inflation removed, the {latest} figure for {name} is ₹{v['con_latest']}, against "
+                                f"₹{v['latest']} at current prices.")],
+            ["Budget projections", "State budgets project years that have not been measured yet. This page shows none."],
+            ["Household income", ("Surveys ask households what they earn or spend. Per capita income is output divided by "
+                                  "the population, so it does not show what a typical person earns.")],
+        ],
+        "share": {
+            "map": {"title": f"{name} ranks {v['rank']} of {n} by per capita income, {ry}",
+                    "sub": f"{name} in red. Darker shade: higher income per person. {HATCH}",
+                    "link": text.SITE + text.MAP_SHARE_TARGET, "credit": BOUNDARIES, "source": all_src},
+            "card": {"title": f"Per capita income of {name}, {latest}: ₹{v['latest']}", "sub": "", "link": f"{page}#card",
+                     "source": all_src},
+            "trend": {"title": trend_h2, "sub": ("Per capita income, ₹ thousand. Solid: current prices. Dashed: 2011-12 "
+                                                 "prices, inflation removed."), "link": f"{page}#trend", "source": own_src},
+            "rank": {"title": f"{rank_h2}, {ry}", "sub": "Per capita income in ₹, at current prices.",
+                     "link": f"{page}#rank", "source": all_src},
+            "table": {"title": f"{name} per capita income by year, {first} to {latest}",
+                      "sub": f"₹ a year. Rank: 1 = highest of {n} states and UTs.", "link": f"{page}#table",
+                      "source": own_src},
+        },
+        "siblings": siblings + _hub_links(),
+        **_common(f, inp),
+    }
 
 
 RANK_LEGEND = {"g": "Darker shade: larger GSDP.", "p": "Darker shade: higher income per person.",
@@ -245,7 +334,7 @@ def _calc_texts(f: dict, inp: Inputs) -> dict:
 
 def texts_for(kind: str, f: dict, inp: Inputs) -> dict:
     """The page's texts (see the section comment); adds the numbers they print to f["values"]."""
-    build = {"state": _state_texts, "ranking": _ranking_texts, "calc": _calc_texts}.get(kind)
+    build = {"state": _state_texts, "income": _income_texts, "ranking": _ranking_texts, "calc": _calc_texts}.get(kind)
     if build is None:
         raise ValueError(f"unknown page kind {kind!r}")
     return build(f, inp)

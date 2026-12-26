@@ -1,0 +1,14 @@
+---
+// "Per capita income of {State}", one page per state and UT; the layout is StatePage.astro.
+import StatePage from "../../../components/StatePage.astro";
+import { pagesOf, type IncomeFacts } from "../../../lib/facts.ts";
+import { S } from "../../../strings/en.ts";
+
+export function getStaticPaths() {
+  return pagesOf("income").map((f) => ({ params: { state: f.slug }, props: { f } }));
+}
+interface Props { f: IncomeFacts }
+const { f } = Astro.props;
+const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.cur }, { v: r.con, rn: r.growth && ` ${r.growth}` }, { v: r.rank === S.dash ? "" : r.rank }] }));
+---
+<StatePage f={f} rows={rows} />

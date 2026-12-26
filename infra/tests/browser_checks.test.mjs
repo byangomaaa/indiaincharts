@@ -50,12 +50,12 @@ test("luminance: relative luminance of a computed CSS colour", () => {
   assert.throws(() => luminance("var(--bar)"), /colour/);
 });
 
-test("the six pages, three widths and two phone sizes from the brief", () => {
+test("the seven pages, three widths and two phone sizes from the brief", () => {
   assert.deepEqual(PAGES.map((p) => p.path), [
-    "/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/richest-state/",
+    "/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/", "/economy/richest-state/",
     "/economy/poorest-state/", "/tools/inflation-calculator/", "/",
   ]);
-  assert.deepEqual(PAGES.filter((p) => p.state).map((p) => p.path), ["/economy/gsdp/maharashtra/", "/economy/gsdp/assam/"]);
+  assert.deepEqual(PAGES.filter((p) => p.state).map((p) => p.path), ["/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/"]);
   assert.deepEqual(PAGES.filter((p) => !p.share).map((p) => p.path), ["/"]);
   assert.deepEqual(WIDTHS.map((w) => w.width), [360, 390, 1280]);
   assert.deepEqual(PHONES, [{ width: 390, height: 844 }, { width: 360, height: 740 }]);

@@ -45,7 +45,7 @@ for (const p of site.pages) {
     card: put("cards", f.page_id, "png", cardPng(cardSvg(f))),
     csv: put("csv", f.page_id, "csv", enc.encode(toCsv(f.csv.header, f.csv.rows))),
   };
-  if (f.kind === "state") embeds[f.page_id] = m.embed = put("embed", f.page_id, "svg", enc.encode(embedSvg(f)));
+  if (f.kind === "state" || f.kind === "income") embeds[f.page_id] = m.embed = put("embed", f.page_id, "svg", enc.encode(embedSvg(f)));
   media[f.page_id] = m;
 }
 media.site = { card: put("cards", "site", "png", cardPng(brandSvg(site))) };

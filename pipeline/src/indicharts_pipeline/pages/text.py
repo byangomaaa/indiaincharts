@@ -226,6 +226,17 @@ def _method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
                 ("Growth", "Computed from GSDP at 2011-12 prices."),
                 ("Ranks", ranks),
                 ("Sources", _sources_row(f, inp))]
+    if kind == "income":
+        ry, n = f["rank_year"], f["n_rank"]
+        return [("Measure", "Per-capita net state domestic product (NSDP), also called income per person."),
+                ("Coverage", (f"{f['name']}, {f['first']} to {f['latest']}; {n} of {n_units} states and UTs have a {ry} "
+                              "figure.")),
+                ("Base year", "2011-12."),
+                ("Prices", "Current prices are each year's rupees; 2011-12 prices remove inflation."),
+                ("Growth", "Computed from the figures at 2011-12 prices."),
+                ("Ranks", f"Given for the years in which all {n} have a figure; the latest is {ry}."),
+                ("Median", f"Halfway between the {v['mid_a']} and {v['mid_b']} of the {n}, computed by IndiCharts."),
+                ("Sources", _sources_row(f, inp))]
     if kind == "ranking":
         yp = v["year_p"]
         if is_richest(f):
@@ -288,6 +299,13 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
                 "table": caption(span, own),
                 "card": caption(card_period, short(own_datasets(f, inp)
                                                     | nas_datasets(inp, "gsdp_current", card_geos, ry)))}
+    if kind == "income":
+        ry, span, own = f["rank_year"], f"{f['first']} to {f['latest']}", short(own_datasets(f, inp))
+        every = short(nas_datasets(inp, "pcnsdp_current", [g for g, s in inp.nas["pcnsdp_current"].items() if s], ry))
+        # the median is computed from every unit, so the comparison and the card name every source
+        return {"map": caption(ry, every, boundaries=True), "trend": caption(span, own), "rank": caption(ry, every),
+                "table": caption(span, own),
+                "card": caption(" and ".join(dict.fromkeys(sorted({ry, f["latest"]}))), every)}
     if kind == "ranking":
         out = {}
         for m in f["measures"]:
@@ -311,6 +329,8 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
 def h1(kind: str, f: dict) -> str:
     if kind == "state":
         return f"GDP of {f['name']}"
+    if kind == "income":
+        return f"Per capita income of {f['name']}"
     if kind == "ranking":
         return "Richest state in India" if is_richest(f) else "Poorest state in India"
     if kind == "calc":
@@ -322,6 +342,8 @@ def title(kind: str, f: dict) -> str:
     v = f["values"]
     if kind == "state":
         t = f"GDP of {f['name']} {f['latest']}: ₹{v['gsdp_latest_lc']} lakh crore"
+    elif kind == "income":
+        t = f"Per capita income of {f['name']} {f['latest']}: ₹{v['latest']}"
     elif kind == "ranking":
         t = (f"Richest state in India by GDP and income per person, {v['year_p']}" if is_richest(f) else
              f"Poorest state in India by income per person and poverty, {v['year_p']}")
@@ -356,7 +378,7 @@ def _span(period: str) -> tuple[str, str]:
 
 
 def _temporal(kind: str, f: dict) -> str:
-    if kind == "state":
+    if kind in ("state", "income"):
         return f"{_span(f['first'])[0]}/{_span(f['latest'])[1]}"
     if kind == "ranking":
         spans = [_span(m["year"]) for m in f["measures"]]
@@ -373,7 +395,7 @@ def jsonld(kind: str, f: dict, csv_url: str, card_url: str, inp: Inputs) -> dict
         "description": meta_description(f["answer"]["text"]), "url": url,
         "creator": [{"@type": "Organization", "name": c} for c in creators],
         "temporalCoverage": _temporal(kind, f),
-        "spatialCoverage": {"@type": "Place", "name": f"{f['name']}, India" if kind == "state" else "India"},
+        "spatialCoverage": {"@type": "Place", "name": f"{f['name']}, India" if kind in ("state", "income") else "India"},
         "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": csv_url},
         "image": card_url, "isAccessibleForFree": True, "creditText": " ".join(sources(f, inp)),
         "dateModified": last_updated(inp, f["obs"]).isoformat(),
@@ -411,6 +433,12 @@ def csv_rows(kind: str, f: dict, inp: Inputs) -> tuple[list[str], list[list[str]
             rows.append([r["year"], *(_plain(r[k]) for k in ("cur", "con", "growth", "pc")),
                          _csv_source(f, inp, ds), page])
         return header, rows
+    if kind == "income":
+        header = ["year", "income_per_person_rs", "income_per_person_2011_12_prices_rs", "real_growth_pct", "rank",
+                  "source", "page"]
+        src = _csv_source(f, inp, own_datasets(f, inp))
+        return header, [[r["year"], *(_plain(r[k]) for k in ("cur", "con", "growth", "rank")), src, page]
+                        for r in f["table"]]
     if kind == "ranking":
         col = {"g": "gsdp_current_prices_rs_lakh_crore", "p": "income_per_person_rs",
                "m": "multidimensional_poverty_pct"}
