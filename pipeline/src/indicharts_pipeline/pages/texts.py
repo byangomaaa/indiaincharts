@@ -47,9 +47,12 @@ def _all_states(f: dict, inp: Inputs) -> dict:
     an address (shown as plain text). The count it prints is put in f["values"]."""
     geos = sorted(gsdp.ranked_units(inp), key=lambda g: inp.names[g])
     f["values"]["all_states_n"] = str(len(geos))
-    return {"h2": f"GDP of {len(geos)} states and union territories",
-            "items": [{"name": inp.names[g], "path": None if gsdp.page_path(inp, g) == f["path"] else gsdp.page_path(inp, g)}
-                      for g in geos]}
+    # an income page lists the income pages, once every state has one
+    what, path_of = (("Per capita income", income.page_path) if f.get("kind") == "income" and income.all_released(inp) else
+                     ("GDP", gsdp.page_path))
+    paths = {g: path_of(inp, g) for g in geos}
+    return {"h2": f"{what} of {len(geos)} states and union territories",
+            "items": [{"name": inp.names[g], "path": None if paths[g] == f["path"] else paths[g]} for g in geos]}
 
 
 def _common(f: dict, inp: Inputs) -> dict:

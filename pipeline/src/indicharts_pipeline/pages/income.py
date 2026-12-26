@@ -9,7 +9,10 @@ from itertools import pairwise
 from . import fmt, gsdp, neighbours, slugs, text
 from .load import Inputs, Obs
 
-RELEASED = ("10",)   # LGD codes, in release order: Bihar (owner review)
+# LGD codes: the 16 most searched states first (Bihar was the owner's review page), then the others
+BATCH_1 = ("10", "9", "24", "27", "29", "32", "6", "19", "7", "33", "36", "8", "23", "3", "28", "21")
+BATCH_2 = ("1", "2", "4", "5", "11", "12", "14", "15", "16", "17", "18", "20", "22", "30", "34", "35")
+RELEASED = BATCH_1 + BATCH_2
 CUR, CON = "pcnsdp_current", "pcnsdp_constant"
 
 

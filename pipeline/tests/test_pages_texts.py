@@ -91,6 +91,8 @@ def test_state_texts_rank_one(inp, pages):
     assert t["toc"][1]["label"] == "Where Maharashtra stands" and t["toc"][3]["label"] == "Trend since 2011-12"
     below = pages["27"][1]["neighbours"]["below"]
     assert t["siblings"] == [
+        {"name": "Maharashtra", "path": "/economy/per-capita-income/maharashtra/",
+         "label": "Per capita income of Maharashtra"},
         {"name": inp.names[below], "path": f"/economy/gsdp/{text.slugs.slug(below)}/",
          "label": f"GDP of {inp.names[below]}"},
         {"name": "Richest state in India", "path": "/economy/richest-state/", "label": "Richest state in India"},
@@ -107,8 +109,9 @@ def test_state_texts_outside_top_ten(inp):
     assert t["rank_lede"] == "GSDP at current prices, ₹ lakh crore, 2024-25."
     assert t["bars_aria"] == "States and UTs by GSDP, 2024-25, ₹ lakh crore"
     assert t["share"]["rank"]["sub"] == "GSDP at current prices, ₹ lakh crore."
-    assert [x["label"] for x in t["siblings"][:2]] == [f"GDP of {inp.names[g]}" for g in
-                                                      (f["neighbours"]["above"], f["neighbours"]["below"])]
+    assert t["siblings"][0]["label"] == "Per capita income of Goa"
+    assert [x["label"] for x in t["siblings"][1:3]] == [f"GDP of {inp.names[g]}" for g in
+                                                       (f["neighbours"]["above"], f["neighbours"]["below"])]
 
 
 def test_state_texts_rbi_state(inp, pages):

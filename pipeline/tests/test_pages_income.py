@@ -130,9 +130,27 @@ def test_the_two_bihar_pages_link_to_each_other(tmp_path):
     gdp, inc = read("gsdp-bihar"), read("per-capita-income-bihar")
     assert gdp["stand"][2]["link"] == {"text": "Per capita income of Bihar", "path": inc["path"]}
     assert inc["stand"][3]["link"]["path"] == gdp["path"]
-    # the map and the bars lead to income pages only, never to GDP pages
-    assert not [u["path"] for u in [*inc["map"]["units"], *inc["rank_bars"]] if u.get("path")]
-    assert inc["texts"]["map_hint"] == "Select a state to see its figure."
+    # the map, the bars and the list of states lead to income pages only, never to GDP pages
+    for rows, n in ((inc["map"]["units"], 31), (inc["rank_bars"], 4), (inc["texts"]["all_states"]["items"], 31)):
+        paths = [r["path"] for r in rows if r.get("path")]
+        assert len(paths) == n and all(p.startswith("/economy/per-capita-income/") for p in paths)
+    assert inc["texts"]["all_states"]["h2"] == "Per capita income of 32 states and union territories"
+    assert inc["texts"]["map_hint"] == "Select a state to open its page."
     assert inc["path"] in [s["path"] for s in gdp["texts"]["siblings"]]
     assert gdp["path"] in [s["path"] for s in inc["texts"]["siblings"]]
-    assert "/economy/per-capita-income/" not in json.dumps(read("gsdp-goa"))
+
+
+def test_a_state_not_released_has_no_link(inp, monkeypatch):
+    monkeypatch.setattr(income, "RELEASED", income.BATCH_1)
+    p = build._page("income", income.state_facts(inp, "10"), inp, build._Map(GEO, FROZEN / "geography.csv", inp))
+    assert {u["path"] for u in p["map"]["units"] if u["path"]} == {income.page_path(inp, g) for g in income.BATCH_1[1:]}
+    assert next(b for b in p["rank_bars"] if b["name"] == "Jharkhand")["path"] is None
+    assert p["texts"]["map_hint"] == "Select a state to see its figure."
+    assert p["texts"]["all_states"]["h2"].startswith("GDP of ")
+    goa = build._page("state", gsdp.state_facts(inp, "30"), inp, build._Map(GEO, FROZEN / "geography.csv", inp))
+    assert "/economy/per-capita-income/" not in json.dumps([goa["stand"], goa["texts"]])
+
+
+def test_batches_cover_every_ranked_state_once(inp):
+    assert len(income.BATCH_1) == len(income.BATCH_2) == 16
+    assert sorted(income.RELEASED) == sorted(gsdp.ranked_units(inp))
