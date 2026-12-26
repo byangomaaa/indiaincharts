@@ -1,5 +1,5 @@
 // The house promo for Pulse (docs/design-system.md "House promo (Pulse)"): which variant a page shows, the tagged
-// links, and the sidebar's QR code (drawn at build time into a static SVG, /promo/qr-{v}.svg).
+// links, and the sidebar's QR code (drawn at build time into a static SVG, /p/qr-{v}.svg).
 import qrcode from "qrcode-generator";
 import type { PromoId } from "../strings/promo.ts";
 
@@ -10,7 +10,7 @@ const id = (v: PromoId) => v.toLowerCase();
 
 export const webUrl = (v: PromoId) => `${SITE}?utm_source=indicharts&utm_medium=promo&utm_campaign=${id(v)}`;
 export const playUrl = (v: PromoId) => `${PLAY}&referrer=utm_source%3Dindicharts%26utm_medium%3Dpromo%26utm_campaign%3D${id(v)}`;
-export const qrPath = (v: PromoId) => `/promo/qr-${id(v)}.svg`;
+export const qrPath = (v: PromoId) => `/p/qr-${id(v)}.svg`;
 
 // The in-content promo (the page's first in-content space) by page; null: none on that page (Privacy, Terms, Contact,
 // Corrections, the embed page, 404, admin).

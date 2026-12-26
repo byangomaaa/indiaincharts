@@ -1,4 +1,4 @@
-// /promo/qr-{v}.svg: the sidebar promo's QR code of its tagged website address, one per sidebar variant (src/lib/promo.ts).
+// /p/qr-{v}.svg: the sidebar promo's QR code of its tagged website address, one per sidebar variant (src/lib/promo.ts).
 import { SIDE_ROTATION, qrSvg, webUrl } from "../../lib/promo.ts";
 import type { PromoId } from "../../strings/promo.ts";
 

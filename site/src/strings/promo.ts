@@ -6,7 +6,8 @@ export type PromoId = "A" | "B" | "C" | "D" | "E";
 export const PROMO = {
   name: "Pulse",
   label: "From the makers of IndiCharts",
-  aria: "Pulse",
+  aria: "Pulse, from the makers of IndiCharts",
+  shot: "Pulse app home screen",
   web: "Visit pulsecardscanner.com",
   qr: "Scan to get the app",
   qrAlt: "QR code for pulsecardscanner.com",
