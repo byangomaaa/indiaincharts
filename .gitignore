@@ -57,3 +57,6 @@ browser-report/
 
 # Media folder assembled for the production media deploy (infra/scripts/media_assemble.mjs)
 infra/media/out/
+
+# Impeccable design-check settings and cache (local tool state)
+.impeccable/
