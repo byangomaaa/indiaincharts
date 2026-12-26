@@ -4,7 +4,7 @@
 // classes (atlas.css; the text size is .fs12, .fs13); a painted drawing (the embed file, where the embed page's
 // style-src blocks a <style> inside it) carries presentation attributes instead and leaves out the tooltip parts.
 import { esc } from "./text.ts";
-import type { StateFacts } from "./facts.ts";
+import type { IncomeFacts, StateFacts } from "./facts.ts";
 import { ORIGIN, S, SITE_NAME } from "../strings/en.ts";
 
 // Class name to presentation attributes. LIGHT_PAINT repeats atlas.css's chart rules in the light INK palette
@@ -18,7 +18,7 @@ export const LIGHT_PAINT: Paint = {
   "ln s1": `${LN} stroke="${L.s1}"`, "ln s2": `${LN} stroke="${L.s2}" stroke-dasharray="7 5"`,
   "dot s1f": `fill="${L.s1}" stroke="${L.surface}" stroke-width="2"`, "dot s2f": `fill="${L.s2}" stroke="${L.surface}" stroke-width="2"`,
   lbl: `font-weight="500" fill="${L.ink2}"`, lv: `font-weight="700" fill="${L.ink}"`,
-  dipm: `fill="${L.surface}" stroke="${L.ink}" stroke-width="1.5"`, dipl: `fill="${L.ink2}" font-weight="600"`,
+  dipm: `fill="${L.surface}" stroke="${L.ink}" stroke-width="1.5"`, dipl: `fill="${L.ink2}" stroke="${L.surface}" stroke-width="4" paint-order="stroke" font-weight="600"`,
 };
 const cls = (c: string, p?: Paint) => (p ? p[c] : `class="${c}"`);
 
@@ -80,9 +80,9 @@ function frame(b: Box, ymax: number, xs: string[], p?: Paint) {
 const path = (vals: number[], x: (i: number) => number, y: (v: number) => number) =>
   "M" + vals.map((v, i) => `${f1(x(i))},${f1(y(v))}`).join(" L");
 
-const open = (b: Box, title: string, desc: string, p?: Paint) =>
+const open = (b: Box, title: string, desc: string, p?: Paint, tipUnit = "") =>
   (p ? `<svg viewBox="0 0 ${b.W} ${b.H}" width="${b.W}" height="${b.H}" font-size="${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}">`
-    : `<svg viewBox="0 0 ${b.W} ${b.H}" class="chart line fs${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}" data-w="${b.W}">`) +
+    : `<svg viewBox="0 0 ${b.W} ${b.H}" class="chart line fs${b.fs}" role="img" aria-labelledby="tt-${b.idp} td-${b.idp}" data-w="${b.W}"${tipUnit ? ` data-u="${esc(tipUnit)}"` : ""}>`) +
   `<title id="tt-${b.idp}">${esc(title)}</title><desc id="td-${b.idp}">${esc(desc)}</desc>`;
 
 const unitAndBrand = (b: Box, unit: string, brand: string, p?: Paint) =>
@@ -95,6 +95,7 @@ export interface TrendInput {
   hits: { cur: string; con: string; growth: string }[];
   ends: { value: string; name: string }[];  // [current prices, 2011-12 prices]
   dip: { text: string; year: string } | null;
+  tipUnit?: string;  // printed after both amounts in the tooltip (share.js reads data-u)
 }
 
 // State page: GSDP at current prices (solid) and at 2011-12 prices (dashed), end values labelled, one contraction
@@ -108,7 +109,7 @@ export function trendSvg(b: Box, t: TrendInput, p?: Paint): string {
   let y1 = y(cur[n - 1]) + 4, y2 = y(con[n - 1]) + 4;
   if (y2 - y1 < 2.4 * b.fs) y2 = y1 + 2.4 * b.fs;  // labels pushed apart when the two ends are close
   const ends = [[y1, t.ends[0]], [y2, t.ends[1]]] as const;
-  let s = open(b, t.title, t.desc, p) + out + unitAndBrand(b, t.unit, t.brand, p) +
+  let s = open(b, t.title, t.desc, p, t.tipUnit) + out + unitAndBrand(b, t.unit, t.brand, p) +
     `<path ${cls("ln s1", p)} d="${path(cur, x, y)}"/><path ${cls("ln s2", p)} d="${path(con, x, y)}"/>` +
     `<circle ${cls("dot s1f", p)} cx="${f1(xe)}" cy="${f1(y(cur[n - 1]))}" r="4"/><circle ${cls("dot s2f", p)} cx="${f1(xe)}" cy="${f1(y(con[n - 1]))}" r="4"/>`;
   for (const [yy, e] of ends)
@@ -139,22 +140,23 @@ export function valueSvg(b: Box, t: ValueInput): string {
 }
 
 // The state page's trend from its facts: GSDP at current and 2011-12 prices, the table's strings for the tooltip.
-// Shared by TrendChart on the page and the embed file, so both draw the same chart.
-export function stateTrend(f: StateFacts): TrendInput {
-  const t = f.texts, byYear = new Map(f.table.map((r) => [r.year, r]));
+// Shared by TrendChart on the page and the embed file, so both draw the same chart. An income page's points are in ₹
+// thousand (its axis), its tooltip in ₹.
+export function stateTrend(f: StateFacts | IncomeFacts): TrendInput {
+  const t = f.texts, byYear = new Map<string, { cur: string; con: string; growth: string }>(f.table.map((r) => [r.year, r]));
   return {
     title: t.trend_title, desc: t.trend_desc, unit: t.trend_unit, brand: SITE_NAME,
-    points: f.trend.points.map((q) => ({ year: q.year, cur: q.nominal_lc, con: q.real_lc })),
+    points: f.kind === "income" ? f.trend.points : f.trend.points.map((q) => ({ year: q.year, cur: q.nominal_lc, con: q.real_lc })),
     hits: f.trend.points.map((q) => { const r = byYear.get(q.year)!; return { cur: r.cur, con: r.con, growth: r.growth || S.dash }; }),
     ends: [{ value: f.trend.labels.nominal, name: t.trend_ends[0] }, { value: f.trend.labels.real, name: t.trend_ends[1] }],
-    dip: f.trend.labels.dip,
+    dip: f.trend.labels.dip, tipUnit: f.kind === "income" ? undefined : " lakh cr",
   };
 }
 
-// The embed file for a state page (720 × 408, the size of the embed iframe less its padding): the desktop trend drawing,
+// The embed file for a state or income page (720 × 408, the size of the embed iframe less its padding): the desktop trend drawing,
 // painted, with its title above and the credit (the trend caption and the licence) and the page address, a link to the
 // page that opens outside the frame, below.
-export function embedSvg(f: StateFacts): string {
+export function embedSvg(f: StateFacts | IncomeFacts): string {
   const b = TREND_BOXES[1], top = 30, H = top + b.H + 38, href = `${ORIGIN}${f.path}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${b.W}" height="${H}" viewBox="0 0 ${b.W} ${H}" font-family="Anek Latin, system-ui, sans-serif">`
     + `<rect width="${b.W}" height="${H}" fill="${L.surface}"/>`

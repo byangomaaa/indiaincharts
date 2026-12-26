@@ -17,6 +17,7 @@ COMMON = ("schema", "kind", "page_id", "path", "title", "meta", "crumbs", "last_
           "method", "citation", "captions", "notes", "card")
 KIND_KEYS = {
     "state": ("answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"),
+    "income": ("answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "texts"),
     "ranking": ("answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"),
     "calc": ("default", "months", "chart", "table", "texts"),
 }
@@ -50,10 +51,10 @@ def _entry(site: dict, page_id: str) -> dict:
     return next(p for p in site["pages"] if p["page_id"] == page_id)
 
 
-def test_writes_35_pages_and_site(written):
+def test_writes_36_pages_and_site(written):
     out, ids = written
     assert {"gsdp-maharashtra", "richest-state", "poorest-state", "inflation-calculator"} <= set(ids)
-    assert len(ids) == len(set(ids)) == 35
+    assert len(ids) == len(set(ids)) == 36
     names = {p.name for p in out.iterdir()}
     assert names == {f"{i}.json" for i in ids} | {"site.json", "cpi.json", "text-standard.json"}
     for i in ids:
@@ -71,7 +72,7 @@ def test_page_keys_per_kind(written):
         assert f["page_id"] == i
         assert "obs" not in f and "datasets" not in f
         assert all("obs" not in m for m in f.get("measures", []))
-    assert kinds == {"state": 32, "ranking": 2, "calc": 1}
+    assert kinds == {"state": 32, "income": 1, "ranking": 2, "calc": 1}
 
 
 def test_site_json(written, site):
@@ -237,7 +238,7 @@ def test_gate_failure_writes_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(build.gate, "check_page", lambda f, kind: ["x"])
     with pytest.raises(build.GateError) as e:
         build.write_all(FROZEN, GEO, tmp_path / "out")
-    assert e.value.problems == ["x"] * 35
+    assert e.value.problems == ["x"] * 36
     assert not (tmp_path / "out").exists()
     tmp_path.joinpath("kept").mkdir()
     with pytest.raises(build.GateError):
@@ -250,7 +251,7 @@ def test_cli_facts(tmp_path):
     r = subprocess.run(["uv", "run", "indicharts-pipeline", "facts", "--out", str(out)], cwd=PIPELINE,
                        capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == f"facts: wrote 35 pages to {out}"
+    assert r.stdout.strip() == f"facts: wrote 36 pages to {out}"
 
 
 def test_stale_page_file_is_removed(tmp_path):
@@ -259,7 +260,7 @@ def test_stale_page_file_is_removed(tmp_path):
     (out / "old-page.json").write_text("{}", encoding="utf-8")
     build.write_all(FROZEN, GEO, out)
     assert not (out / "old-page.json").exists()
-    assert len(list(out.glob("*.json"))) == 38
+    assert len(list(out.glob("*.json"))) == 39
     assert [p.name for p in tmp_path.iterdir()] == ["facts"]   # no temporary folder left behind
 
 
@@ -275,7 +276,7 @@ def test_bad_link_writes_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(build, "_links", lambda p: [p["path"]])
     with pytest.raises(build.GateError) as e:
         build.write_all(FROZEN, GEO, tmp_path / "out")
-    assert len(e.value.problems) == 35 and all("is not a page" in p for p in e.value.problems)
+    assert len(e.value.problems) == 36 and all("is not a page" in p for p in e.value.problems)
     assert list(tmp_path.iterdir()) == []
 
 

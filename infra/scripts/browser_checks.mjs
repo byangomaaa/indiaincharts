@@ -57,6 +57,7 @@ export const PORT = 4173;
 export const PAGES = [
   { path: "/economy/gsdp/maharashtra/", state: true, share: true },
   { path: "/economy/gsdp/assam/", state: true, share: true },
+  { path: "/economy/per-capita-income/bihar/", state: true, share: true },
   { path: "/economy/richest-state/", state: false, share: true },
   { path: "/economy/poorest-state/", state: false, share: true },
   { path: "/tools/inflation-calculator/", state: false, share: true },
@@ -86,7 +87,7 @@ export const YEAR_ROW_MAX = 50;  // tallest year-table row at 1280: 46.1 px on o
 export const YEAR_WIDTHS = [640, 768, 1024];
 // The longest credits (MoSPI and RBI on the state pages; two sources on the ranking pages) and both ranking measures.
 export const PICTURE_PAGES = [
-  { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" },
+  { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" }, { path: "/economy/per-capita-income/bihar/" },
   { path: "/economy/richest-state/" }, { path: "/economy/poorest-state/" },
 ];
 export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];

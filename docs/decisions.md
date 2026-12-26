@@ -480,3 +480,14 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 **Decision:** deploy-production announces changed pages through IndexNow (free, no account). "Changed" is the sitemap's `lastmod`, so only new figures or new pages are announced, never a design change. The two steps may fail without stopping a release; every other deploy step still stops it.
 
 **Reason:** Bing's index feeds several AI search products (CLAUDE.md section 8), and release-day figures should be found within hours.
+
+## 2026-12-27 — Income pages: "Per capita income of {state}" (owner approved)
+
+**Decision:** 32 pages at `/economy/per-capita-income/{state}/`, in two batches of 16, the most searched first.
+- **Words:** titles say "Per capita income", the words people search; the text explains once that it is the same as "income per person".
+- **Comparison:** the median of the 32 states and UTs with a figure, not a national figure. India is added later only if MoSPI's national series has the same base year and measure.
+- **Ranks** are given only for years in which all 32 have a figure, so none yet for 2025-26.
+- **Neighbours** are states sharing a land border (`pages/neighbours.py`).
+- **Release switch:** `income.RELEASED` lists the states whose page is built; tests build and check all 32 whatever it says.
+
+**Reason:** about 54,000 searches a month across the family, no new data or licence needed; two batches show how Google receives the first before the rest follow.

@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import calc, fmt, gate, geo_map, gsdp, ranking, slugs, text, texts
+from . import calc, fmt, gate, geo_map, gsdp, income, ranking, slugs, text, texts
 from . import maplabels as ml
 from .load import Inputs, last_updated, load
 
@@ -102,6 +102,20 @@ def _state_map(mp: _Map, inp: Inputs, f: dict) -> dict:
     return mp.facts(f, [("g", "max", dict(ranked))], titles, mine=f["geo"])
 
 
+def _income_map(mp: _Map, inp: Inputs, f: dict) -> dict:
+    ry, v = f["rank_year"], f["values"]
+    titles = {g: f"{inp.names[g]}: no figure for {ry}" for g in mp.units}
+    ranked = gsdp.ranking(inp, "pcnsdp_current", ry)
+    for r, (g, val) in enumerate(ranked, 1):
+        v[f"map:p:{g}"], v[f"map:p:{g}:rank"] = fmt.indian(val), str(r)
+        titles[g] = f"{inp.names[g]}: ₹{v[f'map:p:{g}']}, rank {r} ({ry})"
+    m = mp.facts(f, [("p", "max", dict(ranked))], titles, mine=f["geo"])
+    for u in m["units"]:
+        u["classes"] = {"p": "g" + u["classes"]["p"][1:]}   # the one shade ramp of every state page's map (g0-g4, gnd)
+        u["path"] = None if u["mine"] else income.link(inp, u["geo"])
+    return m
+
+
 def _ranking_map(mp: _Map, inp: Inputs, f: dict) -> dict:
     """One title per unit across the page's measures, as the approved two-measure map."""
     ms = f["measures"]
@@ -111,11 +125,15 @@ def _ranking_map(mp: _Map, inp: Inputs, f: dict) -> dict:
     return mp.facts(f, [(m["key"], m["lead"], m["values"]) for m in ms], titles)
 
 
+MAPS = {"state": _state_map, "income": _income_map, "ranking": _ranking_map}
+
+
 # --- pages -----------------------------------------------------------------------------------------------------
 
 def _facts(inp: Inputs) -> list[tuple[str, dict]]:
     states = sorted(gsdp.ranked_units(inp), key=lambda g: inp.names[g])
     out = [("state", gsdp.state_facts(inp, g)) for g in states]
+    out += [("income", income.state_facts(inp, g)) for g in income.RELEASED]
     out += [("ranking", ranking.page_facts(inp, k)) for k in ("richest", "poorest")]
     out.append(("calc", calc.page_facts(inp)))
     return out
@@ -127,7 +145,7 @@ def _page(kind: str, f: dict, inp: Inputs, mp: _Map) -> dict:
     h1 = text.h1(kind, f)
     header, rows = text.csv_rows(kind, f, inp)
     p = {**f, "schema": SCHEMA, "kind": kind,
-         "map": _state_map(mp, inp, f) if kind == "state" else _ranking_map(mp, inp, f) if kind == "ranking" else None}
+         "map": MAPS[kind](mp, inp, f) if kind in MAPS else None}
     p.update({
         "h1": h1, "title": text.title(kind, f), "meta": text.meta_description(f["answer"]["text"]),
         "crumbs": text.breadcrumbs(h1, f["path"]), "last_updated": lu.isoformat(),
@@ -148,6 +166,8 @@ def _page(kind: str, f: dict, inp: Inputs, mp: _Map) -> dict:
 def _links(p: dict) -> list[str]:
     if p["kind"] == "state":
         return [n["path"] for n in (p["neighbours"]["above"], p["neighbours"]["below"]) if n] + [RICH, POOR, CALC]
+    if p["kind"] == "income":
+        return [s["path"] for s in p["texts"]["siblings"]]
     if p["kind"] == "ranking":
         return [x["href"] for x in p["links"]]
     return [RICH, POOR]
@@ -158,7 +178,7 @@ def _page_links(p: dict) -> list[str]:
     all-states block. Each must be a page of this release (write_all)."""
     rows = [*p.get("rank_bars", []), *(b for bars in p.get("bars", {}).values() for b in bars)]
     rows += p["table"] if p["kind"] == "ranking" else []
-    rows += (p["map"] or {}).get("units", []) + p["texts"]["all_states"]["items"]
+    rows += (p["map"] or {}).get("units", []) + p["texts"]["all_states"]["items"] + p["texts"]["siblings"]
     return list(dict.fromkeys(r["path"] for r in rows if r.get("path")))
 
 

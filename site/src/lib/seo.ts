@@ -9,13 +9,13 @@ export type SitemapGroups = { content: SitemapEntry[]; tools: SitemapEntry[]; si
 
 const newest = (dates: string[]) => dates.reduce((a, b) => (b > a ? b : a));
 
-// content: state and ranking pages; tools: the calculator; site: home and the six site pages. lastmod is the page's
+// content: state, income and ranking pages; tools: the calculator; site: home and the six site pages. lastmod is the page's
 // "Last updated"; the home and site pages, which carry no data date of their own, take the newest one on the site.
 export function sitemapGroups(site: SiteFacts): SitemapGroups {
   const entry = (p: { path: string; last_updated: string }) => ({ loc: `${ORIGIN}${p.path}`, lastmod: p.last_updated });
   const latest = newest(site.pages.map((p) => p.last_updated));
   return {
-    content: site.pages.filter((p) => p.kind === "state" || p.kind === "ranking").map(entry),
+    content: site.pages.filter((p) => p.kind === "state" || p.kind === "income" || p.kind === "ranking").map(entry),
     tools: site.pages.filter((p) => p.kind === "calc").map(entry),
     site: ["/", ...FOOTER_LINKS.map((l) => l.href)].map((path) => ({ loc: `${ORIGIN}${path}`, lastmod: latest })),
   };
@@ -42,10 +42,10 @@ function publishers(pages: PageFacts[]): string[] {
 }
 
 // llms.txt (llmstxt.org form): the name, one paragraph on the site and its sources, then Economy (ranking pages, then
-// state pages) and Tools, one line per page: its heading, address and the answer (the meta description).
+// state and income pages) and Tools, one line per page: its heading, address and the answer (the meta description).
 export function llmsTxt(pages: PageFacts[]): string {
   const line = (f: PageFacts) => `- [${f.h1}](${ORIGIN}${f.path}): ${f.meta}`;
-  const economy = [...pages.filter((f) => f.kind === "ranking"), ...pages.filter((f) => f.kind === "state")];
+  const economy = [...pages.filter((f) => f.kind === "ranking"), ...pages.filter((f) => f.kind === "state"), ...pages.filter((f) => f.kind === "income")];
   return `# ${SITE_NAME}\n\n> ${LLMS.about} Data sources: ${publishers(pages).join("; ")}. ${LLMS.licence}\n\n`
     + `## ${LLMS.economy}\n\n${economy.map(line).join("\n")}\n\n`
     + `## ${LLMS.tools}\n\n${pages.filter((f) => f.kind === "calc").map(line).join("\n")}\n`;

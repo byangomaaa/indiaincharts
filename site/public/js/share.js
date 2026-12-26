@@ -4,7 +4,7 @@
   document.querySelectorAll(".chartbox").forEach(function (box) {
     var svg = box.querySelector("svg.line"), tip = box.querySelector(".tip");
     if (!svg || !tip) return;
-    var W = +svg.dataset.w, xh = svg.querySelector(".xhair"), hc = svg.querySelector(".hcur"), hk = svg.querySelector(".hcon");
+    var u = svg.dataset.u || "", W = +svg.dataset.w, xh = svg.querySelector(".xhair"), hc = svg.querySelector(".hcur"), hk = svg.querySelector(".hcon");
     var show = function (r) {
       var v = r.dataset.v.split("|");  // year, current prices, 2011-12 prices, growth, heights of the two points (trend.ts)
       var s = svg.getBoundingClientRect().width / W, cx = +r.getAttribute("x") + r.getAttribute("width") / 2;  // the bar's centre
@@ -12,7 +12,7 @@
       hc.setAttribute("cx", cx); hc.setAttribute("cy", v[4]);
       hk.setAttribute("cx", cx); hk.setAttribute("cy", v[5]);
       [xh, hc, hk].forEach(function (n) { n.setAttribute("visibility", "visible"); });
-      tip.innerHTML = "<strong>" + v[0] + "</strong><br>Current prices: ₹" + v[1] + " lakh cr<br>2011-12 prices: ₹" + v[2] + " lakh cr<br>Real growth: " + v[3];
+      tip.innerHTML = "<strong>" + v[0] + "</strong><br>Current prices: ₹" + v[1] + u + "<br>2011-12 prices: ₹" + v[2] + u + "<br>Real growth: " + v[3];
       tip.style.left = Math.min(Math.max(cx * s, 96), box.clientWidth - 96) + "px";
       tip.style.top = (v[4] * s) + "px"; tip.hidden = false;
     };
@@ -87,7 +87,7 @@
     })).then(function (rules) { return rules.join("\n"); }).catch(function () { return ""; }));
   };
   if ("requestIdleCallback" in window) requestIdleCallback(function () { fontFaces(); }, { timeout: 4000 });  // ready before the first tap
-  var PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linejoin", "stroke-linecap", "opacity", "font-family",
+  var PROPS = ["fill", "stroke", "stroke-width", "paint-order", "stroke-dasharray", "stroke-linejoin", "stroke-linecap", "opacity", "font-family",
                "font-size", "font-weight", "font-stretch", "font-variant-numeric", "text-anchor", "visibility"];
   var svgXml = function (svg, w, h, css) {  // copy a chart with its computed (light) styles written in, so it draws on its own
     return withLight(function () {
