@@ -85,3 +85,12 @@ Order, locally and in CI (`.github/workflows/ci.yml`):
 - **Reminders:** issues labelled `reminder` (download due, or overdue > 14 days). Close the issue once the file is loaded.
 - **Hand-loaded sources:** drop the PDF and its `.meta.yml` in `pipeline/manual/<source>/`, then ask Claude to run `load-manual <source>`.
 - **Revoke the robot:** GitHub → Settings → Developer settings → GitHub Apps → indicharts-data-robot → Revoke all user tokens / Uninstall; delete the `data-robot` environment secret.
+
+## IndexNow
+
+`infra/scripts/indexnow.mjs` tells Bing and the other participating search engines which pages changed. Google does not take part; it reads the sitemap.
+
+- **By itself:** deploy-production saves the live sitemaps before the deploy and announces the pages whose `lastmod` ("Last updated") changed after it, plus new and removed pages. A design-only release announces nothing.
+- **A failure never stops a release:** the two steps carry on and leave a warning on the run.
+- **Key:** public by design, served at `https://indicharts.com/{KEY}.txt` (production only, written by `finalize.mjs`, checked by `env_guard.mjs`). To change it, change `KEY` and release.
+- **By hand:** `node infra/scripts/indexnow.mjs all` announces every page of the live sitemaps. Use it once after set-up, not routinely.

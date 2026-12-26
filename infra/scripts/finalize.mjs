@@ -3,6 +3,7 @@
 import { writeFileSync, existsSync, rmSync, cpSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { KEY } from "./indexnow.mjs";
 
 export const ENVS = ["staging", "production"];
 const MEDIA_HOST = "https://media.indicharts.com";
@@ -63,7 +64,10 @@ export function finalize(distDir, env, mediaDir) {
       throw new Error(`${own} already exists in ${distDir}: add its rules to finalize.mjs instead of site/public`);
   writeFileSync(join(distDir, "_headers"), headersFor(env));
   writeFileSync(join(distDir, "robots.txt"), robotsFor(env));
-  if (env === "production") rmSync(join(distDir, "admin"), { recursive: true, force: true });
+  if (env === "production") {
+    rmSync(join(distDir, "admin"), { recursive: true, force: true });
+    writeFileSync(join(distDir, `${KEY}.txt`), KEY); // IndexNow's proof that the host is ours (indexnow.mjs)
+  }
   if (env === "staging" && mediaDir !== undefined) {
     if (!existsSync(mediaDir))
       throw new Error(`media build not found at ${mediaDir} (npm run build writes it)`);
