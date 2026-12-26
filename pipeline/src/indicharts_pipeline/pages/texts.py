@@ -6,7 +6,6 @@ every figure, year and name comes from the facts, and every number a text prints
 gate can match it. Fixed-wording keys (gate.TEXTS_FIXED: source and credit lines, the date, table captions and the
 table share sub-title) carry no data figures and are read for banned phrases only.
 """
-from statistics import median
 
 from . import fmt, gsdp, income, ranking, slugs, text
 from .geo_map import bins
@@ -17,6 +16,7 @@ CHART_CREDIT = "Chart: IndiCharts, CC BY 4.0."
 BOUNDARIES = "Boundaries: Survey of India."
 HATCH = "Hatched: no figure."
 MAP_HINT = "Select a state to open its page."   # under every map whose states are links
+MAP_HINT_PART = "Select a state to see its figure."   # income maps, until every income page is released
 
 
 def _groups(values: dict[str, float]) -> list[list[float]]:
@@ -157,6 +157,20 @@ def _geo(x) -> str | None:
     return x["geo"] if isinstance(x, dict) else x
 
 
+def _versus_h2(f: dict) -> str:
+    """The finding of the comparison chart: the state against its neighbours, or its rank where it has none."""
+    name, v, n, beaten, total = f["name"], f["values"], f["n_rank"], f["beaten"], len(f["around"])
+    if f["by_rank"]:
+        return f"{name} ranks {v['rank']} of {n} by income per person"
+    word = "higher" if beaten else "lower"
+    if total == 1 and not f["no_figure"]:
+        return f"{name} has a {word} income per person than its neighbour {f['around'][0]}"
+    figure = " with a figure" if f["no_figure"] else ""
+    if beaten in (0, total):
+        return f"{name} has a {word} income per person than all its neighbours{figure}"
+    return f"{name} has a higher income per person than {beaten} of its {total} neighbours{figure}"
+
+
 def _income_texts(f: dict, inp: Inputs) -> dict:
     v, name, ry, n = f["values"], f["name"], f["rank_year"], f["n_rank"]
     first, latest, since = f["first"], f["latest"], f["since"]
@@ -169,10 +183,8 @@ def _income_texts(f: dict, inp: Inputs) -> dict:
     top = {r["year"]: r for r in f["table"]}
     grew = f["stand"][2]["figure"].startswith("+")
     trend_h2 = (f"{poss} income per person {'grew' if grew else 'fell'} {v['real_total_n']}% after inflation since {since}")
-    side = "below" if ranked[f["geo"]] < median(ranked.values()) else "above"
-    rank_h2 = (f"{poss} income per person is {v['off_mid_n']}% {side} the median" if v["off_mid_n"] != "0" else
-               f"{poss} income per person is at the median")
-    who = f"{name} and the places next to it in rank" if f["by_rank"] else f"{name} and its neighbours"
+    rank_h2 = _versus_h2(f)
+    who = f"{name} and the places next to it in rank" if f["by_rank"] else f"{name} and its neighbour{'s' if len(f['around']) > 1 else ''}"
     gap = f" {text._and(f['no_figure'])} {'has' if len(f['no_figure']) == 1 else 'have'} no figure." if f["no_figure"] else ""
     own, every = text.own_datasets(f, inp), text.nas_datasets(inp, "pcnsdp_current", ranked, ry)
     own_src, all_src = text.lines_for(f, inp, own), text.lines_for(f, inp, every)
@@ -184,7 +196,7 @@ def _income_texts(f: dict, inp: Inputs) -> dict:
                     ("trend", f"Trend since {first}"), ("rank", "Compared with others"), ("table", "Year-by-year table"),
                     ("summary", "Summary"), ("differ", "Why figures differ"), ("method", "Source and method"),
                     ("related", "Related questions")),
-        "stand_h2": f"Where {name} stands", "map_hint": MAP_HINT,
+        "stand_h2": f"Where {name} stands", "map_hint": MAP_HINT if income.all_released(inp) else MAP_HINT_PART,
         "map_aria": (f"Map of India by state and UT, shaded by per capita income in {ry}, darker is higher. {name} is "
                      f"shown in red. {HATCH}"),
         "legend": {"h": f"Per capita income, {ry}, ₹{LABEL_NOTE['p']}", "items": items, "nd": "No data"},
@@ -196,8 +208,8 @@ def _income_texts(f: dict, inp: Inputs) -> dict:
                        f"₹{top[latest]['cur']}; at 2011-12 prices from ₹{top[first]['con']} to ₹{top[latest]['con']}."),
         "trend_unit": "₹ thousand", "trend_ends": ["current prices", "2011-12 prices"],
         "rank_h2": rank_h2,
-        "rank_lede": (f"{who}, ₹ a year at current prices, {ry}. The median is the middle of the {n} states and UTs with a "
-                      f"figure.{gap}"),
+        "rank_lede": (f"Income per person in ₹ a year, {ry}, at current prices: {who}. {f['rank_bars'][0]['name'].removesuffix(' (highest)')} has the "
+                      f"highest income of all {n} states and UTs.{gap}"),
         "rank_all": {"text": f"All {n} ranked", "href": text.MAP_SHARE_TARGET},
         "bars_aria": f"Per capita income of {who}, {ry}, ₹",
         "table_h2": f"{name} per capita income by year",

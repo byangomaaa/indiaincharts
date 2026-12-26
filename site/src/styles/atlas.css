@@ -59,6 +59,7 @@ h1{font:700 clamp(2.4rem,7vw,3.6rem)/1.02 var(--fd);font-stretch:75%;letter-spac
 @media (min-width:640px) and (max-width:759px){.stand dl{grid-template-columns:repeat(3,minmax(0,1fr))}
  .stand dl div{grid-template-columns:1fr;padding:14px 16px 14px 0;align-content:start}
  .stand dl div+div{border-top:0;border-left:1px solid var(--line);padding-left:16px}
+ .stand dl:has(div:nth-child(4)){grid-template-columns:1fr 1fr}.stand dl div:nth-child(3):nth-last-child(2){border-left:0;padding-left:0}
  .stand dt{order:2}.stand dd{order:1;text-align:left}.stand dd.sub{order:3}}
 .main{display:grid;gap:40px;min-width:0}
 @media (max-width:639px){.page,.main{gap:32px}}

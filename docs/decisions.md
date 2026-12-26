@@ -485,9 +485,10 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 
 **Decision:** 32 pages at `/economy/per-capita-income/{state}/`, in two batches of 16, the most searched first.
 - **Words:** titles say "Per capita income", the words people search; the text explains once that it is the same as "income per person".
-- **Comparison:** the median of the 32 states and UTs with a figure, not a national figure. India is added later only if MoSPI's national series has the same base year and measure.
+- **Comparison:** the state's neighbours and the highest state, not a national figure. The first version used the median of the 32; the owner found it hard to understand on 2026-12-27, so no page mentions a median. India is added later only if MoSPI's national series has the same base year and measure.
 - **Ranks** are given only for years in which all 32 have a figure, so none yet for 2025-26.
 - **Neighbours** are states sharing a land border (`pages/neighbours.py`).
 - **Release switch:** `income.RELEASED` lists the states whose page is built; tests build and check all 32 whatever it says.
 
 **Reason:** about 54,000 searches a month across the family, no new data or licence needed; two batches show how Google receives the first before the rest follow.
+- **Links (owner review 2026-12-27):** on an income page the map and the bars lead to income pages only, never to GDP pages; a state whose income page is not built yet has no link. The GDP and income pages of a state link to each other from the "Where {State} stands" figures near the top.

@@ -7,7 +7,7 @@
 ## Rulings made while planning
 
 - **One switch releases pages:** `income.RELEASED` lists the states whose page is written. Facts and gate checks run in the tests for all 32 from the start, so a later batch is a one-line change plus review.
-- **Middle state:** 32 is an even number, so there is no single middle state. The comparison uses the median, halfway between the 16th and 17th, and says so.
+- **Middle state (dropped 2026-12-27: the owner found the median hard to understand; the chart now shows the neighbours and the highest state):** 32 is an even number, so there is no single middle state. The comparison uses the median, halfway between the 16th and 17th, and says so.
 - **Neighbours** are a fixed table (`neighbours.py`), read off the Survey of India map and checked against it by a test. Puducherry also gets Andhra Pradesh and Kerala (Yanam, Mahe). Andaman and Nicobar Islands has no neighbour: its page compares the states next to it in rank.
 - **Links to states without an income page yet** go to their GDP page.
 - **A rank is shown only for a year in which all 32 have a figure**, so 2025-26 has none.

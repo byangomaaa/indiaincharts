@@ -112,7 +112,7 @@ def _income_map(mp: _Map, inp: Inputs, f: dict) -> dict:
     m = mp.facts(f, [("p", "max", dict(ranked))], titles, mine=f["geo"])
     for u in m["units"]:
         u["classes"] = {"p": "g" + u["classes"]["p"][1:]}   # the one shade ramp of every state page's map (g0-g4, gnd)
-        u["path"] = None if u["mine"] else income.link(inp, u["geo"])
+        u["path"] = None if u["mine"] else income.page_path(inp, u["geo"])
     return m
 
 
@@ -157,6 +157,9 @@ def _page(kind: str, f: dict, inp: Inputs, mp: _Map) -> dict:
         "captions": text.captions(kind, f, inp), "notes": text.notes_for(None, {"notes": f["notes"]}, inp),
     })
     p["texts"] = texts.texts_for(kind, p, inp)   # adds the numbers it prints to p["values"]
+    if kind == "state" and (to := income.page_path(inp, f["geo"])):   # the income figure leads to the income page
+        pc = f["stand"][2]
+        p["stand"] = [*f["stand"][:2], {**pc, "sub": f"{pc['sub']}.", "link": {"text": text.h1("income", f), "path": to}}]
     if kind == "state":
         p["neighbours"] = {k: None if g is None else {"geo": g, "name": inp.names[g], "path": _state_path(g)}
                            for k, g in f["neighbours"].items()}

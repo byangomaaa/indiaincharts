@@ -62,7 +62,7 @@ interface Common {
   citation: string; captions: Record<string, string>; notes: string[]; card: Card; values: Record<string, string>;
 }
 
-export interface StandItem { label: string; figure: string; sub: string }
+export interface StandItem { label: string; figure: string; sub: string; link?: { text: string; path: string } }
 export interface TrendPoint { year: string; nominal_lc: number; real_lc: number }
 export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean; break: boolean; path: string | null }
 export interface StateRow { year: string; cur: string; con: string; growth: string; pc: string }
