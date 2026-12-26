@@ -87,7 +87,7 @@ test("staging shows ad boxes, two on a state page (the first in-content space an
   assert.equal(n("/economy/richest-state/"), 1);
   assert.equal(n("/economy/poorest-state/"), 1);
   assert.equal(n("/tools/inflation-calculator/"), 0);
-  assert.match(page("/economy/gsdp/goa/"), /<aside class="promo side"/);
+  assert.match(page("/economy/gsdp/goa/"), /<div class="promo side"/);
   assert.doesNotMatch(page("/economy/gsdp/goa/"), /ad-in|ad-side|class="ad side"/);
 });
 
@@ -232,12 +232,16 @@ test("Methodology prints the MoSPI line and says the maps are drawn from Survey 
 test("Privacy and Terms carry their required sections", on, () => {
   const p = visible(page("/privacy/"));
   assert.match(p, /Email sent to IndiCharts/);
-  assert.ok(p.includes("Advertising is not yet shown. This section will describe Google's advertising cookies before any advertisement appears."));
+  // the Pulse promo (2026-12-26): the house promotion is described; Google's cookies are still to come
+  assert.ok(p.includes("IndiCharts shows promotions for Pulse, an app by the same maker. They are plain links and pictures served from this site: no advertising cookies, no tracking and no third-party advertising code. This section will describe Google's advertising cookies before any Google advertisement appears."));
+  assert.doesNotMatch(p, /Advertising is not yet shown/);
   // visits are counted since launch (2026-12-26): the page names the cookieless tool and what it records
   assert.ok(p.includes("Visits are counted with Cloudflare Web Analytics, which sets no cookies and does not follow visitors across sites."));
   assert.doesNotMatch(p, /not counted yet/);
   const t = visible(page("/terms/"));
   for (const w of ["CC BY 4.0", "without warranty", "not endorsed", "emblems"]) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
+  // the store badges in the Pulse promo: the trademark lines from Apple's and Google's badge guidelines
+  assert.ok(t.includes("App Store and the Apple logo are trademarks of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC."));
 });
 
 test("Methodology takes its figures from the facts", on, () => {
