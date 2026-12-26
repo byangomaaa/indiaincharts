@@ -28,3 +28,10 @@ test("production serves media from the media host", async () => {
   assert.equal(env.buildEnv(), "production");
   assert.equal(env.MEDIA_BASE, "https://media.indicharts.com");
 });
+
+test("only production pages count visits: the Cloudflare Web Analytics beacon (launch 2026-12-26)", async () => {
+  const prod = await load("production"), stg = await load("staging");
+  assert.equal(prod.ANALYTICS?.src, "https://static.cloudflareinsights.com/beacon.min.js");
+  assert.match(prod.ANALYTICS?.beacon ?? "", /^\{"token": "[0-9a-f]{32}"\}$/);
+  assert.equal(stg.ANALYTICS, null);
+});

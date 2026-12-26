@@ -14,6 +14,7 @@ import AdSlot from "../components/AdSlot.astro";
 import type { Crumb } from "../lib/facts.ts";
 import { ORIGIN, SITE_NAME, S } from "../strings/en.ts";
 import { THEME_JS } from "../lib/scripts.ts";
+import { ANALYTICS } from "../lib/env.ts";
 
 interface Props {
   title: string;
@@ -71,5 +72,6 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, "\\u003c");
 <Footer />
 <slot name="end" />
 {scripts.map((src) => <script src={src} defer></script>)}
+{ANALYTICS && <script is:inline type="module" src={ANALYTICS.src} data-cf-beacon={ANALYTICS.beacon}></script>}
 </body>
 </html>
