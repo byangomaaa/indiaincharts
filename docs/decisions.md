@@ -474,3 +474,9 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 **Decision:** the owner removed the Access lock on production (deleted the "Production site" Access application; "Staging site" stays) and the site is public. AI crawlers are allowed: Cloudflare's AI Crawler and Agent access policies are Allow for search, training and agents; Bot Preference Sync is off, so robots.txt is served exactly as the build writes it (`User-agent: *`, `Allow: /`, the sitemap). The repository variable `PRODUCTION_LOCKED` is `false`, so live-check now expects production open and staging locked.
 
 **Reason:** launch plan steps 3 and 4 (`tasks/todo.md`); GEO is a top priority (CLAUDE.md §8), so AI assistants must be able to read and cite the pages. Training is allowed too: the charts and text are CC BY 4.0, and being known to AI models helps citations.
+
+## 2026-12-27 — IndexNow after each production deploy (owner approved)
+
+**Decision:** deploy-production announces changed pages through IndexNow (free, no account). "Changed" is the sitemap's `lastmod`, so only new figures or new pages are announced, never a design change. The two steps may fail without stopping a release; every other deploy step still stops it.
+
+**Reason:** Bing's index feeds several AI search products (CLAUDE.md section 8), and release-day figures should be found within hours.

@@ -317,7 +317,8 @@ Order: things the public site needs first, then open it, then tell search engine
 - [x] 4. Access lock removed — done 2026-12-26: owner deleted the "Production site" Access application ("Staging site" kept); `PRODUCTION_LOCKED=false`; live-check 51969623062 green (staging locked, indicharts.com open, www redirect, media, workers.dev not ours); home, state page, robots.txt, llms.txt, sitemap-index.xml all 200, no noindex, beacon present
 - [x] 5. Search Console and Bing — done 2026-12-26: domain property verified (DNS TXT record, keep it in place), sitemap-index.xml submitted (Success), indexing requested by the owner for home, richest, poorest, calculator, Maharashtra, Uttar Pradesh and Tamil Nadu; Bing Webmaster Tools imported from Search Console, sitemap Success. All 42 sitemap addresses return 200
 - [ ] Check in Search Console after about a week: discovered pages (expected 42), indexed pages, any errors
-- [ ] IndexNow (CLAUDE.md section 8): not set up yet
+- [x] IndexNow built 2026-12-27 (`infra/scripts/indexnow.mjs`): after each production deploy, announces the pages whose "Last updated" changed
+- [ ] After the release that carries it: `node infra/scripts/indexnow.mjs all` once, to announce every page
 
 ## Before the next yearly GDP release (expected mid-2027)
 
