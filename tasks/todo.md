@@ -320,3 +320,16 @@ Order: things the public site needs first, then open it, then tell search engine
 ## Before the next yearly GDP release (expected mid-2027)
 
 - [ ] Slim the state pages by 2–3 KB (largest page 93,947 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
+
+## Pulse promo redesign: Ink (owner approved 2026-12-26)
+
+Owner chose direction 1 "Ink" from `site/prototype/promo-options/` and approved the short copy (headline with one highlighted phrase, one short line, three tags).
+
+- [x] Tests first: new wording (h: plain + highlighted part, b: one line, t: three tags), structure (em, tag list, screenshot beside the copy, QR + "Get the app" in the wide in-content promo, no QR in the sidebar), Ink colours
+- [x] `strings/promo.ts`, `Promo.astro`, `promo.css`, QR route for all five variants
+- [x] Browser checks: reserved sizes still exact (300 / 280 / 300×600), nothing outside the box, call to action by device; screenshots at 360, 390, 1280, light and dark
+- [x] Budget: max page stays under 94,000 bytes
+- [x] Docs: `docs/design-system.md` "House promo (Pulse)", `docs/decisions.md`
+- [ ] PR into staging, checks green, merge, deploy, look at staging
+
+**Review (2026-12-26):** staging: page checks 0 problems, 293 tests pass, browser checks pass (exact 300 / 280 / 300×600, 320 px and 115 % text, call to action per device, CLS 0); production: 244 tests pass, largest page 93,956 bytes. Two findings while building: the screenshot's width and height attributes gave it an aspect ratio that still sized the rows (fixed with `aspect-ratio:auto`), and on state pages at 1280 px the content column is about 740 px, not 1090, so the three-column layout follows the box's width (container query), not the screen's.

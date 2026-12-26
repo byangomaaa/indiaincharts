@@ -1,6 +1,6 @@
 // House promo for Pulse in the reserved ad spaces (docs/decisions.md, 2026-12-26: "House promo for Pulse in the ad
 // spaces (owner approved)"), read from a build of site/dist, the facts it was built from and the CSS and script sources.
-// The approved wording is written out here on purpose: the built pages must carry it word for word, line by line.
+// The approved wording is written out here on purpose: the built pages must carry it word for word.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -22,18 +22,14 @@ const states = () => (JSON.parse(readFileSync(new URL("../.facts/site.json", imp
   .map((p) => ({ path: p.path, name: JSON.parse(readFileSync(new URL(`../.facts/${p.page_id}.json`, import.meta.url), "utf8")).name as string }))
   .sort((a, b) => (a.path < b.path ? -1 : 1));
 
-// Approved 2026-12-26: each item is one line. B's {State} is the page's state or UT name.
-const WORDING: Record<string, { h: string[]; b: string[] }> = {
-  A: { h: ["Back from a conference", "with a pocket of visiting cards."],
-    b: ["Lay them on a table and take one photo.", "Pulse turns each card into a phone contact,", "ready to call or WhatsApp."] },
-  B: { h: ["Meeting businesses", "in {State}."],
-    b: ["Pulse reads Indian visiting cards in seconds:", "+91 added to mobiles,", "landlines kept with their STD code,", "GSTIN checked."] },
-  C: { h: ["Every card you collect", "gets a follow-up date."],
-    b: ["Pulse marks each contact", "New, Contacted or Follow-up,", "and reminds you on the day a call is due."] },
-  D: { h: ["Running a stall", "at an expo."],
-    b: ["Visitors scan your QR", "and type their own details.", "Each lead is filed under the event,", "ready for Excel or your CRM."] },
-  E: { h: ["Know who you are meeting."],
-    b: ["Pulse Brief searches the web", "on the person and their company", "before you call, with sources."] },
+// Approved 2026-12-26 (Ink redesign, the short copy): h is the headline, plain part then the highlighted part; b the
+// one short line; t the three tags. B's {State} is the page's state or UT name.
+const WORDING: Record<string, { h: [string, string]; b: string; t: [string, string, string] }> = {
+  A: { h: ["A stack of cards.", "One photo."], b: "Each card becomes a contact, ready to call or WhatsApp.", t: ["Call", "WhatsApp", "Save to phone"] },
+  B: { h: ["Doing business in", "{State}."], b: "Indian visiting cards, read right in seconds.", t: ["+91 added", "STD codes kept", "GSTIN checked"] },
+  C: { h: ["Follow up on", "the right day."], b: "A reminder on each day a call is due.", t: ["New", "Contacted", "Follow-up"] },
+  D: { h: ["Your stall.", "Every visitor."], b: "Visitors scan your QR. Each lead is filed under the event.", t: ["Excel", "CSV", "CRM export"] },
+  E: { h: ["Know them", "before you call."], b: "Pulse Brief: the person and the company, with sources.", t: ["Person", "Company", "Sources"] },
 };
 const LABEL = "From the makers of IndiCharts";
 const SITE = "https://pulsecardscanner.com/?utm_source=indicharts&utm_medium=promo&utm_campaign=";
@@ -84,28 +80,29 @@ test("sidebar promo on every page with a rail: never the page's in-content varia
   for (const p of ["/", "/about/", "/methodology/"]) assert.equal(promos(page(p), "side").length, 0, `${p} has no rail`);
 });
 
-test("the wording, line by line, as separate block lines; state pages name their own state", built, () => {
+test("the wording: headline with its highlighted part, the short line, three tags; state pages name their own state", built, () => {
   const name = Object.fromEntries(states().map((s) => [s.path, s.name]));
   for (const p of new Set([...Object.keys(inPages()), ...railPages()])) {
     for (const kind of ["in", "side"] as const) for (const { v, html } of promos(page(p), kind)) {
       const w = WORDING[v], h = w.h.map((l) => l.replace("{State}", name[p] ?? "")), label = `${p} ${kind} ${v}`;
-      const lines = (cls: string) => [...html.match(new RegExp(`<p class="${cls}">([\\s\\S]*?)</p>`))![1].matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
-      assert.deepEqual(lines("ph"), h.map(esc), `${label}: headline lines`);
-      assert.deepEqual(lines("pb"), w.b.map(esc), `${label}: body lines`);
+      assert.ok(html.includes(`<p class="ph">${esc(h[0])} <em>${esc(h[1])}</em></p>`), `${label}: headline`);
+      assert.ok(html.includes(`<p class="pb">${esc(w.b)}</p>`), `${label}: short line`);
+      assert.ok(html.includes(`<ul class="pk">${w.t.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`), `${label}: tags`);
     }
   }
-  assert.ok(page("/economy/gsdp/goa/").includes("<span>in Goa.</span>"));
-  assert.ok(page("/economy/gsdp/andaman-and-nicobar-islands/").includes("<span>in Andaman and Nicobar Islands.</span>"));
+  assert.ok(page("/economy/gsdp/goa/").includes("<em>Goa.</em>"));
+  assert.ok(page("/economy/gsdp/andaman-and-nicobar-islands/").includes("<em>Andaman and Nicobar Islands.</em>"));
 });
 
-test("every promo: the label, the icon, the tagged website link and QR; both store badges in every promo", built, () => {
+test("every promo: the label, the icon, the screenshot, the tagged website link; the QR code in the in-content promo only; both store badges", built, () => {
   let n = 0;
   for (const p of new Set([...Object.keys(inPages()), ...railPages()])) for (const kind of ["in", "side"] as const) for (const { v, html } of promos(page(p), kind)) {
     const label = `${p} ${kind} ${v}`;
     n++;
     assert.ok(html.includes(`>${LABEL}<`), `${label}: label`);
     assert.match(html, /<p class="pt"><img src="\/p\/icon\.webp" width="40" height="40" alt=""/, `${label}: icon (decorative: the name follows)`);
-    assert.ok(html.includes(`<a class="pw" href="${esc(SITE + v.toLowerCase())}">Visit pulsecardscanner.com</a>`), `${label}: website`);
+    const web = kind === "in" ? "Get the app" : "Visit pulsecardscanner.com";
+    assert.ok(html.includes(`<a class="pw" href="${esc(SITE + v.toLowerCase())}">${web}</a>`), `${label}: website`);
     // store badges in both kinds: a touch tablet's sidebar shows its store too (fix round 2)
     assert.equal(new RegExp(`<a class="pa" href="${APP_STORE.replace(/[.?/]/g, "\\$&")}"><img src="/p/app-store\\.svg" width="120" height="40" alt="Download on the App Store"`).test(html), true, `${label}: App Store`);
     assert.equal(html.includes(`<a class="pg" href="${esc(PLAY + v.toLowerCase())}"><img src="/p/play.png" width="155" height="60" alt="Get it on Google Play"`), true, `${label}: Google Play`);
@@ -114,9 +111,10 @@ test("every promo: the label, the icon, the tagged website link and QR; both sto
       assert.match(img, /\sloading="lazy"/, `${label}: ${img} is lazy`);
     }
     assert.doesNotMatch(html, /\sstyle=|target=|\srel=|data-v=| <\/p>/, `${label}: no inline style; same tab, so no rel; no spare bytes`);
-    // the screenshot in both kinds (fix round 1: beside the copy from 640 px); the QR code and caption in the sidebar
-    assert.match(html, /<p class="pc"><img class="pm" src="\/p\/home\.webp" width="140" height="311" alt="Pulse app home screen" loading="lazy">/, `${label}: screenshot`);
-    assert.equal(new RegExp(`<span class="pq"><img src="/p/qr-${v.toLowerCase()}\\.svg" width="112" height="112" alt="[^"]+" loading="lazy">Scan to get the app</span>`).test(html), kind === "side", `${label}: QR and caption`);
+    // the screenshot in both kinds, a box of its own after the tags; the QR code and caption in the in-content promo
+    // (Ink, 2026-12-26: beside the screenshot in the wide box), none in the sidebar
+    assert.match(html, /<\/ul><img class="pm" src="\/p\/home\.webp" width="140" height="311" alt="Pulse app home screen" loading="lazy"><p class="pc">/, `${label}: screenshot`);
+    assert.equal(new RegExp(`<p class="pc"><span class="pq"><img src="/p/qr-${v.toLowerCase()}\\.svg" width="112" height="112" alt="[^"]+" loading="lazy">Scan to get the app</span>`).test(html), kind === "in", `${label}: QR and caption`);
   }
   assert.equal(n, Object.keys(inPages()).length + railPages().length, "every promo was read");
 });
@@ -126,7 +124,7 @@ test("the QR codes scan to the tagged website address", built, () => {
   const { Resvg } = require("@resvg/resvg-js");
   const jsQR = require("jsqr");
   const files = readdirSync(new URL("p/", dist)).filter((f) => /^qr-[a-e]\.svg$/.test(f)).sort();
-  assert.deepEqual(files, ["qr-a.svg", "qr-c.svg", "qr-d.svg", "qr-e.svg"]);
+  assert.deepEqual(files, ["qr-a.svg", "qr-b.svg", "qr-c.svg", "qr-d.svg", "qr-e.svg"]);
   for (const f of files) {
     const png = new Resvg(readFileSync(new URL(`p/${f}`, dist)), { fitTo: { mode: "width", value: 225 }, font: { loadSystemFonts: false } }).render();
     const code = jsQR(new Uint8ClampedArray(png.pixels), png.width, png.height);
@@ -142,18 +140,19 @@ test("the store assets are copied in, unmodified", built, () => {
 
 test("strings live in strings/promo.ts, never in the templates", () => {
   const tpl = src("components/Promo.astro");
-  for (const w of [LABEL, "Visit pulsecardscanner.com", "Scan to get the app", "Pulse app home screen", "from the makers of IndiCharts", WORDING.A.h[0]]) assert.ok(!tpl.includes(w), w);
+  for (const w of [LABEL, "Visit pulsecardscanner.com", "Get the app", "Scan to get the app", "Pulse app home screen", "from the makers of IndiCharts", WORDING.A.h[0], WORDING.A.t[2]]) assert.ok(!tpl.includes(w), w);
   const strings = src("strings/promo.ts");
-  for (const v of Object.values(WORDING)) for (const l of [...v.h, ...v.b]) assert.ok(strings.includes(`"${l}"`), l);
+  for (const v of Object.values(WORDING)) for (const l of [...v.h, v.b, ...v.t]) assert.ok(strings.includes(`"${l}"`), l);
 });
 
-test("promo colours: Pulse's indigo inside the box only, never IndiCharts' red or the link blue; fixed heights", () => {
+test("promo colours (Ink): the poster's near-black field, Pulse's indigo as the one accent; never IndiCharts' red or the link blue; fixed heights", () => {
   const c = css("promo.css");
-  assert.match(c, /#3B2FC9/i);
-  assert.match(c, /#A9A3FF/i);
+  assert.match(c, /\.promo\{[^}]*background:#141414/i, "the field: the share cards' near-black");
+  assert.match(c, /\.ph em\{[^}]*color:#A9A3FF/i, "the highlighted part of the headline: Pulse's light indigo");
+  assert.match(c, /\.pw\{[^}]*background:#3B2FC9;color:#fff/i, "the button: Pulse's indigo, white text");
   assert.doesNotMatch(c, /var\(--hl\)|var\(--link\)/);
   // every class a rule names is the promo's own, so nothing outside the box changes
-  const OWN = new Set(["promo", "in", "side", "pt", "ph", "pb", "pm", "pc", "pw", "pq", "pa", "pg"]);
+  const OWN = new Set(["promo", "in", "side", "pt", "ph", "pb", "pk", "pm", "pc", "pw", "pq", "pa", "pg"]);
   for (const rule of c.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+\{/g)!.map((s) => s.trim()).filter((r) => !r.startsWith("@"))) {
     const classes = [...rule.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]);
     assert.ok(classes.some((k) => k !== "in" && k !== "side") || /data-store/.test(rule), `${rule} names a promo part`);
@@ -201,13 +200,12 @@ test("production: the promo shows and no ad box does", production, () => {
   assert.equal(promos(page("/economy/gsdp/goa/"), "side").length, 1);
 });
 
-test("fix round 1: the wide in-content promo is two columns (copy, then the call to action centred), spare width shared evenly", () => {
+test("Ink layout: the screenshot sits flush with the box's foot; in the sidebar the call to action lies over it; nothing clipped", () => {
   const c = css("promo.css");
-  assert.match(c, /\.promo\.in\{[^}]*justify-content:space-evenly/, "the spare width split evenly around the two columns");
-  assert.match(c, /\.in \.pc\{[^}]*grid-area:1\/2\/4;align-self:center/, "the call to action: the right column, centred");
-  assert.match(c, /\.side \.pm\{[^}]*width:100%;height:100%;align-self:center;contain:size;aspect-ratio:auto/, "the sidebar screenshot fills the space the copy leaves and never makes the box taller");
-  assert.match(c, /\.side \.pm\{grid-column:1;max-height:311px\}/, "beside the QR code at most its own height, so never cropped at the sides");
-  assert.doesNotMatch(c, /grid-template-rows:auto auto auto 1fr auto\}/);
+  assert.match(c, /\.pm\{[^}]*object-fit:cover;object-position:top/, "the screenshot shows the top of the app's home screen");
+  assert.match(c, /\.side \.pm,\.side \.pc\{grid-area:5\/1\}/, "the sidebar call to action shares the screenshot's cell");
+  assert.match(c, /\.pm\{[^}]*height:calc\(100% \+ var\(--pp\)\);contain:size;aspect-ratio:auto/, "the screenshot runs to the box's foot and never makes the box taller (aspect-ratio:auto drops the ratio its width and height give)");
+  assert.doesNotMatch(c, /overflow:(hidden|clip)|position:absolute/, "no clipping and nothing laid over the copy");
 });
 
 test("fix round 2: one landmark per promo, never nested in the rail's; no promo text in search snippets", built, () => {

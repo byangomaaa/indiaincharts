@@ -662,7 +662,7 @@ const promoBoxes = (page) =>
       contentBottom = Math.max(contentBottom, q.bottom);
       contentRight = Math.max(contentRight, q.right);
     });
-    const lines = [...b.querySelectorAll(".ph span,.pb span")].map((s) => {
+    const lines = [...b.querySelectorAll(".ph,.pb,.pk li")].filter((s) => s.getClientRects().length).map((s) => {
       const g = document.createRange();
       g.selectNodeContents(s);
       return { text: s.textContent, sw: s.scrollWidth, cw: s.clientWidth, right: Math.round(Math.max(...[...g.getClientRects()].map((q) => q.right))) };
