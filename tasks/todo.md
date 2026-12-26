@@ -313,8 +313,8 @@ Order: things the public site needs first, then open it, then tell search engine
 
 - [x] 1. Email Routing: contact@indicharts.com forwards to the owner's inbox (dashboard); test mail arrives — done 2026-12-25 (MX + SPF live; first mail landed in spam, owner adds a Gmail filter)
 - [x] 2. Web Analytics: site added in Cloudflare (JS snippet); beacon on production pages only, allowed in the CSP (script-src static.cloudflareinsights.com, connect-src cloudflareinsights.com), Privacy page updated (#36) — released 2026-12-26 (PR #40, deploy-production 51963416253, live-check 51963502255)
-- [ ] 3. AI crawlers: "Block AI bots" off and Cloudflare's managed robots.txt off for indicharts.com; Claude checks production robots.txt and llms.txt
-- [ ] 4. Remove the Access lock on indicharts.com (owner deletes the Access application); Claude sets PRODUCTION_LOCKED=false and runs live-check (staging stays locked)
+- [x] 3. AI crawlers — done 2026-12-26: AI Crawler and Agent access policies Allow for Search, Training and Agents (and every personal agent); Bot Preference Sync (Cloudflare lines prepended to robots.txt) off; Bot fight mode and AI Labyrinth off; content signals not set. Live robots.txt is ours unchanged (all allowed, sitemap); llms.txt 200; GPTBot, ClaudeBot and Googlebot get 200. media.indicharts.com has no robots.txt of its own, so Cloudflare serves its default (a comment, no rules): left as is
+- [x] 4. Access lock removed — done 2026-12-26: owner deleted the "Production site" Access application ("Staging site" kept); `PRODUCTION_LOCKED=false`; live-check 51969623062 green (staging locked, indicharts.com open, www redirect, media, workers.dev not ours); home, state page, robots.txt, llms.txt, sitemap-index.xml all 200, no noindex, beacon present
 - [ ] 5. Search Console (domain property, DNS verification) + sitemap-index.xml; Bing Webmaster Tools import from Search Console; Claude checks fetches
 
 ## Before the next yearly GDP release (expected mid-2027)
