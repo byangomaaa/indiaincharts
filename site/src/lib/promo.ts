@@ -4,7 +4,7 @@ import qrcode from "qrcode-generator";
 import type { PromoId } from "../strings/promo.ts";
 
 const SITE = "https://pulsecardscanner.com/";
-export const APP_STORE = "https://apps.apple.com/app/pulse-business-card-scanner/id6845108338";  // worldwide
+export const APP_STORE = "https://apps.apple.com/app/id6845108338";  // worldwide; Apple's short form of the listing address
 const PLAY = "https://play.google.com/store/apps/details?id=in.pulsecardscanner.app";  // India only
 const id = (v: PromoId) => v.toLowerCase();
 

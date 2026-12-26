@@ -679,7 +679,7 @@ export async function promoChecks(browser, origin, fail) {
     const seen = await page.evaluate(() => {
       const box = document.querySelector(".promo.in"), on = (sel) => { const e = box.querySelector(sel); return !!e && e.getClientRects().length > 0; };
       box.scrollIntoView({ block: "center" });
-      return { web: on(".pweb"), ios: on(".pios"), play: on(".pplay") };
+      return { web: on(".pw"), ios: on(".pa"), play: on(".pg") };
     });
     await page.waitForTimeout(500);
     for (const e of storeProblems(path, d.name, seen)) fail(e);

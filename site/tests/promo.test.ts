@@ -37,7 +37,7 @@ const WORDING: Record<string, { h: string[]; b: string[] }> = {
 };
 const LABEL = "From the makers of IndiCharts";
 const SITE = "https://pulsecardscanner.com/?utm_source=indicharts&utm_medium=promo&utm_campaign=";
-const APP_STORE = "https://apps.apple.com/app/pulse-business-card-scanner/id6845108338";
+const APP_STORE = "https://apps.apple.com/app/id6845108338";
 const PLAY = "https://play.google.com/store/apps/details?id=in.pulsecardscanner.app&referrer=utm_source%3Dindicharts%26utm_medium%3Dpromo%26utm_campaign%3D";
 
 const FIXED_IN: Record<string, string> = {
@@ -48,9 +48,10 @@ const inPages = () => ({ ...Object.fromEntries(states().map((s) => [s.path, "B"]
 const railPages = () => [...states().map((s) => s.path), "/economy/richest-state/", "/economy/poorest-state/", "/tools/inflation-calculator/"];
 const NO_PROMO = ["/privacy/", "/terms/", "/contact/", "/corrections/", "/embed/"];
 
-// Every promo box of one kind on a page: [{v, html}].
+// Every promo box of one kind on a page: [{v, html}]; the variant is read from the website link's campaign tag.
 const promos = (h: string, kind: "in" | "side") =>
-  [...h.matchAll(new RegExp(`<aside class="promo ${kind}" data-v="([A-E])"[^>]*>([\\s\\S]*?)</aside>`, "g"))].map((m) => ({ v: m[1], html: m[0] }));
+  [...h.matchAll(new RegExp(`<aside class="promo ${kind}" aria-label="Pulse">[\\s\\S]*?</aside>`, "g"))]
+    .map((m) => ({ v: m[0].match(/utm_campaign=([a-e])"/)![1].toUpperCase(), html: m[0] }));
 
 test("one in-content promo on every listed page, with the variant of the page", built, () => {
   for (const [p, v] of Object.entries(inPages())) {
@@ -95,26 +96,25 @@ test("the wording, line by line, as separate block lines; state pages name their
   assert.ok(page("/economy/gsdp/andaman-and-nicobar-islands/").includes("<span>in Andaman and Nicobar Islands.</span>"));
 });
 
-test("every promo: the label, the icon, the tagged website link and both store badges", built, () => {
+test("every promo: the label, the icon, the tagged website link and QR; both store badges in the content column", built, () => {
   let n = 0;
   for (const p of new Set([...Object.keys(inPages()), ...railPages()])) for (const kind of ["in", "side"] as const) for (const { v, html } of promos(page(p), kind)) {
     const label = `${p} ${kind} ${v}`;
     n++;
     assert.ok(html.includes(`>${LABEL}<`), `${label}: label`);
-    assert.match(html, /<img class="pico" src="\/promo\/pulse-icon\.webp" width="\d+" height="\d+" alt="Pulse app icon"/, `${label}: icon`);
-    assert.ok(html.includes(`<a class="pweb" href="${esc(SITE + v.toLowerCase())}" rel="noopener">Visit pulsecardscanner.com</a>`), `${label}: website`);
-    assert.match(html, new RegExp(`<a class="pios" href="${APP_STORE.replace(/[.?/]/g, "\\$&")}" rel="noopener"><img src="/promo/app-store-badge\\.svg" width="\\d+" height="40" alt="Download on the App Store"`), `${label}: App Store`);
-    assert.ok(html.includes(`<a class="pplay" href="${esc(PLAY + v.toLowerCase())}" rel="noopener"><img src="/promo/google-play-badge.png"`), `${label}: Google Play`);
-    assert.match(html, /alt="Get it on Google Play"/, `${label}: Play alt`);
+    assert.match(html, /<p class="pt"><img src="\/promo\/icon\.webp" width="40" height="40" alt=""/, `${label}: icon (decorative: the name follows)`);
+    assert.ok(html.includes(`<a class="pw" href="${esc(SITE + v.toLowerCase())}">Visit pulsecardscanner.com</a>`), `${label}: website`);
+    // store badges in the in-content promo; the sidebar (1000 px and wider) has none (fix round 1, bytes)
+    assert.equal(new RegExp(`<a class="pa" href="${APP_STORE.replace(/[.?/]/g, "\\$&")}"><img src="/promo/app-store\\.svg" width="120" height="40" alt="Download on the App Store"`).test(html), kind === "in", `${label}: App Store`);
+    assert.equal(html.includes(`<a class="pg" href="${esc(PLAY + v.toLowerCase())}"><img src="/promo/play.png" width="155" height="60" alt="Get it on Google Play"`), kind === "in", `${label}: Google Play`);
     for (const img of html.match(/<img [^>]*>/g)!) {
       assert.match(img, /\swidth="\d+" height="\d+"/, `${label}: ${img} has its size`);
       assert.match(img, /\sloading="lazy"/, `${label}: ${img} is lazy`);
     }
-    assert.doesNotMatch(html, /\sstyle=|target=/, `${label}: no inline style, same tab`);
-    if (kind === "side") {
-      assert.match(html, /<img class="pshot" src="\/promo\/pulse-home\.webp" width="\d+" height="\d+" alt="[^"]+"/, `${label}: screenshot`);
-      assert.match(html, new RegExp(`<img src="/promo/qr-${v.toLowerCase()}\\.svg" width="\\d+" height="\\d+" alt="[^"]+"[^>]*>(?:\\s|<[^>]+>)*Scan to get the app`), `${label}: QR and caption`);
-    } else assert.doesNotMatch(html, /pshot|qr-/, `${label}: no screenshot or QR in the content column`);
+    assert.doesNotMatch(html, /\sstyle=|target=|\srel=|data-v=| <\/p>/, `${label}: no inline style; same tab, so no rel; no spare bytes`);
+    // the screenshot in both kinds (fix round 1: beside the copy from 640 px); the QR code and caption in the sidebar
+    assert.match(html, /<p class="pc"><img class="pm" src="\/promo\/home\.webp" width="140" height="311" alt="" loading="lazy">/, `${label}: screenshot`);
+    assert.equal(new RegExp(`<span class="pq"><img src="/promo/qr-${v.toLowerCase()}\\.svg" width="112" height="112" alt="[^"]+" loading="lazy">Scan to get the app</span>`).test(html), kind === "side", `${label}: QR and caption`);
   }
   assert.equal(n, Object.keys(inPages()).length + railPages().length, "every promo was read");
 });
@@ -134,13 +134,13 @@ test("the QR codes scan to the tagged website address", built, () => {
 });
 
 test("the store assets are copied in, unmodified", built, () => {
-  for (const f of ["pulse-icon.webp", "app-store-badge.svg", "google-play-badge.png", "pulse-home.webp"])
+  for (const f of ["icon.webp", "app-store.svg", "play.png", "home.webp"])
     assert.ok(existsSync(new URL(`promo/${f}`, dist)), f);
 });
 
 test("strings live in strings/promo.ts, never in the templates", () => {
   const tpl = src("components/Promo.astro");
-  for (const w of [LABEL, "Visit pulsecardscanner.com", "Pulse app icon", "Scan to get the app", WORDING.A.h[0]]) assert.ok(!tpl.includes(w), w);
+  for (const w of [LABEL, "Visit pulsecardscanner.com", "Scan to get the app", WORDING.A.h[0]]) assert.ok(!tpl.includes(w), w);
   const strings = src("strings/promo.ts");
   for (const v of Object.values(WORDING)) for (const l of [...v.h, ...v.b]) assert.ok(strings.includes(`"${l}"`), l);
 });
@@ -151,7 +151,7 @@ test("promo colours: Pulse's indigo inside the box only, never IndiCharts' red o
   assert.match(c, /#A9A3FF/i);
   assert.doesNotMatch(c, /var\(--hl\)|var\(--link\)/);
   // every class a rule names is the promo's own, so nothing outside the box changes
-  const OWN = new Set(["promo", "in", "side", "ptop", "pico", "ph", "pb", "pcta", "pweb", "pqr", "pstores", "pios", "pplay", "pshot"]);
+  const OWN = new Set(["promo", "in", "side", "pt", "ph", "pb", "pm", "pc", "pw", "pq", "pa", "pg"]);
   for (const rule of c.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+\{/g)!.map((s) => s.trim()).filter((r) => !r.startsWith("@"))) {
     const classes = [...rule.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]);
     assert.ok(classes.some((k) => k !== "in" && k !== "side") || /data-store/.test(rule), `${rule} names a promo part`);
@@ -195,4 +195,12 @@ test("production: the promo shows and no ad box does", production, () => {
     assert.doesNotMatch(h, /class="ad /, p);
   }
   assert.equal(promos(page("/economy/gsdp/goa/"), "side").length, 1);
+});
+
+test("fix round 1: the wide in-content promo is two columns (copy, then the call to action centred), spare width shared evenly", () => {
+  const c = css("promo.css");
+  assert.match(c, /\.promo\.in\{[^}]*justify-content:space-evenly/, "the spare width split evenly around the two columns");
+  assert.match(c, /\.in \.pc\{[^}]*grid-area:1\/2\/4;align-self:center/, "the call to action: the right column, centred");
+  assert.match(c, /\.side \.pm\{[^}]*width:100%;max-height:100%/, "the sidebar screenshot fills the space the copy leaves, never cropped at the sides");
+  assert.doesNotMatch(c, /grid-template-rows:auto auto auto 1fr auto\}/);
 });

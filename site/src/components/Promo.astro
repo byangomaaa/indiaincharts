@@ -1,9 +1,12 @@
 ---
 // The house promo for Pulse in a reserved ad space (docs/design-system.md "House promo (Pulse)"): kind "in" takes a
 // page's first in-content space (fixed height by breakpoint), "side" the rail's 300 x 600 space. Every line of the
-// approved wording is its own block line. The call to action follows the device in CSS: a website button on a mouse
-// and keyboard computer (the sidebar adds the QR code), the store badges on touch screens; promo.js keeps the badge of
-// the reader's phone. Not class "ad": the promo is in both builds, ad boxes are staging-only.
+// approved wording is its own block line. The call to action follows the device in CSS: the website button and the QR
+// code on a mouse and keyboard computer, the store badges on touch screens; promo.js keeps the badge of the reader's
+// phone. The sidebar (1000 px and wider) carries no badges, for bytes: a touch tablet gets the website button there and
+// the badges in the page's in-content promo. Links open in the same tab (no rel needed); the icon is decorative
+// (alt ""), the name follows it, and so is the screenshot (the copy says what the app does). Not class "ad": the promo is in both builds, ad boxes are staging-only. Short class names (pt top, ph headline,
+// pb body, pm screenshot, pc call to action, pw website, pq QR, pa App Store, pg Google Play) keep the bytes down.
 import "../styles/promo.css";
 import { PROMO, promoLines, type PromoId } from "../strings/promo.ts";
 import { APP_STORE, inVariant, playUrl, qrPath, railPaths, sideVariant, webUrl } from "../lib/promo.ts";
@@ -15,14 +18,9 @@ const v = Astro.props.v ?? (kind === "in" ? inVariant(path!) : sideVariant(path!
 if (!v) throw new Error(`promo: no in-content variant for ${path}`);
 const { h, b } = promoLines(v, state);
 ---
-<aside class={`promo ${kind}`} data-v={v} aria-label={PROMO.aria}>
-<div class="ptop"><img class="pico" src="/promo/pulse-icon.webp" width="40" height="40" alt={PROMO.icon} loading="lazy"><p><b>{PROMO.name}</b> <span>{PROMO.label}</span></p></div>
-<p class="ph">{h.map((l) => <><span>{l}</span> </>)}</p>
-<p class="pb">{b.map((l) => <><span>{l}</span> </>)}</p>
-{kind === "side" && <img class="pshot" src="/promo/pulse-home.webp" width="100" height="222" alt={PROMO.shot} loading="lazy">}
-<div class="pcta">
-<a class="pweb" href={webUrl(v)} rel="noopener">{PROMO.web}</a>
-{kind === "side" && <p class="pqr"><img src={qrPath(v)} width="112" height="112" alt={PROMO.qrAlt} loading="lazy"> <span>{PROMO.qr}</span></p>}
-<p class="pstores"><a class="pios" href={APP_STORE} rel="noopener"><img src="/promo/app-store-badge.svg" width="120" height="40" alt={PROMO.appStore} loading="lazy"></a><a class="pplay" href={playUrl(v)} rel="noopener"><img src="/promo/google-play-badge.png" width="155" height="60" alt={PROMO.play} loading="lazy"></a></p>
-</div>
+<aside class={`promo ${kind}`} aria-label={PROMO.aria}>
+<p class="pt"><img src="/promo/icon.webp" width="40" height="40" alt="" loading="lazy"><b>{PROMO.name}</b> <span>{PROMO.label}</span></p>
+<p class="ph">{h.map((l, i) => <>{i > 0 && " "}<span>{l}</span></>)}</p>
+<p class="pb">{b.map((l, i) => <>{i > 0 && " "}<span>{l}</span></>)}</p>
+<p class="pc"><img class="pm" src="/promo/home.webp" width="140" height="311" alt="" loading="lazy">{kind === "side" && <span class="pq"><img src={qrPath(v)} width="112" height="112" alt={PROMO.qrAlt} loading="lazy">{PROMO.qr}</span>}<a class="pw" href={webUrl(v)}>{PROMO.web}</a>{kind === "in" && <><a class="pa" href={APP_STORE}><img src="/promo/app-store.svg" width="120" height="40" alt={PROMO.appStore} loading="lazy"></a><a class="pg" href={playUrl(v)}><img src="/promo/play.png" width="155" height="60" alt={PROMO.play} loading="lazy"></a></>}</p>
 </aside>
