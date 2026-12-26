@@ -44,11 +44,12 @@ test("a missing local stylesheet is a problem", () => {
 
 // Headroom (Task 19 fix): a further data year must not push a page over the limit, so every built page keeps
 // HTML+CSS spare (the map's vertices are whole display units for this). 10,000 bytes until the Pulse promo
-// (2026-12-26) took about 5,800 on the largest state pages (in-content promo, sidebar promo, promo CSS); 4,000 since:
-// a data year adds about 830 bytes to a state page (a table row, two chart years), so about five more years fit
-// before the 100,000 limit (docs/decisions.md, 2026-12-26).
+// (2026-12-26) took about 5,800 on the largest state pages (in-content promo, sidebar promo, promo CSS); the promo's
+// fix round trimmed that by about 1,500, so 6,000 since (largest page 93,404 in production): a data year adds about
+// 830 bytes to a state page (a table row, two chart years), so about seven more years fit before the 100,000 limit
+// (docs/decisions.md, 2026-12-26).
 const DIST = join(import.meta.dirname, "..", "..", "site", "dist");
-test("the real build keeps at least 4,000 bytes of HTML+CSS headroom on every page", { skip: !existsSync(join(DIST, "index.html")) && "site/dist is missing: build the site first" }, () => {
-  const tight = pageWeights(DIST).filter((w) => w.htmlCss > 96000).map((w) => `${w.page} ${w.htmlCss}`);
+test("the real build keeps at least 6,000 bytes of HTML+CSS headroom on every page", { skip: !existsSync(join(DIST, "index.html")) && "site/dist is missing: build the site first" }, () => {
+  const tight = pageWeights(DIST).filter((w) => w.htmlCss > 94000).map((w) => `${w.page} ${w.htmlCss}`);
   assert.deepEqual(tight, []);
 });
