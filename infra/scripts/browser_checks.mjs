@@ -34,6 +34,12 @@
 // each of PICTURE_SIZES) is drawn through the download menu with the canvas calls recorded (DRAW_PROBE): no two text
 // lines overlap, no rule (a fill 3 px thin or less) or chart image crosses a text line, a chart image has a height,
 // and no text leaves the image.
+// Pulse promo (2026-12-26, promoChecks): on PROMO_PAGES at PROMO_WIDTHS, in light and dark, every visible promo box
+// has its fixed size (promoSize: in-content 300 px high below 640 px, 280 px from 640; sidebar 300 x 600), no line
+// of its wording is wider than its line or ends past the box, nothing ends below the box, and the page does not scroll
+// sideways. On a state page each of STORE_DEVICES shows only its call to action: a desktop the website button, an
+// iPhone the App Store badge, an Android phone the Google Play badge; with the promo scrolled into view no layout
+// shift is recorded (hiding a badge must not move anything).
 // Exit 1 on any failure, after the reports are written.
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -82,6 +88,35 @@ export const PICTURE_PAGES = [
 ];
 export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];
 export const RUNS = 3;
+
+// Pulse promo checks (promoChecks).
+export const PROMO_PAGES = ["/economy/gsdp/maharashtra/", "/economy/richest-state/", "/"];
+export const PROMO_WIDTHS = [360, 390, 1280];
+export const PROMO_SCHEMES = ["light", "dark"];
+export const promoSize = (kind, width) => (kind === "side" ? { h: 600, w: 300 } : { h: width < 640 ? 300 : 280 });
+// m: one promo box as promoBoxes measures it ({kind, v, h, w, right, bottom, contentBottom, lines: [{text, sw, cw, right}]}).
+export function promoProblems(label, width, m) {
+  const out = [], want = promoSize(m.kind, width), l = `${label}: ${m.kind} promo ${m.v}`;
+  if (m.h !== want.h) out.push(`${l} is ${m.h} px high, not ${want.h}`);
+  if (want.w && m.w !== want.w) out.push(`${l} is ${m.w} px wide, not ${want.w}`);
+  for (const x of m.lines) {
+    if (x.sw > x.cw) out.push(`${l}: "${x.text}" overflows its line (${x.sw} > ${x.cw})`);
+    if (x.right > m.right) out.push(`${l}: "${x.text}" ends at ${x.right}, past the box (${m.right})`);
+  }
+  if (m.contentBottom > m.bottom) out.push(`${l}: content ends at ${m.contentBottom}, below the box (${m.bottom})`);
+  return out;
+}
+// Devices for the call to action (Playwright device descriptors; null: a desktop browser, mouse and no touch).
+export const STORE_DEVICES = [
+  { name: "desktop", device: null, want: { web: true, ios: false, play: false } },
+  { name: "iPhone", device: "iPhone 13", want: { web: false, ios: true, play: false } },
+  { name: "Android", device: "Pixel 7", want: { web: false, ios: false, play: true } },
+];
+const CTA = { web: "website button", ios: "App Store badge", play: "Google Play badge" };
+export function storeProblems(label, device, seen) {
+  const want = STORE_DEVICES.find((d) => d.name === device).want;
+  return Object.keys(CTA).filter((k) => seen[k] !== want[k]).map((k) => `${label} (${device}): the ${CTA[k]} ${seen[k] ? "shows" : "does not show"}`);
+}
 
 // One check per kind of new link: a map unit on a state page, a state name in the ranking table.
 export const LINK_CHECKS = [
@@ -600,6 +635,60 @@ export async function linkChecks(browser, origin, fail) {
   }
 }
 
+const promoBoxes = (page) =>
+  page.evaluate(() => [...document.querySelectorAll(".promo")].filter((b) => b.getClientRects().length).map((b) => {
+    const r = b.getBoundingClientRect();
+    let contentBottom = 0;
+    b.querySelectorAll("*").forEach((e) => { if (e.getClientRects().length) contentBottom = Math.max(contentBottom, e.getBoundingClientRect().bottom); });
+    const lines = [...b.querySelectorAll(".ph span,.pb span")].map((s) => {
+      const g = document.createRange();
+      g.selectNodeContents(s);
+      return { text: s.textContent, sw: s.scrollWidth, cw: s.clientWidth, right: Math.round(Math.max(...[...g.getClientRects()].map((q) => q.right))) };
+    });
+    return { kind: b.classList.contains("side") ? "side" : "in", v: b.dataset.v, h: Math.round(r.height), w: Math.round(r.width),
+      right: Math.round(r.right), bottom: Math.round(r.bottom), contentBottom: Math.round(contentBottom), lines };
+  }));
+
+// Sums layout shifts (without recent input) from the first byte, as window.__shift.
+const SHIFT_PROBE = () => {
+  window.__shift = 0;
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift += e.value; }).observe({ type: "layout-shift", buffered: true });
+};
+
+export async function promoChecks(browser, origin, fail) {
+  for (const path of PROMO_PAGES) for (const width of PROMO_WIDTHS) for (const scheme of PROMO_SCHEMES) {
+    const label = `${path} at ${width} ${scheme}`;
+    const { page, finish } = await openPage(browser, origin + path, { width, height: width === DESKTOP ? 800 : 844 }, scheme);
+    const o = await overflow(page);
+    if (o.doc > o.inner) fail(`${label}: page scrolls sideways (scrollWidth ${o.doc} > ${o.inner})`);
+    const boxes = await promoBoxes(page);
+    if (boxes.filter((b) => b.kind === "in").length !== 1) fail(`${label}: ${boxes.filter((b) => b.kind === "in").length} in-content promos, not 1`);
+    if (width === DESKTOP && path !== "/" && !boxes.some((b) => b.kind === "side")) fail(`${label}: no sidebar promo`);
+    for (const b of boxes) for (const e of promoProblems(label, width, b)) fail(e);
+    for (const problem of await finish()) fail(`${label}: ${problem}`);
+  }
+  const { devices } = createRequire(new URL("../../site/package.json", import.meta.url))("playwright");
+  const path = PROMO_PAGES[0];
+  for (const d of STORE_DEVICES) {
+    const opts = d.device ? { ...devices[d.device] } : { viewport: { width: DESKTOP, height: 800 } };
+    delete opts.defaultBrowserType;
+    const context = await browser.newContext(opts);
+    await context.addInitScript(SHIFT_PROBE);
+    const page = await context.newPage();
+    await page.goto(origin + path, { waitUntil: "networkidle" });
+    const seen = await page.evaluate(() => {
+      const box = document.querySelector(".promo.in"), on = (sel) => { const e = box.querySelector(sel); return !!e && e.getClientRects().length > 0; };
+      box.scrollIntoView({ block: "center" });
+      return { web: on(".pweb"), ios: on(".pios"), play: on(".pplay") };
+    });
+    await page.waitForTimeout(500);
+    for (const e of storeProblems(path, d.name, seen)) fail(e);
+    const shift = await page.evaluate(() => window.__shift);
+    if (shift > 0) fail(`${path} (${d.name}): layout shift ${shift.toFixed(4)} with the promo in view`);
+    await context.close();
+  }
+}
+
 async function lighthouseRuns(lighthouse, url, port) {
   const runs = [];
   let settings;
@@ -682,6 +771,7 @@ export async function run(distDir, outDir = "browser-report") {
     await linkChecks(browser, origin, (m) => failures.push(m));
     await moreChecks(browser, origin, (m) => failures.push(m));
     await pictureChecks(browser, origin, (m) => failures.push(m));
+    await promoChecks(browser, origin, (m) => failures.push(m));
     // Content pages agree on main's left edge; home and /about/ (no rail) are the full content column from it.
     failures.push(...layoutProblems(mains, LAYOUT));
     const site = createRequire(new URL("../../site/package.json", import.meta.url));

@@ -196,3 +196,33 @@ test("share pictures (fix round 1): no two text lines overlap, no rule crosses t
   assert.ok(bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/maharashtra/") && bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/assam/"));
   assert.deepEqual(bc.PICTURE_SIZES, ["1200x675", "1080x1350", "1080x1920"]);
 });
+
+test("Pulse promo (2026-12-26): pages, widths and themes checked; fixed heights by kind and width", () => {
+  assert.deepEqual(bc.PROMO_PAGES, ["/economy/gsdp/maharashtra/", "/economy/richest-state/", "/"]);
+  assert.deepEqual(bc.PROMO_WIDTHS, [360, 390, 1280]);
+  assert.deepEqual(bc.PROMO_SCHEMES, ["light", "dark"]);
+  assert.deepEqual(bc.promoSize("in", 360), { h: 300 });
+  assert.deepEqual(bc.promoSize("in", 639), { h: 300 });
+  assert.deepEqual(bc.promoSize("in", 640), { h: 280 });
+  assert.deepEqual(bc.promoSize("side", 1280), { h: 600, w: 300 });
+});
+
+test("promoProblems: a wrong height or width, a line wider than the box, content below the box", () => {
+  const ok = { kind: "in", v: "B", h: 300, w: 358, right: 374, bottom: 600, lines: [{ text: "GSTIN checked.", sw: 90, cw: 90, right: 200 }], contentBottom: 580 };
+  assert.deepEqual(bc.promoProblems("/x at 390", 390, ok), []);
+  assert.match(bc.promoProblems("/x at 390", 390, { ...ok, h: 320 })[0], /in promo B is 320 px high, not 300/);
+  assert.match(bc.promoProblems("/x at 1280", 1280, { ...ok, kind: "side", h: 600, w: 290 })[0], /side promo B is 290 px wide, not 300/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, lines: [{ text: "long", sw: 120, cw: 90, right: 200 }] })[0], /"long" overflows its line/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, lines: [{ text: "wide", sw: 90, cw: 90, right: 380 }] })[0], /"wide" ends at 380, past the box/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, contentBottom: 610 })[0], /content ends at 610, below the box \(600\)/);
+});
+
+test("storeProblems: desktop shows the website button only; an iPhone the App Store badge; Android Google Play", () => {
+  assert.deepEqual(bc.STORE_DEVICES.map((d) => d.name), ["desktop", "iPhone", "Android"]);
+  assert.deepEqual(bc.storeProblems("x", "desktop", { web: true, ios: false, play: false }), []);
+  assert.deepEqual(bc.storeProblems("x", "iPhone", { web: false, ios: true, play: false }), []);
+  assert.deepEqual(bc.storeProblems("x", "Android", { web: false, ios: false, play: true }), []);
+  assert.deepEqual(bc.storeProblems("x", "iPhone", { web: false, ios: true, play: true }), ["x (iPhone): the Google Play badge shows"]);
+  assert.deepEqual(bc.storeProblems("x", "desktop", { web: false, ios: true, play: true }),
+    ["x (desktop): the website button does not show", "x (desktop): the App Store badge shows", "x (desktop): the Google Play badge shows"]);
+});
