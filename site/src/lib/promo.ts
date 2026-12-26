@@ -1,5 +1,5 @@
 // The house promo for Pulse (docs/design-system.md "House promo (Pulse)"): which variant a page shows, the tagged
-// links, and the sidebar's QR code (drawn at build time into a static SVG, /p/qr-{v}.svg).
+// links, and the in-content promo's QR code (drawn at build time into a static SVG, /p/qr-{v}.svg).
 import qrcode from "qrcode-generator";
 import type { PromoId } from "../strings/promo.ts";
 
