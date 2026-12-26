@@ -1,0 +1,53 @@
+/* House promo for Pulse, Ink design (owner approved 2026-12-26; docs/design-system.md "House promo (Pulse)";
+   Promo.astro). Every class here is the promo's own (.promo and its parts: pt top, ph headline, pb short line, pk tags,
+   pm screenshot, pc call to action, pw website, pq QR, pa App Store, pg Google Play), so nothing outside the box
+   changes. The field is the share cards' near-black (#141414; #000 with a 1 px ring on a dark page), Pulse's light
+   indigo #A9A3FF marks the headline's second part and the button is Pulse's indigo #3B2FC9 with white text: the same
+   in both page themes. Reserved sizes as minimums, so larger text or a 320 px screen grows the box instead of cutting
+   it (nothing is clipped; the content is static, so nothing shifts): in-content 300 px high on phones, 280 px from
+   640 px; sidebar 300 wide, 600 high. One grid, laid out by the box's own width (container query): narrow, the copy
+   with the app's screenshot beside its lower part and the call to action at the foot; from 700 px, three columns: the
+   copy with its tags, the screenshot, then the QR code (mouse and keyboard only) above the button, or the store badges.
+   The screenshot takes the height its rows leave (contain:size, so it never makes the box taller) and runs to the
+   box's foot. In the sidebar the copy and tags sit above the screenshot and the call to action lies over its foot.
+   Call to action by device: the button where a fine pointer can hover, else the store badges; promo.js marks
+   <html data-store> so a phone or tablet keeps its own badge. */
+.promo{--pp:16px;padding:var(--pp);border-radius:8px;background:#141414;color:#f1f1ef;display:grid;grid:auto auto auto auto 1fr/minmax(0,1fr) auto auto;row-gap:8px;container-type:inline-size}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .promo{background:#000;box-shadow:inset 0 0 0 1px #292929}}
+:root[data-theme=dark] .promo{background:#000;box-shadow:inset 0 0 0 1px #292929}
+.promo>*{grid-column:1;margin:0}
+.promo.in{min-height:300px;margin-top:16px}
+.pt{grid-column:1/-1;display:flow-root;line-height:1.2}
+.pt img{float:left;margin-right:10px;border-radius:9px}
+.pt b{display:block;margin-top:2px;font:700 1.05rem var(--fd)}
+.pt span,.pq{font-size:.8rem;color:#a9a9a6}
+.ph{grid-column:1/-1;font:condensed 700 2.4rem/1 var(--fd);text-wrap:balance}
+.ph em{display:block;font-style:normal;color:#A9A3FF}
+.pb{font-size:1.1rem;line-height:1.3;color:#d6d6d3;text-wrap:balance}
+.pk{flex-wrap:wrap;gap:6px;padding:0;list-style:none}
+.pk li{padding:0 11px;border-radius:99px;background:#262626;color:#ebebe8;font-size:.85rem;font-weight:600;line-height:28px}
+.pm{grid-area:3/2/-1;width:92px;margin-left:12px;height:calc(100% + var(--pp));contain:size;aspect-ratio:auto;object-fit:cover;object-position:top;border:5px solid #262626;border-bottom:0;border-radius:16px 16px 0 0}
+.pc{grid-row:5;align-self:end;display:flex;flex-wrap:wrap;align-items:center}
+.pk,.pq,.pw{display:none}
+.pw{line-height:44px;padding:0 20px;border-radius:6px;background:#3B2FC9;color:#fff;font-weight:700;text-align:center;text-decoration:none;white-space:nowrap}
+.pw:hover{opacity:.9}
+.pa{padding:10px}.pa,.pg{line-height:0}
+.pq{justify-items:center;gap:8px}
+[data-store=ios] .pg,[data-store=android] .pa{display:none}
+@media (max-width:639px){.pa,[data-store=android] .pg{margin-left:-10px}}
+@media (min-width:640px){.promo{--pp:20px}.promo.in{min-height:280px}}
+@container (min-width:700px){
+ .pt,.ph{grid-column:1}
+ .ph{font-size:2.5rem}.pb{font-size:1.15rem}
+ .pk{display:flex;margin-top:4px}
+ .pm{grid-area:1/2/-1;width:150px;margin-left:20px}
+ .pc{grid-area:1/3/-1;align-self:center;flex-flow:column;gap:10px;width:160px;margin-left:20px}
+}
+@media (hover:hover) and (pointer:fine){.pa,.pg{display:none}.pw{display:block}@container (min-width:700px){.pq{display:grid}}}
+.promo.side{width:300px;min-height:600px}
+.side .ph{font-size:2.2rem}
+.side .pk{display:flex}
+.side .pm,.side .pc{grid-area:5/1}
+.side .pm{width:180px;margin:0;justify-self:center}
+.side .pc{justify-content:center}
+.side .pw{flex:1}

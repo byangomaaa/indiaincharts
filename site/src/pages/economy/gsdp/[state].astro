@@ -16,6 +16,7 @@ import Notes from "../../../components/Notes.astro";
 import MethodBlock from "../../../components/MethodBlock.astro";
 import Related from "../../../components/Related.astro";
 import AdSlot from "../../../components/AdSlot.astro";
+import Promo from "../../../components/Promo.astro";
 import AllStates from "../../../components/AllStates.astro";
 import { pagesOf, type StateFacts } from "../../../lib/facts.ts";
 import { embedCode, strong } from "../../../lib/text.ts";
@@ -45,7 +46,7 @@ const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.cur }, { v: r.con, rn
   </Fragment>
   <section aria-labelledby="h-share" id="card"><h2 id="h-share">{S.shareH}</h2><figure class="cardfig shot"><ShareCard f={f} /><ShareStrip fig="card" share={t.share.card} card={media.card} /></figure></section>
   <section aria-labelledby="h-trend" id="trend"><h2 id="h-trend">{t.trend_h2}</h2><p class="lede">{t.trend_lede}</p><div class="shot"><TrendChart trend={trend} /><p class="cap">{f.captions.trend}</p><ShareStrip fig="trend" share={t.share.trend} extras={["embed"]} /></div><pre class="embed" id="embed-code" hidden>{embed}</pre></section>
-  <AdSlot kind="in" />
+  <Promo kind="in" path={f.path} state={f.name} />
   <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{t.rank_h2}</h2><p class="lede">{t.rank_lede} <a href={t.rank_all.href}>{t.rank_all.text}</a></p><figure class="shot"><RankBars bars={bars} aria={t.bars_aria} here={f.path} /><div class="capline"><p class="cap">{f.captions.rank}</p><span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} /></figure></section>
   <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} cls="gt" hint /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
   <AdSlot kind="in" />

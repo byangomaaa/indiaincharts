@@ -42,7 +42,7 @@ test("img-src allows blob: (share images) and connect-src the media host, on eve
   for (const env of ["staging", "production"]) {
     const csp = blocks(headersFor(env))["/*"].find((l) => l.startsWith("Content-Security-Policy:"));
     assert.match(csp, /img-src 'self' https:\/\/media\.indicharts\.com data: blob:;/);
-    assert.match(csp, /connect-src 'self' https:\/\/media\.indicharts\.com;/);
+    assert.match(csp, /connect-src 'self' https:\/\/media\.indicharts\.com[ ;]/);
     assert.match(csp, /frame-ancestors 'none'/, "/* keeps frame-ancestors 'none'");
   }
 });
@@ -111,4 +111,17 @@ test("MEDIA_OUT must be an absolute path; unset means site/.media", () => {
   assert.ok(MEDIA_OUT.endsWith(join("site", ".media") + "/") || MEDIA_OUT.endsWith(join("site", ".media")));
   assert.equal(mediaOutDir({ MEDIA_OUT: "/tmp/m" }), "/tmp/m");
   assert.throws(() => mediaOutDir({ MEDIA_OUT: "site/.media" }), /absolute/);
+});
+
+test("production CSP allows the Cloudflare Web Analytics beacon; staging and the embed page do not", () => {
+  const prod = blocks(headersFor("production"))["/*"].find((l) => l.startsWith("Content-Security-Policy:"));
+  assert.match(prod, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
+  assert.match(prod, /connect-src 'self' https:\/\/media\.indicharts\.com https:\/\/cloudflareinsights\.com;/);
+  for (const env of ["staging", "production"]) {
+    const b = blocks(headersFor(env));
+    const embed = b["/embed/*"].find((l) => l.startsWith("Content-Security-Policy:"));
+    assert.doesNotMatch(embed, /cloudflareinsights/, `${env}: embed page`);
+  }
+  const stg = blocks(headersFor("staging"))["/*"].find((l) => l.startsWith("Content-Security-Policy:"));
+  assert.doesNotMatch(stg, /cloudflareinsights/);
 });

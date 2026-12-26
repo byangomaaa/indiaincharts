@@ -196,3 +196,52 @@ test("share pictures (fix round 1): no two text lines overlap, no rule crosses t
   assert.ok(bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/maharashtra/") && bc.PICTURE_PAGES.some((p) => p.path === "/economy/gsdp/assam/"));
   assert.deepEqual(bc.PICTURE_SIZES, ["1200x675", "1080x1350", "1080x1920"]);
 });
+
+test("Pulse promo (2026-12-26): pages, widths and themes checked; fixed heights by kind and width", () => {
+  assert.deepEqual(bc.PROMO_PAGES, ["/economy/gsdp/maharashtra/", "/economy/richest-state/", "/"]);
+  assert.deepEqual(bc.PROMO_WIDTHS, [360, 390, 1280]);
+  assert.deepEqual(bc.PROMO_SCHEMES, ["light", "dark"]);
+  assert.deepEqual(bc.promoSize("in", 360), { h: 300 });
+  assert.deepEqual(bc.promoSize("in", 639), { h: 300 });
+  assert.deepEqual(bc.promoSize("in", 640), { h: 280 });
+  assert.deepEqual(bc.promoSize("side", 1280), { h: 600, w: 300 });
+});
+
+test("promoProblems: a wrong height or width, a line wider than the box, content below the box", () => {
+  const ok = { kind: "in", v: "B", h: 300, w: 358, right: 374, bottom: 600, lines: [{ text: "GSTIN checked.", sw: 90, cw: 90, right: 200 }], contentBottom: 580 };
+  assert.deepEqual(bc.promoProblems("/x at 390", 390, ok), []);
+  assert.match(bc.promoProblems("/x at 390", 390, { ...ok, h: 320 })[0], /in promo B is 320 px high, not 300/);
+  assert.match(bc.promoProblems("/x at 1280", 1280, { ...ok, kind: "side", h: 600, w: 290 })[0], /side promo B is 290 px wide, not 300/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, lines: [{ text: "long", sw: 120, cw: 90, right: 200 }] })[0], /"long" overflows its line/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, lines: [{ text: "wide", sw: 90, cw: 90, right: 380 }] })[0], /"wide" ends at 380, past the box/);
+  assert.match(bc.promoProblems("/x", 390, { ...ok, contentBottom: 610 })[0], /content ends at 610, below the box \(600\)/);
+  // fix round 2: nothing may end right of the box either (a badge row wider than a 320 px box)
+  assert.match(bc.promoProblems("/x", 390, { ...ok, contentRight: 388 })[0], /content ends at 388, right of the box \(374\)/);
+  // grown: larger text or a narrow screen may make the box taller than its reserved height, never shorter
+  assert.deepEqual(bc.promoProblems("/x", 360, { ...ok, h: 340, bottom: 640 }, { grow: true }), []);
+  assert.match(bc.promoProblems("/x", 360, { ...ok, h: 290 }, { grow: true })[0], /in promo B is 290 px high, under 300/);
+});
+
+test("Pulse promo fix round 2: at 320 px, and at 360 px with 115 % text, the call to action stays inside the box", () => {
+  assert.deepEqual(bc.PROMO_FIT, [{ width: 320, text: 1 }, { width: 360, text: 1.15 }]);
+  assert.deepEqual(bc.PROMO_FIT_PAGES, ["/economy/gsdp/andaman-and-nicobar-islands/", "/economy/gsdp/maharashtra/", "/economy/richest-state/"]);
+  // every variant in both kinds at its reserved size, on a desktop and a touch screen with both badges (staging preview)
+  assert.equal(bc.PROMO_PREVIEW, "/admin/promo/");
+});
+
+test("storeProblems: desktop shows the website button only; an iPhone the App Store badge; Android Google Play", () => {
+  assert.deepEqual(bc.STORE_DEVICES.map((d) => d.name), ["desktop", "iPhone", "Android", "iPad"]);
+  // fix round 2: an iPad in landscape (1180 px, touch, iPad user agent) shows the rail, and its sidebar promo too
+  // must show the App Store badge
+  const ipad = bc.STORE_DEVICES.find((d) => d.name === "iPad");
+  assert.equal(ipad.device.viewport.width, 1180);
+  assert.ok(ipad.device.hasTouch && /iPad/.test(ipad.device.userAgent));
+  assert.deepEqual(ipad.want, { web: false, ios: true, play: false });
+  assert.equal(ipad.side, true);
+  assert.deepEqual(bc.storeProblems("x", "desktop", { web: true, ios: false, play: false }), []);
+  assert.deepEqual(bc.storeProblems("x", "iPhone", { web: false, ios: true, play: false }), []);
+  assert.deepEqual(bc.storeProblems("x", "Android", { web: false, ios: false, play: true }), []);
+  assert.deepEqual(bc.storeProblems("x", "iPhone", { web: false, ios: true, play: true }), ["x (iPhone): the Google Play badge shows"]);
+  assert.deepEqual(bc.storeProblems("x", "desktop", { web: false, ios: true, play: true }),
+    ["x (desktop): the website button does not show", "x (desktop): the App Store badge shows", "x (desktop): the Google Play badge shows"]);
+});

@@ -299,3 +299,37 @@ Owner approved after the design self-assessment; change 3 on phones and desktop.
 - Also fixed: year-table caption now says "with" (true at every width); share pictures lay the text column out from measured heights (the Maharashtra/Assam 1200×675 map pictures had rule lines through the headline and address); a browser check now draws 84 pictures and fails on any overlap.
 - Checks: pipeline 227, infra 139, site unit 59 + env-gated 269 (staging) / 220 (production), page_checks 44/43 pages 0 problems, browser checks pass; max page 89,202 bytes; LCP ≈1,053 ms; CLS 0. Task review: spec ✅, approved; fix round re-review: 3/3 addressed.
 - Deferred: printing a ranking page prints 10 rows; the 1080×1920 table picture cuts the third column header to two lines (pre-existing); no-JS hover outline on the ranking leader sits under its ring.
+
+## Release: Phase 1 part 3 to production (2026-12-25)
+
+- [x] `MEDIA_FIRST_DEPLOY=1` set (owner asked Claude to set it), release PR #34 (staging → main) with all rulings and deferred minors; checks green
+- [x] Owner merged #34; deploy-production 51793530961 green; live-check 51793632140 green
+- [x] Verified: media.indicharts.com/manifest.json 200 with 103 files; indicharts.com 302 to the Access login; www 301 to indicharts.com
+- [x] `MEDIA_FIRST_DEPLOY` deleted
+
+## Launch (started 2026-12-25)
+
+Order: things the public site needs first, then open it, then tell search engines. Owner does dashboard steps one at a time; Claude does code and checks.
+
+- [x] 1. Email Routing: contact@indicharts.com forwards to the owner's inbox (dashboard); test mail arrives — done 2026-12-25 (MX + SPF live; first mail landed in spam, owner adds a Gmail filter)
+- [ ] 2. Web Analytics: site added in Cloudflare (manual snippet, not automatic injection); Claude adds the beacon to production pages only, allows it in the CSP (script-src static.cloudflareinsights.com, connect-src cloudflareinsights.com), updates the Privacy page; PR → staging → owner merges release into main
+- [ ] 3. AI crawlers: "Block AI bots" off and Cloudflare's managed robots.txt off for indicharts.com; Claude checks production robots.txt and llms.txt
+- [ ] 4. Remove the Access lock on indicharts.com (owner deletes the Access application); Claude sets PRODUCTION_LOCKED=false and runs live-check (staging stays locked)
+- [ ] 5. Search Console (domain property, DNS verification) + sitemap-index.xml; Bing Webmaster Tools import from Search Console; Claude checks fetches
+
+## Before the next yearly GDP release (expected mid-2027)
+
+- [ ] Slim the state pages by 2–3 KB (largest page 93,947 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
+
+## Pulse promo redesign: Ink (owner approved 2026-12-26)
+
+Owner chose direction 1 "Ink" from `site/prototype/promo-options/` and approved the short copy (headline with one highlighted phrase, one short line, three tags).
+
+- [x] Tests first: new wording (h: plain + highlighted part, b: one line, t: three tags), structure (em, tag list, screenshot beside the copy, QR + "Get the app" in the wide in-content promo, no QR in the sidebar), Ink colours
+- [x] `strings/promo.ts`, `Promo.astro`, `promo.css`, QR route for all five variants
+- [x] Browser checks: reserved sizes still exact (300 / 280 / 300×600), nothing outside the box, call to action by device; screenshots at 360, 390, 1280, light and dark
+- [x] Budget: max page stays under 94,000 bytes
+- [x] Docs: `docs/design-system.md` "House promo (Pulse)", `docs/decisions.md`
+- [ ] PR into staging, checks green, merge, deploy, look at staging
+
+**Review (2026-12-26):** staging: page checks 0 problems, 293 tests pass, browser checks pass (exact 300 / 280 / 300×600, 320 px and 115 % text, call to action per device, CLS 0); production: 244 tests pass, largest page 93,956 bytes. Two findings while building: the screenshot's width and height attributes gave it an aspect ratio that still sized the rows (fixed with `aspect-ratio:auto`), and on state pages at 1280 px the content column is about 740 px, not 1090, so the three-column layout follows the box's width (container query), not the screen's.

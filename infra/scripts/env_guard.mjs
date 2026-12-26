@@ -14,6 +14,8 @@ function* walk(dir) {
   }
 }
 
+export const BEACON_SRC = "https://static.cloudflareinsights.com/beacon.min.js";
+
 export function checkBuild(distDir, env) {
   if (!ENVS.includes(env)) throw new Error(`unknown environment: "${env}"`);
   const problems = [];
@@ -29,6 +31,11 @@ export function checkBuild(distDir, env) {
       problems.push(`_headers: ${env} must send '${h}' on /*`);
 
   if (env === "staging") {
+    for (const file of walk(distDir)) {
+      if (!TEXT.has(extname(file))) continue;
+      if (/cloudflareinsights/i.test(readFileSync(file, "utf8")))
+        problems.push(`${relative(distDir, file)}: staging must not load Cloudflare Web Analytics (cloudflareinsights)`);
+    }
     if (headers !== null && !/^\/\*\n(?:[ \t].*\n)*?[ \t]+X-Robots-Tag: noindex$/m.test(headers))
       problems.push("_headers: staging must send 'X-Robots-Tag: noindex' on /*");
     if (robots !== null && !/^Disallow: \/\s*$/m.test(robots)) problems.push("robots.txt: staging must 'Disallow: /'");
@@ -48,6 +55,9 @@ export function checkBuild(distDir, env) {
       if (/class="ad /.test(body)) problems.push(`${rel}: production contains an ad box (class="ad ")`);
       if (/(?:src|href)="\/media\//.test(body)) problems.push(`${rel}: production contains a /media/ path (media is served from the media host)`);
       if (/\.workers\.dev/i.test(body)) problems.push(`${rel}: production contains a '.workers.dev' address`);
+      // Every production page but the embed page counts visits (Cloudflare Web Analytics, launch 2026-12-26).
+      if (extname(file) === ".html" && rel !== join("embed", "index.html") && !body.includes(BEACON_SRC))
+        problems.push(`${rel}: production page without the analytics beacon (${BEACON_SRC})`);
     }
   }
   return problems;

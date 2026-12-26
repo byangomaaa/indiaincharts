@@ -7,10 +7,16 @@ import { fileURLToPath } from "node:url";
 export const ENVS = ["staging", "production"];
 const MEDIA_HOST = "https://media.indicharts.com";
 // blob: lets share.js draw images from SVG (Ruling R1); the media host serves cards and CSVs that share.js fetches.
-const policy = (frameAncestors) =>
+// Production pages (not the embed page) load the Cloudflare Web Analytics beacon, which posts to cloudflareinsights.com
+// (launch 2026-12-26); staging is never counted.
+const BEACON_SCRIPT = "https://static.cloudflareinsights.com";
+const BEACON_REPORT = "https://cloudflareinsights.com";
+const policy = (frameAncestors, analytics = false) =>
   `default-src 'self'; img-src 'self' ${MEDIA_HOST} data: blob:; style-src 'self'; ` +
-  `script-src 'self'; font-src 'self'; connect-src 'self' ${MEDIA_HOST}; frame-ancestors ${frameAncestors}; base-uri 'self'; form-action 'self'`;
+  `script-src 'self'${analytics ? ` ${BEACON_SCRIPT}` : ""}; font-src 'self'; ` +
+  `connect-src 'self' ${MEDIA_HOST}${analytics ? ` ${BEACON_REPORT}` : ""}; frame-ancestors ${frameAncestors}; base-uri 'self'; form-action 'self'`;
 export const CSP = policy("'none'");
+export const PRODUCTION_CSP = policy("'none'", true);
 // The embed page may be framed anywhere. Cloudflare joins every matching rule's headers, so the /* policy (and its
 // frame-ancestors 'none') is detached first; otherwise the browser would apply both policies.
 export const EMBED_CSP = policy("*");
@@ -25,7 +31,6 @@ export function mediaOutDir(env = process.env) {
   return env.MEDIA_OUT;
 }
 const COMMON = [
-  `Content-Security-Policy: ${CSP}`,
   "Strict-Transport-Security: max-age=31536000; includeSubDomains",
   "X-Content-Type-Options: nosniff",
   "Referrer-Policy: strict-origin-when-cross-origin",
@@ -38,7 +43,8 @@ function check(env) {
 
 export function headersFor(env) {
   check(env);
-  const lines = ["/*", ...COMMON.map((h) => `  ${h}`)];
+  const csp = env === "production" ? PRODUCTION_CSP : CSP;
+  const lines = ["/*", `  Content-Security-Policy: ${csp}`, ...COMMON.map((h) => `  ${h}`)];
   if (env === "staging") lines.push("  X-Robots-Tag: noindex");
   lines.push("/embed/*", "  ! Content-Security-Policy", `  Content-Security-Policy: ${EMBED_CSP}`);
   return lines.join("\n") + "\n";

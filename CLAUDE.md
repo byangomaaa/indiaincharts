@@ -6,13 +6,13 @@
 
 ---
 
-## Current status (updated 2026-12-23)
+## Current status (updated 2026-12-25)
 
 **Phase 1 part 1 — Foundation: done (2026-12-21).** Three Cloudflare Workers (static assets only) deploy from GitHub Actions after the checks pass: `indicharts.com` (locked with Access until launch), `staging.indicharts.com` (locked with Access), `media.indicharts.com` (public). Branch protection on `staging` and `main`; every check was made to fail once on purpose and a rollback was proven (`tasks/todo.md`). Claude merges into `staging`; the owner merges into `main`.
 
 **Phase 1 part 2 — Data pipeline: done (2026-12-22).** `pipeline/` (Python standard library + httpx + pypdf) fills `/data` with append-only CSV tables: MoSPI state GDP/per capita and CPI (both bases, linked ×0.5267), RBI Handbook for Assam and Haryana, NITI MPI. Every run ends in pass, hold or fail. The data robot (GitHub App `indicharts-data-robot`, environment `data-robot`) runs daily at 06:30 IST: a pass merges itself into staging and is promoted to main after a green staging deploy; a hold waits for the owner; reminder issues for downloads due and late releases; admin page at `staging.indicharts.com/admin/` (staging only). Fail, hold, no-duplicate and reminder proven (`tasks/todo.md`); the first real pass is expected with CPI Dec 2026 (~12 Jan 2027). Runbook: `docs/runbook.md` → Data robot. **Next:** Phase 1 part 3, the Site spec.
 
-**Phase 1 part 3 — Site: built (2026-12-23); PR into staging pending; owner review next.** `site/` (Astro) renders 35 content pages (32 state GDP, richest, poorest, inflation calculator) plus home, 6 site pages and the embed page from the facts that `pipeline/` computes and checks (`indicharts-pipeline facts`); share cards, CSVs and embed SVGs go to the media host. New checks: `page_checks` (sections, text standard, links, JSON-LD) and browser checks with Lighthouse in the `pages` job. Review list: `docs/review/2026-12-23.md`. Runbook: `docs/runbook.md` → Site build. First production deploy needs the owner's `MEDIA_FIRST_DEPLOY=1` variable (runbook).
+**Phase 1 part 3 — Site: done (2026-12-25).** `site/` (Astro) renders 35 content pages (32 state GDP, richest, poorest, inflation calculator) plus home, 6 site pages and the embed page from the facts that `pipeline/` computes and checks (`indicharts-pipeline facts`); share cards, CSVs and embed SVGs go to the media host. Checks: `page_checks` (sections, text standard, links, JSON-LD) and browser checks with Lighthouse (and an overlap check of every share picture) in the required `pages` job. Owner review changes (#31), internal links (#32) and design polish (#33) merged; released to production 2026-12-25 (PR #34, deploy-production 51793530961, live-check 51793632140; media manifest 103 files; `MEDIA_FIRST_DEPLOY` removed). indicharts.com stays behind Access until launch. Runbook: `docs/runbook.md` → Site build. **Next:** Launch (Search Console/Bing + sitemaps, Web Analytics + CSP beacon, Email Routing, AI crawlers allowed, remove the Access lock), then wave 2 (32 income-per-person pages).
 
 **Phase 0 — Discovery: done** (PRs #1 and #2 merged).
 

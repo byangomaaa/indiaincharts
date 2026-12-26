@@ -264,11 +264,11 @@
   };
   // ---- the menu: one per picture, filled for "download" or for the Instagram note ----
   var tpl = document.getElementById("share-tpl"), openBtn = null;
-  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts) or an in-content ad is below
+  var place = function (m, btn) {  // open below the strip, or above it when there is no room (the phone anchor ad counts) or an in-content ad or promo is below
     m.classList.remove("up");
     var anc = document.querySelector(".ad.anchor"), ah = anc && getComputedStyle(anc).display !== "none" ? anc.offsetHeight : 0;
     var r = btn.getBoundingClientRect(), h = m.offsetHeight, d = r.bottom + 6, u = r.top - 6 - h;
-    var ad = function (a, z) { return [].some.call(document.querySelectorAll(".ad.in"), function (x) { var q = x.getBoundingClientRect(); return q.top < z && q.bottom > a; }); };
+    var ad = function (a, z) { return [].some.call(document.querySelectorAll(".ad.in,.promo.in"), function (x) { var q = x.getBoundingClientRect(); return q.top < z && q.bottom > a; }); };
     var hide = ad(d, d + h);
     if ((d + h > innerHeight - ah || hide) && !ad(u, u + h) && (u > 0 || hide)) { m.classList.add("up"); if (u < 0) scrollBy(0, u - 8); }
     else if (d + h > innerHeight - ah) m.scrollIntoView({ block: "nearest" });

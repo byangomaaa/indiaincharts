@@ -1,5 +1,6 @@
 ---
 import SitePage from "../layouts/SitePage.astro";
+import Promo from "../components/Promo.astro";
 import { loadPage } from "../lib/facts.ts";
 import { S } from "../strings/en.ts";
 import { sourceLine } from "../lib/site.ts";
@@ -10,6 +11,7 @@ const lines = [sourceLine(loadPage("richest-state"), "Source: MoSPI, National Ac
 <SitePage name="About" path="/about/" meta="IndiCharts is an independent project that turns published Indian government statistics into charts, tables and short summaries.">
   <section aria-labelledby="h-about"><h2 id="h-about">The project</h2>
     <p>IndiCharts is an independent project by Byangomaaa. It turns published Indian government statistics into charts, tables and short summaries, with the source of every figure.</p></section>
+  <Promo kind="in" path="/about/" />
   <section aria-labelledby="h-src"><h2 id="h-src">Sources</h2>
     <ul class="plain">{lines.map((l) => <li>{l}</li>)}</ul>
     <p class="mlink">How each figure is computed: <a href={S.methodologyHref}>{S.methodology}</a></p></section>

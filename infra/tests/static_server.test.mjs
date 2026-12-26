@@ -37,6 +37,7 @@ test("contentType covers the site's file kinds", () => {
   assert.equal(contentType("x.mjs"), "text/javascript; charset=utf-8");
   assert.equal(contentType("x.svg"), "image/svg+xml");
   assert.equal(contentType("x.png"), "image/png");
+  assert.equal(contentType("x.webp"), "image/webp");  // the Pulse promo icon and screenshot
   assert.equal(contentType("x.woff2"), "font/woff2");
   assert.equal(contentType("x.json"), "application/json");
   assert.equal(contentType("x.csv"), "text/csv; charset=utf-8");

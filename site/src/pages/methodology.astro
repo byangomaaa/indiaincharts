@@ -1,5 +1,6 @@
 ---
 import SitePage from "../layouts/SitePage.astro";
+import Promo from "../components/Promo.astro";
 import { loadPage } from "../lib/facts.ts";
 import { methodRows, sourceLine } from "../lib/site.ts";
 import { MAP_CREDIT } from "../strings/en.ts";
@@ -17,6 +18,7 @@ const calcRows = methodRows(calc, ["Index", "Base", "Averages"]);
     <p class="credit">{sourceLine(ranking, "Source: MoSPI, National Accounts")}</p>
     <p>Assam and Haryana take their figures from the RBI Handbook of Statistics on Indian States.</p>
     <p class="credit">{sourceLine(gdp, "Source: RBI")}</p></section>
+  <Promo kind="in" path="/methodology/" />
   <section aria-labelledby="h-m2"><h2 id="h-m2">Poverty share</h2>
     <p>The poverty share is the headcount ratio of the National Multidimensional Poverty Index: the share of a state's people who are poor on the index.</p>
     <p class="credit">{sourceLine(poverty, "Source: NITI Aayog")}</p></section>
