@@ -41,7 +41,7 @@ test("media.json names a card and a CSV for every page, an embed for every state
   const { facts } = once();
   const media = json(join(facts, "media.json"));
   const site = json(join(facts, "site.json"));
-  assert.equal(Object.keys(media).length, 36 + income());
+  assert.equal(Object.keys(media).length, 38 + income());
   assert.match(media.site.card, NAME);
   for (const p of site.pages) {
     const m = media[p.page_id];
@@ -62,13 +62,13 @@ test("every file is named by the first 8 hex characters of its SHA-256", built, 
     const h8 = createHash("sha256").update(readFileSync(join(out, rel))).digest("hex").slice(0, 8);
     assert.ok(f.includes(`.${h8}.`), rel);
   }
-  assert.equal(files(out, "cards").length, 36 + income());
+  assert.equal(files(out, "cards").length, 38 + income());
 });
 
 test("one CSV per page built from the facts csv, RFC 4180, the last column page", built, () => {
   const { out, facts } = once();
   const media = json(join(facts, "media.json"));
-  assert.equal(files(out, "csv").length, 35 + income());
+  assert.equal(files(out, "csv").length, 37 + income());
   for (const p of json(join(facts, "site.json")).pages) {
     const f = json(join(facts, `${p.page_id}.json`));
     const text = readFileSync(join(out, media[p.page_id].csv), "utf8");

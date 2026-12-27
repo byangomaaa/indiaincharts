@@ -47,7 +47,7 @@ def test_state_texts_rank_one(inp, pages):
     assert t["rank_h2"] == "Maharashtra is 1.48 times the size of Tamil Nadu"
     assert t["rank_lede"] == ("GSDP at current prices, ₹ lakh crore, 2024-25. The 10 largest of 32 states and UTs "
                               "with a figure.")
-    assert t["rank_all"] == {"text": "All 32 ranked", "href": "/economy/richest-state/"}
+    assert t["rank_all"] == {"text": "All 32 ranked", "href": "/economy/gsdp/ranking/"}
     assert t["bars_aria"] == "Top 10 states and UTs by GSDP, 2024-25, ₹ lakh crore"
     assert t["map_aria"] == ("Map of India by state and UT, shaded by GSDP in 2024-25, darker is larger. "
                              "Maharashtra is shown in red. Hatched: no figure.")
@@ -67,7 +67,7 @@ def test_state_texts_rank_one(inp, pages):
                                  "2024-25")
     assert s["map"]["sub"] == "Maharashtra in red. Darker shade: larger GSDP. Hatched: no figure."
     assert s["map"]["credit"] == "Boundaries: Survey of India."
-    assert s["map"]["link"] == s["rank"]["link"] == "https://indicharts.com/economy/richest-state/"
+    assert s["map"]["link"] == s["rank"]["link"] == "https://indicharts.com/economy/gsdp/ranking/"
     assert s["card"] == {"title": "GDP of Maharashtra, 2025-26: ₹51.01 lakh crore", "sub": "",
                          "link": "https://indicharts.com/economy/gsdp/maharashtra/#card", "source": MOSPI}
     assert s["trend"]["title"] == t["trend_h2"]
@@ -162,7 +162,8 @@ def test_ranking_texts(inp, pages):
     assert t["table_caption"] == ("Figure after each value: rank, 1 = highest value. A dash marks a figure not "
                                   "available in this dataset. Source: MoSPI; RBI.")
     assert [x["id"] for x in t["toc"]] == ["map", "stand", "rank", "table", "summary", "method", "related"]
-    assert t["siblings"][0] == {"name": "Maharashtra", "path": "/economy/gsdp/maharashtra/",
+    assert [x["label"] for x in t["siblings"][:2]] == ["State-wise GDP of India", "State-wise per capita income of India"]
+    assert t["siblings"][2] == {"name": "Maharashtra", "path": "/economy/gsdp/maharashtra/",
                                 "label": "GDP of Maharashtra"}
 
     p = _texts(inp, pages, "poorest")
@@ -200,7 +201,8 @@ def test_calc_texts(inp, pages):
     assert t["toc"] == [{"id": "calc", "label": "Calculator"}, {"id": "chart", "label": "Chart"},
                         {"id": "table", "label": "Table"}, {"id": "method", "label": "Source and method"}]
     assert t["credit"] == CPI + " Chart: IndiCharts, CC BY 4.0."
-    assert [x["path"] for x in t["siblings"]] == ["/economy/richest-state/", "/economy/poorest-state/"]
+    assert [x["path"] for x in t["siblings"]] == [
+        "/economy/richest-state/", "/economy/poorest-state/", "/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/"]
 
 
 def test_texts_are_deterministic_and_clean(inp, pages):

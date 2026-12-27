@@ -91,16 +91,19 @@ export const HOME = {
   mapAria: "Map of India: select a state or union territory to open its page",
   answersH: "Headline answers",
   statesH: (n: number) => `GDP of ${n} states and union territories`,
+  tablesH: "Tables by state and year",
+  tables: [{ label: "State-wise GDP of India", href: "/economy/gsdp/ranking/" }, { label: "State-wise per capita income of India", href: "/economy/per-capita-income/ranking/" }],
   toolH: "Inflation calculator",
   toolText: "Convert an amount between two years with the Consumer Price Index.",
   toolLink: "Open the inflation calculator",
 } as const;
 
-// The explore line on the calculator and the site pages (Task 19: no dead ends). "GDP by state" opens the home
-// page's list of state pages; on a page that carries the all-states block itself, it points at that block.
+// The explore line on the calculator and the site pages (Task 19: no dead ends). The two state-by-year
+// tables, then both rankings.
 export const EXPLORE = {
   label: "Explore:",
-  links: [{ label: "GDP by state", href: "/#states" }, { label: "Richest state", href: "/economy/richest-state/" },
+  links: [{ label: "State-wise GDP", href: "/economy/gsdp/ranking/" }, { label: "State-wise per capita income", href: "/economy/per-capita-income/ranking/" },
+          { label: "Richest state", href: "/economy/richest-state/" },
           { label: "Poorest state", href: "/economy/poorest-state/" }],
 } as const;
 

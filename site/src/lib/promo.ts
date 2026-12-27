@@ -16,11 +16,13 @@ export const qrPath = (v: PromoId) => `/p/qr-${id(v)}.svg`;
 // Corrections, the embed page, 404, admin).
 const FIXED: Record<string, PromoId> = {
   "/": "A", "/economy/richest-state/": "A", "/economy/poorest-state/": "E", "/tools/inflation-calculator/": "C",
+  "/economy/gsdp/ranking/": "C", "/economy/per-capita-income/ranking/": "A",
   "/about/": "C", "/methodology/": "E",
 };
 export function inVariant(path: string): PromoId | null {
+  if (FIXED[path]) return FIXED[path];
   if (/^\/economy\/(gsdp|per-capita-income)\/[^/]+\/$/.test(path)) return "B";
-  return FIXED[path] ?? null;
+  return null;
 }
 
 // The sidebar promo (pages with a rail): the rotation by the page's place in the sorted list of rail pages, skipping

@@ -205,7 +205,7 @@ def test_citation_and_captions(inp, pages):
     cr = text.captions("ranking", pages["poorest"][1], inp)
     assert cr["bars:m"] == "Data: 2019-21. Source: NITI Aayog." and set(cr) >= {"map:p", "map:m", "bars:p", "table"}
     assert text.captions("calc", pages["calc"][1], inp)["chart"] == "Data: 2013 to 2025. Source: MoSPI."
-    assert text.MAP_SHARE_TARGET == "/economy/richest-state/"
+    assert text.STATEWISE == {"g": "/economy/gsdp/ranking/", "p": "/economy/per-capita-income/ranking/"}
 
 
 def test_banned_phrases():

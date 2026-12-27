@@ -15,7 +15,8 @@ from .load import RBI_GEOS, Inputs, last_updated
 
 SITE = "https://indicharts.com"
 SUFFIX = " | IndiCharts"
-MAP_SHARE_TARGET = f"/economy/{slugs.RICHEST}/"  # until /economy/gsdp/ranking/ exists
+# The state-by-year table of each measure (statewise.py): where "All 32 ranked" and a shared state map lead.
+STATEWISE = {"g": "/economy/gsdp/ranking/", "p": "/economy/per-capita-income/ranking/"}
 
 BANNED = ["we", "our", "you may see", "don't worry", "simply", "just", "amazing"]
 
@@ -236,6 +237,17 @@ def _method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
                 ("Growth", "Computed from the figures at 2011-12 prices."),
                 ("Ranks", f"Given for the years in which all {n} have a figure; the latest is {ry}."),
                 ("Sources", _sources_row(f, inp))]
+    if kind == "statewise":
+        ry, n, gdp = f["rank_year"], f["n_rank"], f["measure"] == "g"
+        return [("Measure", "Gross State Domestic Product (GSDP), the GDP of a state." if gdp else
+                 "Per-capita net state domestic product (NSDP), also called income per person."),
+                ("Coverage", f"{n} of {n_units} states and UTs, {f['first']} to {f['latest']}."),
+                ("Base year", "2011-12."),
+                ("Prices", ("The table is at current prices, each year's rupees. The CSV also has 2011-12 prices, which "
+                            "remove inflation.")),
+                ("Growth", f"The average change a year from {f['first']} to {ry}, computed from figures at 2011-12 prices."),
+                ("Ranks", f"{ry}, the latest year with a figure for every state and UT ranked."),
+                gaps, ("Sources", _sources_row(f, inp))]
     if kind == "ranking":
         yp = v["year_p"]
         if is_richest(f):
@@ -305,6 +317,12 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
         return {"map": caption(ry, every, boundaries=True), "trend": caption(span, own), "rank": caption(ry, every),
                 "table": caption(span, own),
                 "card": caption(" and ".join(dict.fromkeys(sorted({ry, f["latest"]}))), every)}
+    if kind == "statewise":
+        ry, src = f["rank_year"], short(f["datasets"])
+        over = caption(f"{f['first']} to {ry}", src)
+        return {"map": caption(ry, src, boundaries=True), "rank": over,
+                "table": caption(f"{f['first']} to {f['latest']}", src),
+                "card": over if f["measure"] == "g" else caption(ry, src)}
     if kind == "ranking":
         out = {}
         for m in f["measures"]:
@@ -332,6 +350,8 @@ def h1(kind: str, f: dict) -> str:
         return f"Per capita income of {f['name']}"
     if kind == "ranking":
         return "Richest state in India" if is_richest(f) else "Poorest state in India"
+    if kind == "statewise":
+        return "State-wise GDP of India" if f["measure"] == "g" else "State-wise per capita income of India"
     if kind == "calc":
         return "Inflation calculator"
     raise ValueError(f"unknown page kind {kind!r}")
@@ -346,6 +366,8 @@ def title(kind: str, f: dict) -> str:
     elif kind == "ranking":
         t = (f"Richest state in India by GDP and income per person, {v['year_p']}" if is_richest(f) else
              f"Poorest state in India by income per person and poverty, {v['year_p']}")
+    elif kind == "statewise":
+        t = f"{h1(kind, f)} {f['rank_year']}, and every year from {f['first']}"
     elif kind == "calc":
         t = f"Inflation calculator India: value of the rupee, {v['first_year']} to {month_label(f['default']['to'])}"
     else:
@@ -377,7 +399,7 @@ def _span(period: str) -> tuple[str, str]:
 
 
 def _temporal(kind: str, f: dict) -> str:
-    if kind in ("state", "income"):
+    if kind in ("state", "income", "statewise"):
         return f"{_span(f['first'])[0]}/{_span(f['latest'])[1]}"
     if kind == "ranking":
         spans = [_span(m["year"]) for m in f["measures"]]
@@ -438,6 +460,12 @@ def csv_rows(kind: str, f: dict, inp: Inputs) -> tuple[list[str], list[list[str]
         src = _csv_source(f, inp, own_datasets(f, inp))
         return header, [[r["year"], *(_plain(r[k]) for k in ("cur", "con", "growth", "rank")), src, page]
                         for r in f["table"]]
+    if kind == "statewise":
+        col = "gsdp" if f["measure"] == "g" else "income_per_person"
+        unit = "rs_lakh_crore" if f["measure"] == "g" else "rs"
+        header = ["state_or_ut", "year", f"{col}_current_prices_{unit}", f"{col}_2011_12_prices_{unit}", "rank",
+                  "source", "page"]
+        return header, [[*(_plain(c) for c in r[:5]), _csv_source(f, inp, {r[5]}), page] for r in f["csv_rows"]]
     if kind == "ranking":
         col = {"g": "gsdp_current_prices_rs_lakh_crore", "p": "income_per_person_rs",
                "m": "multidimensional_poverty_pct"}
