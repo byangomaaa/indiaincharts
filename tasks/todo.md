@@ -364,4 +364,6 @@ Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ra
 
 - [x] `license` on every content page's `Dataset`, pointing to the Terms page (`docs/decisions.md`); `page_checks` requires it
 - [x] Checks: 242 pipeline tests; staging 304 and production 251 site tests; page checks 0 problems; the field is on all 69 content pages in both builds
-- [ ] Owner merges the release into `main`, then clicks **Validate fix** in Search Console (Datasets report)
+- [x] Released to production 2026-12-27 (PR #54, deploy-production 52132404717, live-check 52132500527). Live site against the new build before the merge: only the `license` field differs on 69 pages, 8 pages identical; after it: all 77 identical
+- [x] Owner started **Validate fix** in Search Console 2026-12-27 (34 affected pages listed)
+- [ ] Google's validation result (email to the owner; days to about two weeks). If it fails, check the page it names
