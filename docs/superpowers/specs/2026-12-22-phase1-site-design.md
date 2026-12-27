@@ -198,7 +198,8 @@ Methodology holds the full method text that the pages link to. Corrections lists
   - `distribution`: our CSV, `encodingFormat` text/csv;
   - `isAccessibleForFree`, `creditText`, `dateModified`, `url`.
 
-  There is no `license` field, because MoSPI states no licence.
+  - `license` (added 2026-12-27, see `docs/decisions.md`): a custom licence pointing to our Terms page, because
+    MoSPI states no licence of its own.
 - **All pages** get `BreadcrumbList`.
 - **The home page** gets `Organization` (name, url, logo) and `WebSite`.
 - **No FAQ markup.**

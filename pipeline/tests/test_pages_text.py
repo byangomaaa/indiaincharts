@@ -156,7 +156,11 @@ def test_breadcrumbs_and_jsonld(inp, pages):
         j = text.jsonld(kind, f, "https://media.indicharts.com/csv/x.12345678.csv",
                         "https://media.indicharts.com/cards/x.12345678.png", inp)
         ds, bc = j["@graph"]
-        assert ds["@type"] == "Dataset" and "license" not in ds
+        assert ds["@type"] == "Dataset"
+        # Our terms, never a bare CC BY address: CC BY 4.0 covers the charts and text, not the source's figures.
+        assert ds["license"] == {
+            "@type": "CreativeWork", "url": "https://indicharts.com/terms/",
+            "name": "IndiCharts terms: charts and text CC BY 4.0; data under the terms of its source"}
         for k in ("name", "description", "creator", "temporalCoverage", "spatialCoverage", "isAccessibleForFree",
                   "creditText", "dateModified", "url"):
             assert ds[k], k

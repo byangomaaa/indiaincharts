@@ -15,6 +15,9 @@ from .load import RBI_GEOS, Inputs, last_updated
 
 SITE = "https://indicharts.com"
 SUFFIX = " | IndiCharts"
+# The Dataset's license: our terms page, not CC BY itself, which covers the charts and text but not the figures.
+LICENSE = {"@type": "CreativeWork", "url": SITE + "/terms/",
+           "name": "IndiCharts terms: charts and text CC BY 4.0; data under the terms of its source"}
 # The state-by-year table of each measure (statewise.py): where "All 32 ranked" and a shared state map lead.
 STATEWISE = {"g": "/economy/gsdp/ranking/", "p": "/economy/per-capita-income/ranking/"}
 
@@ -419,7 +422,7 @@ def jsonld(kind: str, f: dict, csv_url: str, card_url: str, inp: Inputs) -> dict
         "spatialCoverage": {"@type": "Place", "name": f"{f['name']}, India" if kind in ("state", "income") else "India"},
         "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": csv_url},
         "image": card_url, "isAccessibleForFree": True, "creditText": " ".join(sources(f, inp)),
-        "dateModified": last_updated(inp, f["obs"]).isoformat(),
+        "dateModified": last_updated(inp, f["obs"]).isoformat(), "license": LICENSE,
     }
     crumbs = {"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i, "name": c["name"], "item": SITE + c["path"]}
