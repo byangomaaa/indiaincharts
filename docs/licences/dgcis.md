@@ -38,7 +38,7 @@
 > Thank you.
 >
 > Regards,
-> Prasenjit Sharma
+> Byangomaaa
 > IndiCharts
 
 Record the reply (date, sender, text, any conditions) here and save it under `evidence/`.
