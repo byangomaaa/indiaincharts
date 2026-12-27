@@ -359,3 +359,9 @@ Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ra
 - [x] Checks: 242 pipeline tests; staging 304 and production 251 site tests; page checks 0 problems; browser checks; looked at 390 and 1280, light and dark
 - [x] Owner approved both pages 2026-12-27; released to production the same day (PR #51, deploy-production 52128683199, live-check 52128773297; IndexNow announced 2 pages; all 76 sitemap addresses answer 200)
 - [ ] About 2027-01-02: check indexing in Search Console (Pages report)
+
+## Search Console: missing field "license" (2026-12-27)
+
+- [x] `license` on every content page's `Dataset`, pointing to the Terms page (`docs/decisions.md`); `page_checks` requires it
+- [x] Checks: 242 pipeline tests; staging 304 and production 251 site tests; page checks 0 problems; the field is on all 69 content pages in both builds
+- [ ] Owner merges the release into `main`, then clicks **Validate fix** in Search Console (Datasets report)

@@ -9,7 +9,8 @@ import { checkSite } from "../scripts/page_checks.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const LD = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 const DATASET = { "@type": "Dataset", name: "n", description: "d", creator: { "@type": "Organization", name: "o" },
-  distribution: { "@type": "DataDownload", contentUrl: "https://media.indicharts.com/csv/x.csv" }, temporalCoverage: "2020/2021", spatialCoverage: "India" };
+  distribution: { "@type": "DataDownload", contentUrl: "https://media.indicharts.com/csv/x.csv" }, temporalCoverage: "2020/2021", spatialCoverage: "India",
+  license: { "@type": "CreativeWork", name: "t", url: "https://indicharts.com/terms/" } };
 
 const GOOD = `<html><head>${LD({ "@graph": [DATASET, { "@type": "BreadcrumbList", itemListElement: [{}, {}] }] })}</head><body>
 <h1>GDP of Assam</h1><p class="answer">Assam was 17th.</p><figure class="mapfig"><svg></svg></figure>
@@ -111,9 +112,11 @@ test("an orphan page gives a problem; embed, 404 and admin are exempt", () => {
   assert.deepEqual(problems.filter((p) => /embed|404|admin/.test(p)), []);
 });
 
-test("a Dataset without creator, a one-item breadcrumb and an incomplete Organization give problems", () => {
+test("a Dataset without creator or license, a one-item breadcrumb and an incomplete Organization give problems", () => {
   const { creator, ...noCreator } = DATASET;
   has(run(build({ "x/index.html": OTHER(LD(noCreator)) })), /Dataset needs creator/);
+  const { license, ...noLicense } = DATASET;
+  has(run(build({ "x/index.html": OTHER(LD(noLicense)) })), /Dataset needs license/);
   has(run(build({ "x/index.html": OTHER(LD({ ...DATASET, distribution: {} })) })), /contentUrl/);
   has(run(build({ "x/index.html": OTHER(LD({ "@type": "BreadcrumbList", itemListElement: [{}] })) })), /BreadcrumbList/);
   has(run(build({ "x/index.html": OTHER(LD({ "@type": "Organization", name: "o" })) })), /Organization needs url/);
