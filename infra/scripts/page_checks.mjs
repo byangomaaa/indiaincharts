@@ -173,7 +173,7 @@ export function jsonld(html) {
   for (const n of nodes) {
     const types = [].concat(n["@type"] ?? []);
     if (types.includes("Dataset")) {
-      for (const k of ["name", "description", "creator", "temporalCoverage", "spatialCoverage"])
+      for (const k of ["name", "description", "creator", "temporalCoverage", "spatialCoverage", "license"])
         if (!has(n[k])) problems.push(`Dataset needs ${k}`);
       const d = [].concat(n.distribution ?? []);
       if (!d.some((x) => x && has(x.contentUrl))) problems.push("Dataset needs distribution.contentUrl");
