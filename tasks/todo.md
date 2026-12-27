@@ -357,4 +357,5 @@ Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ra
 - [x] Site: `StatewisePage.astro`, two routes, card, sitemap, llms.txt, links from home, the explore line, ranking and state pages
 - [x] Share picture of a wide table draws its first six columns; long names in bar pictures take two lines (one ran off the story image)
 - [x] Checks: 242 pipeline tests; staging 304 and production 251 site tests; page checks 0 problems; browser checks; looked at 390 and 1280, light and dark
-- [ ] Owner reviews both pages on staging, then the release into main
+- [x] Owner approved both pages 2026-12-27; released to production the same day (PR #51, deploy-production 52128683199, live-check 52128773297; IndexNow announced 2 pages; all 76 sitemap addresses answer 200)
+- [ ] About 2027-01-02: check indexing in Search Console (Pages report)
