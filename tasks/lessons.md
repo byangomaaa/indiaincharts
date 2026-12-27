@@ -91,3 +91,13 @@ The owner found the Cloudflare and GitHub set-up list too short to follow ("be m
 
 - **What happened:** I asked the owner to merge a structured-data change without saying what it does to search. The owner: the site runs on SEO, so think whether a suggestion could harm it.
 - **Rule:** before asking for a merge into `main`, build production from the exact release and compare every page, the sitemaps, `robots.txt` and `llms.txt` with the live site. Say what Google will see change, and what the change will and will not do for rankings. After the deploy, compare again; allow about a minute for Cloudflare to serve the new version everywhere.
+
+## 2026-12-27 — This repository is public: check what a note reveals before committing it
+
+- **What happened:** the marketing plan and research notes were about to be committed. They hold plans and owner preferences that readers of a public repository do not need.
+- **Rule:** before adding a new kind of document, ask whether it may be public. Plans, owner preferences and personal details stay out of the repository.
+
+## 2026-12-27 — A dated claim about a source needs a check date
+
+- **What happened:** the state pages said the new-base state series "are not yet published". It became wrong when states began publishing, and nothing watched for it.
+- **Rule:** when a page says something does not exist yet, name who has not published it, and make the data robot check for it.

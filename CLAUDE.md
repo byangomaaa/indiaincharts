@@ -359,7 +359,7 @@ Pages are unlimited in principle; this workflow only decides **order**.
 
 **Phase 2 — Launch**
 - Publish first cluster (50–100 pages) after owner review.
-- Then 20–50 new pages per week, each passing the quality gate.
+- Then small groups of new pages chosen by search demand, each passing the quality gate (no weekly page target; `docs/decisions.md`, 2026-12-27).
 - Release-day automation for scheduled releases (CPI, IIP, PLFS, GDP, WPI…).
 
 **Phase 3 — Growth**

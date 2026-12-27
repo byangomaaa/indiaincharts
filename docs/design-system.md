@@ -179,7 +179,7 @@ Text reads like a statistics office or a leading data publisher: minimal, factua
 | Source line | `Source: {publisher}, {dataset} ({base or edition}), {release}.` | Source: MoSPI, National Accounts Statistics, state series (2011-12 base), released {date}. |
 | Note line | `Note: {fact}.` One fact per note, at most three. | Note: The source has no 2025-26 figure for Assam. |
 | Caption | What is shown, unit, period. | Gross state domestic product, current prices, ₹ lakh crore, 2011-12 to 2025-26 |
-| Method block | Short labelled facts: Coverage, Base year, Prices, Revisions, Gaps. One line each. Links to `/methodology/`. | Base year: 2011-12. State series on the 2022-23 base are not yet published. |
+| Method block | Short labelled facts: Coverage, Base year, Prices, Revisions, Gaps. One line each. Links to `/methodology/`. | Base year: 2011-12. MoSPI has not yet published state series on the 2022-23 base. |
 | Citation | `IndiCharts ({year}). {Title}. {URL} (updated {date}). Data: {publisher}.` ({date} is the page's Updated date, so it stays true on later days) with a copy button, no explanation around it. | |
 | Credit on images | `Source: {publisher}. Chart: IndiCharts, CC BY 4.0` | |
 
