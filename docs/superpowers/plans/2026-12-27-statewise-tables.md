@@ -30,4 +30,4 @@ Answer · map (states link to their page on the same measure) · three key figur
 - [x] Pipeline: `statewise.py`, new kind in text, texts, gate, build; tests against the raw values
 - [x] Site: `StatewisePage.astro`, two routes, card, sitemap, llms.txt, promo variant, links from home and the explore line
 - [x] Checks: both builds, browser checks on both pages, look at 390 and 1280, light and dark, share pictures
-- [ ] PR into staging; owner review
+- [x] PR into staging (#50); owner approved; released with #51

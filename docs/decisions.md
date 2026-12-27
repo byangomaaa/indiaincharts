@@ -494,7 +494,7 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 - **Links (owner review 2026-12-27):** on an income page the map and the bars lead to income pages only, never to GDP pages; a state whose income page is not built yet has no link. The GDP and income pages of a state link to each other from the "Where {State} stands" figures near the top.
 - **All 32 at once on staging (owner, 2026-12-27):** replaces the two batches, so every state on the income map is a link. To release only the 16 most searched first, set `income.RELEASED = BATCH_1` before the release.
 
-## 2026-12-27 — State-wise tables: "State-wise GDP of India", "State-wise per capita income of India" (owner review pending)
+## 2026-12-27 — State-wise tables: "State-wise GDP of India", "State-wise per capita income of India" (owner approved)
 
 **Decision:** two pages at `/economy/gsdp/ranking/` and `/economy/per-capita-income/ranking/` (permanent once live), a table of 32 states and UTs by year from 2011-12, latest year first, all rows open.
 - **Not a repeat of the richest and poorest pages:** those say who is first; these give every year, growth after inflation, the share of the five largest, and rises and falls in rank.
