@@ -12,6 +12,9 @@ HORIZON_DAYS = 60
 ARRIVES = {"mospi-cpi-2024": "api", "rbi-handbook-states": "manual", "niti-mpi": "manual"}
 
 
+NEW_BASE_TITLE = "📊 MoSPI now has state GDP on the 2022-23 base"
+
+
 def _cpi_next(ref: str) -> tuple[str, str, str]:
     nxt = month_next(ref)
     y, m = month_next(nxt).split("-")  # CPI for month M is released on the 12th of month M+1
@@ -73,3 +76,11 @@ def reminders(rows: list[dict[str, str]], datasets: list[dict[str, str]], today:
             out.append({"title": f"📥 Download: {d['name']} {r['reference']}",
                         "body": f"{d['how']}\n\nExpected {r['expected']} ({r['expected_basis']})."})
     return out
+
+
+def new_base(states: list[str]) -> dict[str, str]:
+    return {"title": NEW_BASE_TITLE,
+            "body": f"MoSPI's data service has figures for {len(states)} states and UTs: {', '.join(states)}.\n\n"
+                    "The site still uses the 2011-12 base. Tell Claude, and plan the move of every state together: "
+                    "the two bases must never share a ranking, a growth rate or a chart line. "
+                    "Keep this issue open until the site has moved."}

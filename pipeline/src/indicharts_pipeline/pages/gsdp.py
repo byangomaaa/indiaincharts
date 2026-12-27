@@ -249,7 +249,8 @@ def state_facts(inp: Inputs, geo: str) -> dict:
          "a": (f"Contracted {v['growth_real_latest_n']}% in real terms in {latest}." if g_latest < 0
                else f"{v['growth_real_latest_n']}% in real terms in {latest}."), "href": "#trend"},
         {"q": f"Why are {name_s} figures on the 2011-12 base?",
-         "a": "MoSPI has moved national GDP to a 2022-23 base, but state series on the new base are not yet published.",
+         "a": "MoSPI has moved national GDP to a 2022-23 base, but has not yet published state figures on it. "
+              "Some states have released their own.",
          "href": "#method"},
     ]
 

@@ -76,6 +76,14 @@ def fetch_nas(c: httpx.Client) -> dict[str, list[dict]]:
     return out
 
 
+def new_base_states(c: httpx.Client) -> list[str]:
+    """States with a GSDP figure on the 2022-23 base. MoSPI's service held none on 2026-12-27."""
+    rows = get_all(c, "/api/nas/getNASData", {"base_year": "2022-23", "series": "Current",
+                                              "frequency_code": "Annually", "indicator_code": "23"}, allow_empty=True)
+    _fields(rows, NAS_FIELDS, "NAS 23, 2022-23 base")
+    return sorted({r["state"] for r in rows if r["current_price"] is not None})
+
+
 def fetch_cpi_2012(c: httpx.Client) -> list[dict]:
     rows: list[dict] = []
     for year in range(2013, 2026):

@@ -510,3 +510,19 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 **Decision:** every content page's `Dataset` has a `license`: a `CreativeWork` named "IndiCharts terms: charts and text CC BY 4.0; data under the terms of its source", with the address `https://indicharts.com/terms/`. `page_checks` fails the build if the field is missing.
 
 **Reason:** Search Console reported 'Missing field "license"' on 2026-12-27 (non-critical). The site design had left the field out because MoSPI states no licence. Google also accepts a custom licence with a name and an address. A plain CC BY 4.0 address would be wrong: it covers our charts and text, not the MoSPI, RBI and NITI figures.
+
+## 2026-12-27 — First-half 2027 plan; no weekly page target (owner approved)
+
+**Decision:** short data videos and LinkedIn are the first channels, under the IndiCharts brand; six pilot videos, judged around 20 February 2027. The target of 20–50 new pages a week is dropped: new pages come in small groups chosen by demand. The plan and its research are kept outside this public repository.
+
+**Reason:** a new site gets little from Google in its first months. Google's spam policies target pages mass-produced to rank.
+
+## 2026-12-27 — State GDP and the 2022-23 base year (owner approved)
+
+**Decision:**
+- State pages, rankings and charts stay on the 2011-12 base until MoSPI publishes state figures on the new base; then every state moves together, at the same addresses. The two bases never share a ranking, a growth rate or a chart line.
+- No separate pages per base year. One new page covers the change: "GDP base year of India: which states have moved to 2022-23" (design to be approved).
+- A state's own new-base figure may appear on its page as a separate, labelled card, once read in the state's own document.
+- The data robot asks MoSPI daily for the new series and opens a reminder issue when it appears.
+
+**Reason:** the live state GDP pages said state series on the new base "are not yet published". Maharashtra (2 December 2026) and Andhra Pradesh (10 December) have announced theirs, according to news reports; MoSPI's data service had none on 27 December. The sentence is corrected. Year and unit variants of "gdp of {state}" get almost no searches (`keywords/2026-12/volumes.csv`).
