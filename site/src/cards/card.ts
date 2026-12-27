@@ -5,7 +5,7 @@
 // the page's own subject (the state, the ranking's leader); nothing on the calculator card is red.
 import { Resvg } from "@resvg/resvg-js";
 import { fileURLToPath } from "node:url";
-import type { CalcFacts, PageFacts, RankingFacts, SiteFacts } from "../lib/facts.ts";
+import type { CalcFacts, PageFacts, RankingFacts, SiteFacts, StatewiseFacts } from "../lib/facts.ts";
 import { barsSvg, C, capSvg, pngRoot, posterSvg, t } from "../lib/poster.ts";
 import { fitSize } from "../lib/textwidth.ts";
 import { esc } from "../lib/text.ts";
@@ -43,10 +43,10 @@ function claim(lines: string[] | undefined, y: number): string {
   return (lines ?? []).map((l, k) => t(M, y + k * 50, fitSize(l, 42, COL, 700, true), esc(l), C.on, 700, "start", "condensed")).join("");
 }
 
-// Ranking: the leader's figure, one claim line (the gap to the next unit), the five bars of the card with the leader
+// Ranking and state-wise pages: the leader's figure, one claim line (the gap to the next unit), the five bars of the card with the leader
 // red and labelled with its place; the others carry their value strings. Bars and caption as on the state card
 // (poster.ts barsSvg, capSvg).
-function rankingSvg(f: RankingFacts): string {
+function rankingSvg(f: RankingFacts | StatewiseFacts): string {
   const c = f.card;
   const bars = capSvg(c.bars_title ?? "", BX, 214, 22, W - M - BX) + barsSvg(c.bars ?? [], BX, 236, 64, 44, 24, 420, W - M);
   return pngRoot(W, H, c.label) + `<rect width="${W}" height="${H}" fill="${C.field}"/>`
@@ -74,7 +74,7 @@ function calcSvg(f: CalcFacts): string {
 // The page's card as a standalone SVG for resvg.
 export function cardSvg(f: PageFacts): string {
   if (f.kind === "state" || f.kind === "income") return posterSvg(f, "land", true);
-  if (f.kind === "ranking") return rankingSvg(f);
+  if (f.kind === "ranking" || f.kind === "statewise") return rankingSvg(f);
   return calcSvg(f);
 }
 

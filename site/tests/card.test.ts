@@ -44,12 +44,13 @@ test("Maharashtra card text: title, address, credit", built, () => {
   assert.ok(svg.includes(esc(f.captions.card)) && svg.includes("Chart: IndiCharts, CC BY 4.0"));
 });
 
-test("every card: one ₹ figure, the brand, the page address and the credit; standalone SVG without style", built, () => {
+test("every card: one figure, in ₹ or %, the brand, the page address and the credit; standalone SVG without style", built, () => {
   for (const f of content()) {
     const svg = cardSvg(f);
     // the calculator's title names the amount converted ("₹100 in 2013 is worth"); the result is the card's one figure
     const n = figures(svg).length - figures(f.card.title).length;
-    assert.equal(n, 1, `${f.page_id}: ${figures(svg).join(" ")}`);
+    // the state-wise GDP card shows a growth rate, so no ₹ figure
+    assert.equal(n, f.card.figure.startsWith("₹") ? 1 : 0, `${f.page_id}: ${figures(svg).join(" ")}`);
     assert.ok(svg.includes(esc(f.card.figure)), f.page_id);
     assert.ok(svg.includes(`indicharts.com${f.path}`), f.page_id);
     assert.ok(svg.includes(esc(f.captions.card)), f.page_id);

@@ -81,11 +81,11 @@ test("4. no dead ends: the calculator and the six site pages carry the explore l
     const line = h.match(/<p class="explore">[\s\S]*?<\/p>/)?.[0];
     assert.ok(line, `${p}: no explore line`);
     for (const l of EXPLORE.links) {
-      const href = p.startsWith("/tools/") && l.href === "/#states" ? "#states" : l.href;
-      assert.ok(line.includes(`<a href="${href}">${esc(l.label)}</a>`), `${p}: ${l.label}`);
+      assert.ok(line.includes(`<a href="${l.href}">${esc(l.label)}</a>`), `${p}: ${l.label}`);
     }
   }
-  assert.match(page("/"), /<section aria-labelledby="h-states" id="states">/, "the home list is the target of 'GDP by state'");
+  for (const p of ["/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/"])
+    assert.ok(page("/").includes(`<a href="${p}">State-wise `), `home links ${p}`);
 });
 
 test("link styling: a resting underline, --link on hover and focus only, never red", () => {

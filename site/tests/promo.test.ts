@@ -38,10 +38,12 @@ const PLAY = "https://play.google.com/store/apps/details?id=in.pulsecardscanner.
 
 const FIXED_IN: Record<string, string> = {
   "/economy/richest-state/": "A", "/economy/poorest-state/": "E", "/": "A", "/tools/inflation-calculator/": "C",
+  "/economy/gsdp/ranking/": "C", "/economy/per-capita-income/ranking/": "A",
   "/about/": "C", "/methodology/": "E",
 };
 const inPages = () => ({ ...Object.fromEntries(states().map((s) => [s.path, "B"])), ...FIXED_IN }) as Record<string, string>;
-const railPages = () => [...states().map((s) => s.path), "/economy/richest-state/", "/economy/poorest-state/", "/tools/inflation-calculator/"];
+const railPages = () => [...states().map((s) => s.path), "/economy/richest-state/", "/economy/poorest-state/",
+  "/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/", "/tools/inflation-calculator/"];
 const NO_PROMO = ["/privacy/", "/terms/", "/contact/", "/corrections/", "/embed/"];
 
 // Every promo box of one kind on a page: [{v, html}]; the variant is read from the website link's campaign tag. The

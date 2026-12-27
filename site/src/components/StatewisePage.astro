@@ -1,0 +1,49 @@
+---
+// "State-wise GDP of India" and "State-wise per capita income of India": every state and UT in every year. The table
+// comes straight after the map and the key figures, all rows open; then the fastest-growing units after inflation.
+// Every heading, sentence and figure is a facts string.
+import "../styles/wide.css";
+import Base from "../layouts/Base.astro";
+import Answer from "./Answer.astro";
+import IndiaMap from "./IndiaMap.astro";
+import MapLegend from "./MapLegend.astro";
+import ShareStrip from "./ShareStrip.astro";
+import ShareSprite from "./ShareSprite.astro";
+import Stand from "./Stand.astro";
+import RankBars from "./RankBars.astro";
+import DataTable from "./DataTable.astro";
+import Notes from "./Notes.astro";
+import MethodBlock from "./MethodBlock.astro";
+import Related from "./Related.astro";
+import AdSlot from "./AdSlot.astro";
+import Promo from "./Promo.astro";
+import AllStates from "./AllStates.astro";
+import type { StatewiseFacts } from "../lib/facts.ts";
+import { relHref, strong } from "../lib/text.ts";
+import { mediaOf } from "../lib/page.ts";
+import { SHARE_JS, SORT_JS } from "../lib/scripts.ts";
+import { SITE_NAME, S } from "../strings/en.ts";
+interface Props { f: StatewiseFacts }
+const { f } = Astro.props;
+const t = f.texts;
+const media = mediaOf(f);
+const PIC_COLS = 6;  // state, rank and the four latest years: what stays readable in the share picture
+const rows = f.table.map((r) => ({ th: r.name, href: r.path && relHref(f.path, r.path), td: [r.rank, ...r.cells].map((v) => ({ v: v === S.dash ? "" : v })) }));
+const bars = f.bars.growth.map((b) => ({ ...b, on: b.is_lead }));
+---
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={media.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc}>
+  <Answer slot="htext" h1={f.h1} answer={f.answer} />
+  <Fragment slot="hero">
+    <figure class="mapfig shot" id="map"><IndiaMap map={f.map} aria={t.map_aria} here={f.path} /><div class="tip maptip" hidden></div><figcaption><MapLegend legend={t.legend} /><p class="mcredit">{f.captions.map}</p><p class="mcredit">{t.map_hint}</p></figcaption><ShareStrip fig="map" share={t.share.map} /></figure>
+    <Stand h2={t.stand_h2} items={f.stand} />
+  </Fragment>
+  <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><p class="lede">{t.table_lede}</p><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} cls="wide" asis hint pic={PIC_COLS} /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
+  <Promo kind="in" path={f.path} />
+  <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{t.rank_h2}</h2><p class="lede">{t.rank_lede}</p><figure class="shot"><RankBars bars={bars} aria={t.bars_aria} here={f.path} /><div class="capline"><p class="cap">{f.captions.rank}</p><span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} /></figure></section>
+  <section aria-labelledby="h-sum" class="summary" id="summary"><h2 id="h-sum">{S.summaryH}</h2>{f.summary.map((p) => <p set:html={strong(p)}></p>)}</section>
+  <AdSlot kind="in" />
+  <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
+  <Related related={f.related} siblings={t.siblings} />
+  <AllStates all={t.all_states} here={f.path} />
+  <ShareSprite slot="end" csvUrl={media.csvUrl} />
+</Base>

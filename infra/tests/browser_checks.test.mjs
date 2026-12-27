@@ -50,10 +50,10 @@ test("luminance: relative luminance of a computed CSS colour", () => {
   assert.throws(() => luminance("var(--bar)"), /colour/);
 });
 
-test("the seven pages, three widths and two phone sizes from the brief", () => {
+test("the nine pages, three widths and two phone sizes from the brief", () => {
   assert.deepEqual(PAGES.map((p) => p.path), [
     "/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/", "/economy/richest-state/",
-    "/economy/poorest-state/", "/tools/inflation-calculator/", "/",
+    "/economy/poorest-state/", "/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/", "/tools/inflation-calculator/", "/",
   ]);
   assert.deepEqual(PAGES.filter((p) => p.state).map((p) => p.path), ["/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/"]);
   assert.deepEqual(PAGES.filter((p) => !p.share).map((p) => p.path), ["/"]);
@@ -102,6 +102,9 @@ test("tableScroll: a wrapper that scrolls sideways fails, a table that fits pass
   assert.deepEqual(tableScroll({ ...fit, sw: 400 }), { sw: 400, cw: 328 });
   assert.deepEqual(tableScroll({ ...fit, right: 900 }), { sw: 900, cw: 358 });
   assert.equal(tableScroll({ ...fit, right: 359 }), null);
+  const wide = { ...fit, wide: true, inner: 360, sw: 1100, cw: 1100, wsw: 1100, right: 1130 };
+  assert.equal(tableScroll(wide), null, "a state-by-year table scrolls inside its frame");
+  assert.deepEqual(tableScroll({ ...wide, wright: 1130 }), { sw: 1130, cw: 360 }, "its frame must fit the window");
 });
 
 
