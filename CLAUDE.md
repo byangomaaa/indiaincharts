@@ -1,7 +1,7 @@
 # CLAUDE.md — IndiCharts
 
 > Project brief and standing rules for Claude Code. Read this fully before any work.
-> Owner: Prasenjit Sharma (side project).
+> Owner: Byangomaaa (side project).
 > Status: see **Current status** below (update it at the end of every work session).
 
 ---
