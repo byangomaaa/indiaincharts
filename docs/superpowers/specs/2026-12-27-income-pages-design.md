@@ -1,6 +1,6 @@
-# Income pages: "Per capita income of {state}" (draft for the owner's review)
+# Income pages: "Per capita income of {state}"
 
-Status: DRAFT, 2026-12-27. Nothing is built until the owner approves it.
+Status: approved by the owner 2026-12-27, with all four recommendations. Plan: `docs/superpowers/plans/2026-12-27-income-pages.md`.
 
 Naming: these pages are the rest of wave 1 as approved on 2026-12-17. Recent notes call them "wave 2". The original wave 2 (unemployment by state, "{state} economy" hubs) comes after them.
 
@@ -24,7 +24,7 @@ Same Atlas design and order as the GDP pages. What is different:
 | Key figures | Income now; per month (the yearly figure divided by 12, labelled as an average); rank; growth after inflation since 2011-12 |
 | Map | All states shaded by income, own state in red |
 | Trend | Income as published, and with inflation removed |
-| Comparison | The state, its neighbours, and the middle state of the 32 |
+| Comparison | The state, its neighbours, and the highest state (owner review 2026-12-27: no median) |
 | Table | Year, income, growth, income at 2011-12 prices, real growth, rank that year. CSV |
 | Summary | Computed facts, for example the change in rank since 2011-12 and the ratio to the highest and lowest state |
 | Why figures differ | NSDP per person is not the same as GSDP per person, a budget projection, or what a typical person earns |

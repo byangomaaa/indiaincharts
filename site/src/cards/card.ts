@@ -73,7 +73,7 @@ function calcSvg(f: CalcFacts): string {
 
 // The page's card as a standalone SVG for resvg.
 export function cardSvg(f: PageFacts): string {
-  if (f.kind === "state") return posterSvg(f, "land", true);
+  if (f.kind === "state" || f.kind === "income") return posterSvg(f, "land", true);
   if (f.kind === "ranking") return rankingSvg(f);
   return calcSvg(f);
 }

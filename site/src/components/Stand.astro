@@ -1,6 +1,8 @@
 ---
-// "Where {State} stands" / "The two measures": a definition list of label, figure and a muted line under it.
-interface Props { h2: string; items: { label: string; figure: string; sub: string }[] }
+// "Where {State} stands" / "The two measures": a definition list of label, figure and a muted line under it, which may
+// end with a link to the page about that figure.
+import type { StandItem } from "../lib/facts.ts";
+interface Props { h2: string; items: StandItem[] }
 const { h2, items } = Astro.props;
 ---
-<section class="stand" aria-labelledby="h-stand" id="stand"><h2 id="h-stand">{h2}</h2><dl>{items.map((it) => <div><dt>{it.label}</dt><dd>{it.figure}</dd><dd class="sub">{it.sub}</dd></div>)}</dl></section>
+<section class="stand" aria-labelledby="h-stand" id="stand"><h2 id="h-stand">{h2}</h2><dl>{items.map((it) => <div><dt>{it.label}</dt><dd>{it.figure}</dd><dd class="sub">{it.sub}{it.link && <> <a href={it.link.path}>{it.link.text}</a></>}</dd></div>)}</dl></section>

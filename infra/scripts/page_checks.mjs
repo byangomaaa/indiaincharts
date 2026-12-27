@@ -29,7 +29,7 @@ export function urlOf(rel) {
 
 // The page kind comes from the path alone.
 export function kindOf(url) {
-  if (/^\/economy\/gsdp\/[^/]+\/$/.test(url) || url === "/economy/richest-state/" || url === "/economy/poorest-state/") return "content";
+  if (/^\/economy\/(gsdp|per-capita-income)\/[^/]+\/$/.test(url) || url === "/economy/richest-state/" || url === "/economy/poorest-state/") return "content";
   if (url === "/tools/inflation-calculator/") return "calculator";
   return "other";
 }

@@ -318,11 +318,11 @@ Order: things the public site needs first, then open it, then tell search engine
 - [x] 5. Search Console and Bing — done 2026-12-26: domain property verified (DNS TXT record, keep it in place), sitemap-index.xml submitted (Success), indexing requested by the owner for home, richest, poorest, calculator, Maharashtra, Uttar Pradesh and Tamil Nadu; Bing Webmaster Tools imported from Search Console, sitemap Success. All 42 sitemap addresses return 200
 - [ ] Check in Search Console after about a week: discovered pages (expected 42), indexed pages, any errors
 - [x] IndexNow built 2026-12-27 (`infra/scripts/indexnow.mjs`): after each production deploy, announces the pages whose "Last updated" changed
-- [ ] After the release that carries it: `node infra/scripts/indexnow.mjs all` once, to announce every page
+- [x] `node infra/scripts/indexnow.mjs all` run once 2026-12-27 after release #45: 42 pages announced, answer 202
 
 ## Before the next yearly GDP release (expected mid-2027)
 
-- [ ] Slim the state pages by 2–3 KB (largest page 93,956 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
+- [x] Done 2026-12-27 with the income pages (about 3 KB off the trend chart markup; largest production build page 91,036 bytes). Slim the state pages by 2–3 KB (largest page 93,956 bytes vs the 94,000 headroom guard; a data year adds ~830 bytes). Owner approved the 6,000 guard on 2026-12-26 on this condition. Ideas: map label markup, table markup, promo CSS.
 
 ## Pulse promo redesign: Ink (owner approved 2026-12-26)
 
@@ -337,3 +337,15 @@ Owner chose direction 1 "Ink" from `site/prototype/promo-options/` and approved 
 - [x] Released to production with #36 and #37 (PR #40, owner merged 2026-12-26; deploy-production 51963416253, live-check 51963502255); comparison page and merged branches deleted
 
 **Review (2026-12-26):** staging: page checks 0 problems, 293 tests pass, browser checks pass (exact 300 / 280 / 300×600, 320 px and 115 % text, call to action per device, CLS 0); production: 244 tests pass, largest page 93,956 bytes. Two findings while building: the screenshot's width and height attributes gave it an aspect ratio that still sized the rows (fixed with `aspect-ratio:auto`), and on state pages at 1280 px the content column is about 740 px, not 1090, so the three-column layout follows the box's width (container query), not the screen's.
+
+## Income pages: "per capita income of {state}" (owner approved 2026-12-27)
+
+Plan: `docs/superpowers/plans/2026-12-27-income-pages.md`. `income.RELEASED` in the pipeline is the one switch that decides which pages are built.
+
+- [x] Trend chart markup slimmed; pipeline facts, wording and gate for all 32; shared state page; Bihar page
+- [x] Trial build of all 32 in production mode: page checks 0 problems, largest income page 92,647 bytes (Uttar Pradesh)
+- [x] Checks: pipeline 235 tests, staging and production builds, page checks 0 problems, browser checks; looked at 390 and 1280, light and dark, and the share pictures
+- [x] Owner reviewed Bihar on staging and approved it 2026-12-27, after three changes (#47: neighbours instead of the median, links near the top, map leads to income pages)
+- [x] All 32 pages built for staging (owner: "you can build all the pages if you want"); 1,374 table figures recomputed from the raw tables, 0 mismatches; every page looked over by script at 360 and 1280 px
+- [ ] Owner looks at staging and merges the release into main
+- [ ] Two state-wise tables (GDP and income)

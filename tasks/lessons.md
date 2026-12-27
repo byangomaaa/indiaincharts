@@ -81,3 +81,8 @@ The owner found the Cloudflare and GitHub set-up list too short to follow ("be m
 
 - **What happened:** I stopped caffeinate when the work paused, then restarted it for new work without saying so. The owner asked whether it had been stopped, then made clear that was only a question: caffeinate may run while I work.
 - **Rule:** run caffeinate while working and stop it by its process id when the work is finished, even when finished means waiting on the owner. Say when it is started and when it is stopped, so the owner never has to ask.
+
+## 2026-12-27 — Charts must need no statistics words, and links must go where the page's topic says
+
+- **What happened:** the first income page compared Bihar with "the median of 32". The owner: not understandable. Its map also led to GDP pages, and the only link between the two Bihar pages was at the very foot.
+- **Rule:** compare with things a reader knows (neighbours, the highest, the lowest), and state the finding in everyday words. No "median" or similar in headings, charts or summaries. A map or chart about one measure links to pages about that measure or not at all. Pages about the same state link to each other near the top.

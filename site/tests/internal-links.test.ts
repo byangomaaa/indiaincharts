@@ -26,7 +26,7 @@ test("1. every content page ends with the all-states block: 31 links and its own
     assert.ok(block.includes(`<h2 id="h-all">${esc(a.h2)}</h2>`), a.h2);
     const want = a.items.map((s: Item) => s.path ? `<a href="${relHref(e.path, s.path)}">${esc(s.name)}</a>` : `<span aria-current="page">${esc(s.name)}</span>`);
     assert.ok(block.includes(`<div class="plist">${want.join("")}</div>`), e.path);
-    assert.equal((block.match(/<a href=/g) ?? []).length, e.kind === "state" ? 31 : 32, e.path);
+    assert.equal((block.match(/<a href=/g) ?? []).length, e.kind === "state" || e.kind === "income" ? 31 : 32, e.path);
     // near the bottom: after Related (or the method block on the calculator), before the footer
     const at = h.indexOf('id="states"');
     assert.ok(at > h.indexOf(e.kind === "calc" ? 'id="method"' : 'id="related"') && at < h.indexOf("<footer"), e.path);

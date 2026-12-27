@@ -62,7 +62,7 @@ interface Common {
   citation: string; captions: Record<string, string>; notes: string[]; card: Card; values: Record<string, string>;
 }
 
-export interface StandItem { label: string; figure: string; sub: string }
+export interface StandItem { label: string; figure: string; sub: string; link?: { text: string; path: string } }
 export interface TrendPoint { year: string; nominal_lc: number; real_lc: number }
 export interface RankBar { geo: string; name: string; value: number; frac: number; value_str: string; title: string; rank: number; is_self: boolean; break: boolean; path: string | null }
 export interface StateRow { year: string; cur: string; con: string; growth: string; pc: string }
@@ -72,6 +72,17 @@ export interface StateFacts extends Common {
   answer: Answer; stand: StandItem[]; summary: string[]; table: StateRow[]; map: MapFacts; related: Related[];
   trend: { points: TrendPoint[]; labels: { nominal: string; real: string; dip: { text: string; year: string } | null } };
   rank_bars: RankBar[]; neighbours: { above: PageLink | null; below: PageLink | null }; texts: StateTexts;
+}
+
+// "Per capita income of {State}": the state page's layout with income figures; `differ` is its own section.
+export interface IncomeRow { year: string; cur: string; con: string; growth: string; rank: string }
+export interface IncomeTexts extends Omit<StateTexts, "all_states"> { all_states: AllStates; differ_h2: string; differ: [string, string][] }
+export interface IncomeFacts extends Common {
+  kind: "income"; geo: string; name: string; slug: string; first: string; latest: string; prev: string;
+  rank_year: string; n_rank: number; note_keys: string[];
+  answer: Answer; stand: StandItem[]; summary: string[]; table: IncomeRow[]; map: MapFacts; related: Related[];
+  trend: { points: { year: string; cur: number; con: number }[]; labels: StateFacts["trend"]["labels"] };
+  rank_bars: (Omit<RankBar, "rank"> & { rank: number | null })[]; texts: IncomeTexts;
 }
 
 export interface Measure {
@@ -93,7 +104,7 @@ export interface CalcFacts extends Common {
   texts: CalcTexts;
 }
 
-export type PageFacts = StateFacts | RankingFacts | CalcFacts;
+export type PageFacts = StateFacts | IncomeFacts | RankingFacts | CalcFacts;
 export type Kind = PageFacts["kind"];
 
 export interface SiteFacts {
@@ -115,6 +126,7 @@ const COMMON = ["schema", "kind", "page_id", "path", "title", "h1", "meta", "cru
                 "sources", "method", "citation", "captions", "notes", "card"];
 const BY_KIND: Record<Kind, string[]> = {
   state: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"],
+  income: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "texts"],
   ranking: ["answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"],
   calc: ["default", "months", "chart", "table", "texts"],
 };
@@ -179,7 +191,7 @@ export function loadMedia(dir = FACTS_DIR): Media {
   for (const p of loadSite(dir).pages) {
     const m = pages[p.page_id];
     if (!m) throw new Error(`facts/media.json: no entry for ${p.page_id}`);
-    for (const k of p.kind === "state" ? ["card", "csv", "embed"] : ["card", "csv"])
+    for (const k of p.kind === "state" || p.kind === "income" ? ["card", "csv", "embed"] : ["card", "csv"])
       if (typeof (m as unknown as Record<string, unknown>)[k] !== "string") throw new Error(`facts/media.json: ${p.page_id} has no ${k}`);
   }
   if (typeof site?.card !== "string") throw new Error("facts/media.json: no entry for site (the brand card)");

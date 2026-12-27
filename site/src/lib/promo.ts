@@ -19,7 +19,7 @@ const FIXED: Record<string, PromoId> = {
   "/about/": "C", "/methodology/": "E",
 };
 export function inVariant(path: string): PromoId | null {
-  if (/^\/economy\/gsdp\/[^/]+\/$/.test(path)) return "B";
+  if (/^\/economy\/(gsdp|per-capita-income)\/[^/]+\/$/.test(path)) return "B";
   return FIXED[path] ?? null;
 }
 

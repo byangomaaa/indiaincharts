@@ -28,6 +28,8 @@ function run(out: string): string {
 
 const files = (out: string, sub: string) => existsSync(join(out, sub)) ? readdirSync(join(out, sub)).sort() : [];
 const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+// Income pages come in batches (pipeline income.RELEASED), so their number is read from the facts.
+const income = () => (json(join(siteDir, ".facts", "site.json")).pages as { kind: string }[]).filter((p) => p.kind === "income").length;
 
 let first: { out: string; facts: string } | null = null;
 const once = () => {
@@ -35,18 +37,18 @@ const once = () => {
   return first;
 };
 
-test("media.json names a card and a CSV for all 35 pages, an embed for the 32 state pages, and the brand card", built, () => {
+test("media.json names a card and a CSV for every page, an embed for every state and income page, and the brand card", built, () => {
   const { facts } = once();
   const media = json(join(facts, "media.json"));
   const site = json(join(facts, "site.json"));
-  assert.equal(Object.keys(media).length, 36);
+  assert.equal(Object.keys(media).length, 36 + income());
   assert.match(media.site.card, NAME);
   for (const p of site.pages) {
     const m = media[p.page_id];
     assert.ok(m, p.page_id);
     assert.match(m.card, NAME); assert.match(m.csv, NAME);
     assert.ok(m.card.startsWith(`cards/${p.page_id}.`) && m.csv.startsWith(`csv/${p.page_id}.`), p.page_id);
-    if (p.kind === "state") assert.ok(m.embed.startsWith(`embed/${p.page_id}.`), p.page_id);
+    if (p.kind === "state" || p.kind === "income") assert.ok(m.embed.startsWith(`embed/${p.page_id}.`), p.page_id);
     else assert.ok(!("embed" in m), p.page_id);
   }
 });
@@ -60,13 +62,13 @@ test("every file is named by the first 8 hex characters of its SHA-256", built, 
     const h8 = createHash("sha256").update(readFileSync(join(out, rel))).digest("hex").slice(0, 8);
     assert.ok(f.includes(`.${h8}.`), rel);
   }
-  assert.equal(files(out, "cards").length, 36);
+  assert.equal(files(out, "cards").length, 36 + income());
 });
 
-test("35 CSVs built from the facts csv, RFC 4180, the last column page", built, () => {
+test("one CSV per page built from the facts csv, RFC 4180, the last column page", built, () => {
   const { out, facts } = once();
   const media = json(join(facts, "media.json"));
-  assert.equal(files(out, "csv").length, 35);
+  assert.equal(files(out, "csv").length, 35 + income());
   for (const p of json(join(facts, "site.json")).pages) {
     const f = json(join(facts, `${p.page_id}.json`));
     const text = readFileSync(join(out, media[p.page_id].csv), "utf8");
@@ -75,13 +77,13 @@ test("35 CSVs built from the facts csv, RFC 4180, the last column page", built, 
   }
 });
 
-test("32 embed SVGs and index.json: chart id to the SVG path under the media address", built, () => {
+test("embed SVGs and index.json: chart id to the SVG path under the media address", built, () => {
   const { out, facts } = once();
   const media = json(join(facts, "media.json"));
   const svgs = files(out, "embed").filter((f) => f.endsWith(".svg"));
-  assert.equal(svgs.length, 32);
+  assert.equal(svgs.length, 32 + income());
   const index = json(join(out, "embed", "index.json"));
-  assert.equal(Object.keys(index).length, 32);
+  assert.equal(Object.keys(index).length, 32 + income());
   for (const [id, path] of Object.entries(index)) assert.equal(path, media[id].embed, id);
 });
 

@@ -23,6 +23,7 @@ MIN_SUMMARY_NUMBERS = 3
 COMMON = ("answer", "summary", "notes", "card")
 VISIBLE = {  # data-bearing visible parts per kind (number match and banned phrases)
     "state": (*COMMON, "stand", "trend", "rank_bars", "table", "related", "texts"),
+    "income": (*COMMON, "stand", "trend", "rank_bars", "table", "related", "texts"),
     "ranking": (*COMMON, "measures", "two_measures", "bars", "table", "related", "links", "texts"),
     "calc": (*COMMON, "default", "months", "chart", "table", "table_heading", "texts"),
 }
@@ -39,6 +40,8 @@ SKIP = {  # keys whose values are ids, addresses, raw numbers or form values, ne
 REQUIRED = {
     "state": ("page_id", "path", "values", "answer", "summary", "notes", "card", "stand", "trend", "rank_bars",
               "table", "related", "neighbours", "texts", "obs", "datasets"),
+    "income": ("page_id", "path", "values", "answer", "summary", "notes", "card", "stand", "trend", "rank_bars",
+               "table", "related", "texts", "obs", "datasets"),
     "ranking": ("page_id", "path", "values", "answer", "summary", "notes", "card", "measures", "two_measures", "bars",
                 "table", "related", "links", "texts", "obs", "datasets"),
     "calc": ("page_id", "path", "values", "answer", "notes", "card", "default", "months", "chart", "table",
@@ -126,7 +129,7 @@ def check_page(f: dict, kind: str) -> list[str]:
     notes = f.get("notes", [])
     if len(notes) > 3 or not all(n.endswith(".") for n in notes):
         problems.append(f"{pid}: notes must be at most 3 sentences ending with '.' ({notes!r})")
-    if kind == "state" and "trend" in f and len(f["trend"]["points"]) < MIN_TREND_YEARS:
+    if kind in ("state", "income") and "trend" in f and len(f["trend"]["points"]) < MIN_TREND_YEARS:
         problems.append(f"{pid}: trend has {len(f['trend']['points'])} years, needs at least {MIN_TREND_YEARS}")
     if kind == "ranking":
         for i, m in enumerate(f.get("measures", [])):
@@ -134,7 +137,7 @@ def check_page(f: dict, kind: str) -> list[str]:
             if n < MIN_RANKED_UNITS:
                 problems.append(f"{pid}: measure {m.get('key', i)} has {n} ranked units, "
                                 f"needs at least {MIN_RANKED_UNITS}")
-    if kind in ("state", "ranking") and "summary" in f:
+    if kind in ("state", "income", "ranking") and "summary" in f:
         n = len(_specific(f["summary"]))
         if n < MIN_SUMMARY_NUMBERS:
             problems.append(f"{pid}: summary has {n} page-specific numbers, needs at least {MIN_SUMMARY_NUMBERS}")
