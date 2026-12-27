@@ -29,7 +29,7 @@ const rows = f.table.map((r) => ({ th: r.year, td: [{ v: r.value_str }] }));
   <Promo kind="in" path={f.path} />
   <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div><Notes notes={f.notes} /></section>
   <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
-  <Explore here />
+  <Explore />
   <AllStates all={t.all_states} here={f.path} />
   <ShareSprite slot="end" csvUrl={media.csvUrl} />
 </Base>

@@ -141,6 +141,8 @@
   var drawTable = function (ctx, P, box, u, shot) {
     var t = inShot(shot, "table"), heads = [].map.call(t.tHead.rows[0].cells, function (c) { return c.textContent; }), asis = t.hasAttribute("data-asis");
     var rows = [].map.call(t.tBodies[0].rows, function (r) { return [].map.call(r.cells, function (c) { return c.textContent; }); });
+    var all = heads.length, keep = +t.getAttribute("data-pic") || all;  // a table wider than a picture: its first columns only
+    heads = heads.slice(0, keep); rows = rows.map(function (r) { return r.slice(0, keep); });
     if (!asis) rows.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });  // year tables: latest year first
     var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
@@ -155,7 +157,7 @@
       ctx.fillStyle = P.line; ctx.fillRect(box.x, box.y + hh + rh * (i + 1), box.w, 1);
     });
     ctx.textAlign = "left";
-    if (n < rows.length) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText(asis ? "First " + n + " of " + rows.length + " states and UTs. Every one at the address above." : "Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
+    if (n < rows.length || keep < all) { font(ctx, 400, fs * 0.8); ctx.fillStyle = P.muted; ctx.fillText(keep < all ? (n < rows.length ? "First " + n + " of " + rows.length + " states and UTs. " : "") + "Every state and year at the address above." : asis ? "First " + n + " of " + rows.length + " states and UTs. Every one at the address above." : "Latest " + n + " of " + rows.length + " years. Every year at the address above.", box.x, box.y + hh + rh * n + fs * 1.4); }
   };
   var drawBars = function (ctx, P, box, u, shot) {
     var list = inShot(shot, ".hbars"), gap = list.querySelector(".gap"), brk = gap ? [].indexOf.call(list.children, gap) : -1;
@@ -167,7 +169,9 @@
     var y0 = box.tall ? box.y + (box.h - rh * items.length) / 2 : box.y;  // a story centres the bars in the free space
     items.forEach(function (it, i) {
       var y = y0 + i * rh, bw = Math.max(2, (box.w - lw - vw - 16 * u) * it[2]);
-      font(ctx, it[3] ? 700 : 400, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.textAlign = "right"; ctx.fillText(it[0], box.x + lw - 12 * u, y + rh / 2 + fs * 0.35);
+      font(ctx, it[3] ? 700 : 400, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.textAlign = "right";
+      var nm = wrap(ctx, it[0], lw - 12 * u);  // a long name takes two lines
+      nm.forEach(function (l, k) { ctx.fillText(l, box.x + lw - 12 * u, y + rh / 2 + fs * (0.35 + 1.05 * (k - (nm.length - 1) / 2))); });
       ctx.textAlign = "left"; ctx.fillStyle = it[3] ? hl : bar; ctx.fillRect(box.x + lw, y + rh * 0.22, bw, rh * 0.56);
       font(ctx, it[3] ? 700 : 500, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.fillText(it[1], box.x + lw + bw + 8 * u, y + rh / 2 + fs * 0.35);
     });

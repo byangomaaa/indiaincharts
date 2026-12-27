@@ -13,7 +13,7 @@ import { HOME as H, SITE_NAME } from "../strings/en.ts";
 const home = loadSite().home;
 const n = home.state_count;
 const toolHref = "/tools/inflation-calculator/";
-if (!home.links.includes(toolHref)) throw new Error("home: the calculator page is missing from the home links");
+for (const p of [toolHref, ...H.tables.map((l) => l.href)]) if (!home.links.includes(p)) throw new Error(`home: ${p} is missing from the home links`);
 ---
 <Base title={`${H.title} | ${SITE_NAME}`} meta={H.meta(n)} path="/" crumbs={[]} jsonld={{ "@context": "https://schema.org", "@graph": homeLd(SITE_NAME, H.meta(n)) }} ogImage={brandImage()} scripts={[]} pageClass="sitepage">
   <Fragment slot="htext"><h1>{H.title}</h1><p class="answer">{H.lede(n)}</p></Fragment>
@@ -23,5 +23,6 @@ if (!home.links.includes(toolHref)) throw new Error("home: the calculator page i
   </Fragment>
   <Promo kind="in" path="/" />
   <section aria-labelledby="h-states" id="states"><h2 id="h-states">{H.statesH(n)}</h2><ul class="plist">{home.states.map((s) => <li><a href={s.path}>{s.name}</a></li>)}</ul></section>
+  <section aria-labelledby="h-tables"><h2 id="h-tables">{H.tablesH}</h2><ul class="plist">{H.tables.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></section>
   <section aria-labelledby="h-tool"><h2 id="h-tool">{H.toolH}</h2><p>{H.toolText}</p><p><a href={toolHref}>{H.toolLink}</a></p></section>
 </Base>

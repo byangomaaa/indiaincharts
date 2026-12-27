@@ -27,13 +27,18 @@ def _groups(values: dict[str, float]) -> list[list[float]]:
     return [sorted(x) for x in out if x]
 
 
-def _page_link(page_id: str, kind: str, path: str) -> dict[str, str]:
-    name = text.h1(kind, {"page_id": page_id})
+def _page_link(page_id: str, kind: str, path: str, measure: str | None = None) -> dict[str, str]:
+    name = text.h1(kind, {"page_id": page_id, "measure": measure})
     return {"name": name, "path": path, "label": name}
 
 
 def _state_link(kind: str, inp: Inputs, geo: str, path: str) -> dict[str, str]:
     return {"name": inp.names[geo], "path": path, "label": text.h1(kind, {"name": inp.names[geo]})}
+
+
+def _statewise_links(*measures: str) -> list[dict[str, str]]:
+    """The state-by-year tables of these measures."""
+    return [_page_link(f"statewise-{m}", "statewise", text.STATEWISE[m], m) for m in measures]
 
 
 def _hub_links() -> list[dict[str, str]]:
@@ -48,7 +53,7 @@ def _all_states(f: dict, inp: Inputs) -> dict:
     geos = sorted(gsdp.ranked_units(inp), key=lambda g: inp.names[g])
     f["values"]["all_states_n"] = str(len(geos))
     # an income page lists the income pages, once every state has one
-    what, path_of = (("Per capita income", income.page_path) if f.get("kind") == "income" and income.all_released(inp) else
+    what, path_of = (("Per capita income", income.page_path) if (f.get("kind") == "income" or f.get("measure") == "p") and income.all_released(inp) else
                      ("GDP", gsdp.page_path))
     paths = {g: path_of(inp, g) for g in geos}
     return {"h2": f"{what} of {len(geos)} states and union territories",
@@ -94,7 +99,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
     card_ds = own | text.nas_datasets(inp, "gsdp_current", [b["geo"] for b in f["card"]["bars"]], ry)
     map_ds = text.nas_datasets(inp, "gsdp_current", ranked, ry)
     rank_ds = text.nas_datasets(inp, "gsdp_current", [b["geo"] for b in f["rank_bars"]], ry)
-    target = text.SITE + text.MAP_SHARE_TARGET
+    target = text.SITE + text.STATEWISE["g"]
     siblings = [{"name": inp.names[g], "path": f"/economy/gsdp/{slugs.slug(g)}/", "label": f"GDP of {inp.names[g]}"}
                 for g in (_geo(f["neighbours"]["above"]), _geo(f["neighbours"]["below"])) if g]
     if income.page_path(inp, f["geo"]):
@@ -121,7 +126,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
         "rank_h2": rank_h2,
         "rank_lede": (f"GSDP at current prices, ₹ lakh crore, {ry}."
                       + (f" The {n_bars} largest of {n} states and UTs with a figure." if in_top else "")),
-        "rank_all": {"text": f"All {n} ranked", "href": text.MAP_SHARE_TARGET},
+        "rank_all": {"text": f"All {n} ranked", "href": text.STATEWISE["g"]},
         "bars_aria": (f"Top {n_bars} states and UTs by GSDP, {ry}, ₹ lakh crore" if in_top
                       else f"States and UTs by GSDP, {ry}, ₹ lakh crore"),
         "table_h2": f"{name} GSDP by year",
@@ -213,7 +218,7 @@ def _income_texts(f: dict, inp: Inputs) -> dict:
         "rank_h2": rank_h2,
         "rank_lede": (f"Income per person in ₹ a year, {ry}, at current prices: {who}. {f['rank_bars'][0]['name'].removesuffix(' (highest)')} has the "
                       f"highest income of all {n} states and UTs.{gap}"),
-        "rank_all": {"text": f"All {n} ranked", "href": text.MAP_SHARE_TARGET},
+        "rank_all": {"text": f"All {n} ranked", "href": text.STATEWISE["p"]},
         "bars_aria": f"Per capita income of {who}, {ry}, ₹",
         "table_h2": f"{name} per capita income by year",
         "table_caption": (f"{name} per capita income (per-capita NSDP) by year. Small figure with the 2011-12 prices value: "
@@ -233,7 +238,7 @@ def _income_texts(f: dict, inp: Inputs) -> dict:
         "share": {
             "map": {"title": f"{name} ranks {v['rank']} of {n} by per capita income, {ry}",
                     "sub": f"{name} in red. Darker shade: higher income per person. {HATCH}",
-                    "link": text.SITE + text.MAP_SHARE_TARGET, "credit": BOUNDARIES, "source": all_src},
+                    "link": text.SITE + text.STATEWISE["p"], "credit": BOUNDARIES, "source": all_src},
             "card": {"title": f"Per capita income of {name}, {latest}: ₹{v['latest']}", "sub": "", "link": f"{page}#card",
                      "source": all_src},
             "trend": {"title": trend_h2, "sub": ("Per capita income, ₹ thousand. Solid: current prices. Dashed: 2011-12 "
@@ -316,7 +321,52 @@ def _ranking_texts(f: dict, inp: Inputs) -> dict:
                               + "A dash marks a figure not available in this dataset."),
                       "link": f"{page}#table", "source": " ".join(text.sources(f, inp))},
         },
-        "siblings": [{"name": x["name"], "path": x["href"], "label": x["text"]} for x in f["links"]],
+        "siblings": [*_statewise_links("g", "p"),
+                     *({"name": x["name"], "path": x["href"], "label": x["text"]} for x in f["links"])],
+        **_common(f, inp),
+    }
+
+
+def _statewise_texts(f: dict, inp: Inputs) -> dict:
+    v, m, ry, first = (f[k] for k in ("values", "measure", "rank_year", "first"))
+    gdp, page, title = m == "g", text.SITE + f["path"], text.h1("statewise", f)
+    ranked = dict(gsdp.ranking(inp, text.INDICATOR[m], ry))
+    bare = (lambda x: fmt.lakh_crore(x)) if gdp else fmt.indian
+    items = []
+    for b, grp in enumerate(_groups(ranked)):
+        v[f"legend:{m}:{b}:lo"], v[f"legend:{m}:{b}:hi"] = bare(grp[0]), bare(grp[-1])
+        items.append(f"₹{bare(grp[0])}–{bare(grp[-1])}")
+    bars, src = f["bars"]["growth"], " ".join(text.sources(f, inp))
+    what, unit = ("GSDP", "₹ lakh crore") if gdp else ("Per capita income", "₹")
+    v["n_bars"] = str(len(bars))
+    top = bars[0]["name"]
+    rank_h2 = (f"{fmt.poss(top, '’')} economy grew fastest after inflation" if gdp else
+               f"Income per person grew fastest in {top} after inflation")
+    grew = f"Average growth a year from {first} to {ry}, with inflation removed"
+    other = "p" if gdp else "g"
+    return {
+        "toc": _toc(("map", "Map of all states"), ("stand", "Key figures"), ("table", "Table by state and year"),
+                    ("rank", "Fastest growing"), ("summary", "Summary"), ("method", "Source and method"),
+                    ("related", "Related questions")),
+        "stand_h2": "Key figures", "map_hint": MAP_HINT if gdp or income.all_released(inp) else MAP_HINT_PART,
+        "map_aria": f"Map of India by state and UT, shaded by {'GSDP' if gdp else 'per capita income'} in {ry}, darker is higher. {HATCH}",
+        "legend": {"h": f"{what}, {ry}, {unit}{LABEL_NOTE.get(m, '')}", "items": items, "nd": "No data"},
+        "table_h2": f"{'GDP' if gdp else 'Per capita income'} by state and year, {unit}",
+        "table_lede": f"Listed by {ry} rank, latest year first. Scroll the table sideways for earlier years.",
+        "table_caption": (f"{what} at current prices, {unit}. Rank: 1 = highest in {ry}, the latest year with a figure for "
+                          f"every state and UT listed. A dash marks a figure not available. Source: {text.short(f['datasets'])}."),
+        "table_cols": ["State", "Rank", *f["years"]],
+        "rank_h2": rank_h2, "rank_lede": f"{grew}. The {v['n_bars']} fastest of {v['n_over']} states and UTs.",
+        "bars_aria": f"{grew}: the {v['n_bars']} fastest states and UTs",
+        "share": {
+            "map": {"title": f"{'GDP' if gdp else 'Per capita income'} by state, {ry}",
+                    "sub": f"Darker shade: {'larger GSDP' if gdp else 'higher income per person'}. {HATCH}", "link": page,
+                    "credit": BOUNDARIES, "source": src},
+            "rank": {"title": f"{rank_h2}, {first} to {ry}", "sub": f"{grew}.", "link": f"{page}#rank", "source": src},
+            "table": {"title": f"{title}, by year", "sub": f"{what} at current prices, {unit}. Rank: {ry}.",
+                      "link": f"{page}#table", "source": src},
+        },
+        "siblings": [*_statewise_links(other), *_hub_links()],
         **_common(f, inp),
     }
 
@@ -342,14 +392,15 @@ def _calc_texts(f: dict, inp: Inputs) -> dict:
                       "link": f"{page}#table", "source": src},
         },
         "siblings": [_page_link(slugs.RICHEST, "ranking", f"/economy/{slugs.RICHEST}/"),
-                     _page_link(slugs.POOREST, "ranking", f"/economy/{slugs.POOREST}/")],
+                     _page_link(slugs.POOREST, "ranking", f"/economy/{slugs.POOREST}/"), *_statewise_links("g", "p")],
         **_common(f, inp),
     }
 
 
 def texts_for(kind: str, f: dict, inp: Inputs) -> dict:
     """The page's texts (see the section comment); adds the numbers they print to f["values"]."""
-    build = {"state": _state_texts, "income": _income_texts, "ranking": _ranking_texts, "calc": _calc_texts}.get(kind)
+    build = {"state": _state_texts, "income": _income_texts, "ranking": _ranking_texts,
+             "statewise": _statewise_texts, "calc": _calc_texts}.get(kind)
     if build is None:
         raise ValueError(f"unknown page kind {kind!r}")
     return build(f, inp)

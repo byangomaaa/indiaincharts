@@ -1,0 +1,7 @@
+---
+// "State-wise per capita income of India"; the layout is StatewisePage.astro.
+import StatewisePage from "../../../components/StatewisePage.astro";
+import { loadPage, type StatewiseFacts } from "../../../lib/facts.ts";
+const f = loadPage("statewise-per-capita-income") as StatewiseFacts;
+---
+<StatewisePage f={f} />

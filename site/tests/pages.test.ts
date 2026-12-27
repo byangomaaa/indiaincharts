@@ -21,12 +21,12 @@ const on = process.env.INDICHARTS_ENV === "staging"
 const content = () => JSON.parse(readFileSync(new URL("../.facts/site.json", import.meta.url), "utf8"))
   .pages.filter((p: { kind: string }) => p.kind !== "site") as { kind: string; page_id: string; path: string }[];
 
-// The first release has 35 content pages; the income pages come in batches (pipeline income.RELEASED).
+// The first release has 35 content pages, then the two state-wise tables; the income pages come in batches (pipeline income.RELEASED).
 const income = () => content().filter((p) => p.kind === "income").length;
 
 test("every content page exists", on, () => {
   const pages = content();
-  assert.equal(pages.length, 35 + income());
+  assert.equal(pages.length, 37 + income());
   for (const p of pages) assert.ok(existsSync(new URL(p.path.slice(1) + "index.html", dist)), p.path);
 });
 
@@ -388,7 +388,7 @@ test("sitemaps: content (all but the calculator), tools 1, site 7, absolute, eac
   const pages = JSON.parse(readFileSync(new URL("../.facts/site.json", import.meta.url), "utf8")).pages as { kind: string; path: string; last_updated: string }[];
   assert.deepEqual(locs(xml("sitemap-index.xml")), ["content", "tools", "site"].map((n) => `https://indicharts.com/sitemap-${n}.xml`));
   const c = xml("sitemap-content.xml");
-  assert.equal(locs(c).length, 34 + income());
+  assert.equal(locs(c).length, 36 + income());
   for (const p of pages.filter((q) => q.kind !== "calc"))
     assert.ok(c.includes(`<url><loc>https://indicharts.com${p.path}</loc><lastmod>${p.last_updated}</lastmod></url>`), p.path);
   assert.deepEqual(locs(xml("sitemap-tools.xml")), ["https://indicharts.com/tools/inflation-calculator/"]);
@@ -403,7 +403,7 @@ test("llms.txt lists every content page under Economy and Tools", on, () => {
   const t = xml("llms.txt");
   const [, economy, tools] = t.split(/\n## /);
   assert.ok(economy.startsWith("Economy\n") && tools.startsWith("Tools\n"));
-  assert.equal((economy.match(/^- \[/gm) ?? []).length, 34 + income());
+  assert.equal((economy.match(/^- \[/gm) ?? []).length, 36 + income());
   assert.equal((tools.match(/^- \[/gm) ?? []).length, 1);
   for (const p of content()) assert.ok(t.includes(`](https://indicharts.com${p.path}): `), p.path);
 });

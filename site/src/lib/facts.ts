@@ -104,7 +104,19 @@ export interface CalcFacts extends Common {
   texts: CalcTexts;
 }
 
-export type PageFacts = StateFacts | IncomeFacts | RankingFacts | CalcFacts;
+// "State-wise GDP of India" and "State-wise per capita income of India": every ranked unit in every year.
+// cells: one figure per entry of `years` (latest first), "—" where the source has none.
+export interface StatewiseTexts extends TextsCommon {
+  stand_h2: string; map_aria: string; map_hint: string; legend: Legend; table_lede: string;
+  rank_h2: string; rank_lede: string; bars_aria: string; share: { map: Share; rank: Share; table: Share };
+}
+export interface StatewiseFacts extends Common {
+  kind: "statewise"; measure: "g" | "p"; first: string; latest: string; rank_year: string; n_rank: number; years: string[];
+  answer: Answer; stand: StandItem[]; summary: string[]; map: MapFacts; related: Related[]; bars: { growth: MeasureBar[] };
+  table: { geo: string; name: string; path: string | null; rank: string; cells: string[] }[]; texts: StatewiseTexts;
+}
+
+export type PageFacts = StateFacts | IncomeFacts | RankingFacts | StatewiseFacts | CalcFacts;
 export type Kind = PageFacts["kind"];
 
 export interface SiteFacts {
@@ -128,6 +140,7 @@ const BY_KIND: Record<Kind, string[]> = {
   state: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "neighbours", "texts"],
   income: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "texts"],
   ranking: ["answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"],
+  statewise: ["answer", "stand", "bars", "table", "years", "summary", "map", "related", "texts"],
   calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];

@@ -205,6 +205,10 @@ Phone order. On desktop the hero splits and the right rail holds "On this page" 
 12. Source and method, credit line, citation.
 13. Related questions and siblings.
 
+### State-wise page: "State-wise GDP of India", "State-wise per capita income of India"
+
+`StatewisePage.astro`: answer, map of one measure (no red state), three key figures, the state × year table, the ten fastest-growing after inflation (the leader in red), summary, method, related. The table (`table.wide`, `wide.css`) scrolls sideways inside its frame with the state names fixed; all rows are open. `data-pic="6"`: a share picture draws the first six columns.
+
 ### Ranking page: "Richest state in India", "Poorest state in India"
 
 One template. The switch chooses the measure. Richest: total GDP and income per person. Poorest: income per person (lowest first) and poverty share (NITI Aayog, National MPI 2023, real figures for all 36 units).

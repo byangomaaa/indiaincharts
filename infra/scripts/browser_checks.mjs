@@ -60,6 +60,8 @@ export const PAGES = [
   { path: "/economy/per-capita-income/bihar/", state: true, share: true },
   { path: "/economy/richest-state/", state: false, share: true },
   { path: "/economy/poorest-state/", state: false, share: true },
+  { path: "/economy/gsdp/ranking/", state: false, share: true },
+  { path: "/economy/per-capita-income/ranking/", state: false, share: true },
   { path: "/tools/inflation-calculator/", state: false, share: true },
   { path: "/", state: false, share: false },
 ];
@@ -89,6 +91,7 @@ export const YEAR_WIDTHS = [640, 768, 1024];
 export const PICTURE_PAGES = [
   { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" }, { path: "/economy/per-capita-income/bihar/" },
   { path: "/economy/richest-state/" }, { path: "/economy/poorest-state/" },
+  { path: "/economy/gsdp/ranking/" }, { path: "/economy/per-capita-income/ranking/" },
 ];
 export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];
 export const RUNS = 3;
@@ -345,7 +348,9 @@ async function openPage(browser, url, viewport, colorScheme = "light", extra = {
 
 // A table scrolls sideways if it overflows itself, or if the nearest ancestor that scrolls
 // horizontally (its wrapper) overflows, or the table pokes out past the wrapper's right edge (1 px rounding).
+// wide: a state-by-year table (table.wide), which scrolls inside its frame by design; the frame must fit the window.
 export function tableScroll(m) {
+  if (m.wide) return m.wright > m.inner ? { sw: Math.round(m.wright), cw: m.inner } : null;
   if (m.sw > m.cw) return { sw: m.sw, cw: m.cw };
   if (m.wsw > m.wcw) return { sw: m.wsw, cw: m.wcw };
   if (m.right > m.wright + 1) return { sw: Math.round(m.right), cw: Math.round(m.wright) };
@@ -360,7 +365,7 @@ const overflow = async (page) => {
       let w = t.parentElement;
       while (w && w.tagName !== "MAIN" && !["auto", "scroll"].includes(getComputedStyle(w).overflowX)) w = w.parentElement;
       w ??= document.documentElement;
-      return { sw: t.scrollWidth, cw: t.clientWidth, wsw: w.scrollWidth, wcw: w.clientWidth, right: t.getBoundingClientRect().right, wright: w.getBoundingClientRect().right };
+      return { wide: t.classList.contains("wide"), inner: innerWidth, sw: t.scrollWidth, cw: t.clientWidth, wsw: w.scrollWidth, wcw: w.clientWidth, right: t.getBoundingClientRect().right, wright: w.getBoundingClientRect().right };
     }),
   }));
   o.tables = o.tables.map((m, i) => ({ i, ...tableScroll(m) })).filter((t) => t.sw !== undefined);

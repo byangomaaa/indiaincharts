@@ -347,5 +347,14 @@ Plan: `docs/superpowers/plans/2026-12-27-income-pages.md`. `income.RELEASED` in 
 - [x] Checks: pipeline 235 tests, staging and production builds, page checks 0 problems, browser checks; looked at 390 and 1280, light and dark, and the share pictures
 - [x] Owner reviewed Bihar on staging and approved it 2026-12-27, after three changes (#47: neighbours instead of the median, links near the top, map leads to income pages)
 - [x] All 32 pages built for staging (owner: "you can build all the pages if you want"); 1,374 table figures recomputed from the raw tables, 0 mismatches; every page looked over by script at 360 and 1280 px
-- [ ] Owner looks at staging and merges the release into main
-- [ ] Two state-wise tables (GDP and income)
+- [x] Released to production 2026-12-27 (PR #49, deploy-production 52120400865, live-check 52120512035; IndexNow announced 32 pages; all 74 sitemap addresses answer 200)
+
+## State-wise tables (started 2026-12-27)
+
+Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ranking/` and `/economy/per-capita-income/ranking/`.
+
+- [x] Pipeline: `pages/statewise.py`, new kind in text, texts, gate, build; every table and CSV figure tested against the raw tables
+- [x] Site: `StatewisePage.astro`, two routes, card, sitemap, llms.txt, links from home, the explore line, ranking and state pages
+- [x] Share picture of a wide table draws its first six columns; long names in bar pictures take two lines (one ran off the story image)
+- [x] Checks: 242 pipeline tests; staging 304 and production 251 site tests; page checks 0 problems; browser checks; looked at 390 and 1280, light and dark
+- [ ] Owner reviews both pages on staging, then the release into main

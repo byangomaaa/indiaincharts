@@ -1,0 +1,5 @@
+/* The state-by-year tables: more columns than any screen shows, so the table scrolls sideways inside its frame while
+   the state names stay in place (atlas.css: sticky first column). A shadow line marks the fixed column's edge. */
+.wide{font-size:.94rem}.wide th,.wide td{padding:9px 10px}.wide tbody th,.wide thead th:first-child{border-right:1px solid var(--line)}
+.wide tbody tr:hover>*{background:var(--surface)}
+@media (max-width:759px){.wide tbody th,.wide thead th:first-child{max-width:118px;min-width:92px}}
