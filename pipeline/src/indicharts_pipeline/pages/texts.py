@@ -69,6 +69,39 @@ def _toc(*items: tuple[str, str]) -> list[dict[str, str]]:
     return [{"id": i, "label": t} for i, t in items]
 
 
+def new_base_texts(f: dict, inp: Inputs) -> dict | None:
+    """The section with the state's own figures on the 2022-23 base, or None. Each figure is as published; the
+    2011-12 figure of the same year stands beside it, and nothing here feeds a rank, a chart or the answer."""
+    nb = inp.new_base.get(f["geo"])
+    if nb is None:
+        return None
+    v, name = f["values"], f["name"]
+    cur, con, pc = (nb.series[f"{i}_2022_23"] for i in ("gsdp_current", "gsdp_constant", "pcnsdp_current"))
+    old = inp.nas["gsdp_current"][f["geo"]]
+    years = sorted(cur)
+    last = years[-1]
+    rows = []
+    for y in reversed(years):
+        cells = [fmt.lakh_crore(cur[y].value), fmt.lakh_crore(old[y].value) if y in old else "—", fmt.indian(pc[y].value)]
+        v.update({f"new_base:{y}:{i}": c for i, c in enumerate(cells) if c != "—"})
+        rows.append({"year": y, "status": cur[y].status.replace("-", " "), "cells": cells})
+    growth = (con[last].value / con[years[-2]].value - 1) * 100
+    v["new_base:growth"] = fmt.one(growth).lstrip(fmt.MINUS)
+    against = (f"against ₹{rows[0]["cells"][1]} lakh crore on the 2011-12 base" if last in old else
+               f"a year the 2011-12 base series does not cover (it ends in {max(old)})")
+    return {
+        "h2": f"{name} GDP on the new base year, {years[0]}",
+        "lede": (f"The state government has published its own GSDP on the new base: ₹{rows[0]["cells"][0]} lakh crore in {last} at "
+                 f"current prices, {against}. Real growth in {last} on the new base was "
+                 f"{'' if growth >= 0 else fmt.MINUS}{v['new_base:growth']}%."),
+        "cols": ["Year", "New base, ₹ lakh crore", "2011-12 base, ₹ lakh crore", "Income per person, new base, ₹"],
+        "rows": rows,
+        "apart": ("The two lakh crore columns are GSDP at current prices. The rank, charts and growth rates elsewhere on this page use "
+                  "only the 2011-12 base, the one base on which every state can be compared."),
+        "source": f"Source: {nb.publisher}, {fmt.date_long(nb.published)} (2022-23 base); {text.short(text.own_datasets(f, inp))} (2011-12 base).",
+    }
+
+
 def _state_texts(f: dict, inp: Inputs) -> dict:
     v, name, path = f["values"], f["name"], f["path"]
     first, latest, ry, n = f["first"], f["latest"], f["rank_year"], f["n_rank"]
@@ -100,6 +133,7 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
     map_ds = text.nas_datasets(inp, "gsdp_current", ranked, ry)
     rank_ds = text.nas_datasets(inp, "gsdp_current", [b["geo"] for b in f["rank_bars"]], ry)
     target = text.SITE + text.STATEWISE["g"]
+    new_base = new_base_texts(f, inp)
     siblings = [{"name": inp.names[g], "path": f"/economy/gsdp/{slugs.slug(g)}/", "label": f"GDP of {inp.names[g]}"}
                 for g in (_geo(f["neighbours"]["above"]), _geo(f["neighbours"]["below"])) if g]
     if income.page_path(inp, f["geo"]):
@@ -108,7 +142,9 @@ def _state_texts(f: dict, inp: Inputs) -> dict:
     return {
         "toc": _toc(("map", "Map of all states"), ("stand", f"Where {name} stands"), ("card", "Share"),
                     ("trend", f"Trend since {first}"), ("rank", "Rank among states"), ("table", "Year-by-year table"),
+                    *([("new-base", "New base year figures")] if new_base else []),
                     ("summary", "Summary"), ("method", "Source and method"), ("related", "Related questions")),
+        **({"new_base": new_base} if new_base else {}),
         "stand_h2": f"Where {name} stands",
         "map_hint": MAP_HINT,
         "map_aria": (f"Map of India by state and UT, shaded by GSDP in {ry}, darker is larger. {name} is shown in red. "
