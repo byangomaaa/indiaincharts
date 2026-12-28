@@ -95,7 +95,7 @@ def test_tripura_section_has_a_dash_where_the_old_series_stops(inp):
 def test_other_states_have_no_section(inp):
     f = gsdp.state_facts(inp, "28")
     assert texts.new_base_texts(f, inp) is None
-    assert [r["href"] for r in f["related"]][-1] == "#method"
+    assert [r["href"] for r in f["related"]][-1] == text.BASE_YEAR
 
 
 def test_ranks_answer_and_trend_do_not_change(inp):

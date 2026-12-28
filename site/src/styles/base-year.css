@@ -1,0 +1,6 @@
+/* "GDP base year of India": bars either side of a zero line, the figures table (four columns fit a phone) and the status table (text cells, no sorting). */
+.dv .hb{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem}.dv svg{width:100%}.dv b{text-align:right}
+.dv .neg rect{fill:var(--ink)}.dv line{stroke:var(--muted);stroke-width:1}
+.nb.status td,.nb.status th{text-align:left}
+.by th{white-space:normal}.by th,.by td{padding:10px 8px}
+@media (max-width:759px){.by th,.by td{padding:10px 4px;font-size:.92rem}.by tbody th,.by thead th:first-child{min-width:0;max-width:96px}}

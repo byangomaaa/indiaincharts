@@ -1,0 +1,9 @@
+---
+// Bars either side of a zero line: up to the right in the bar grey, down to the left in ink. A list like RankBars, read
+// as text and drawn on canvas by share.js (class "dv"). Lengths are SVG attributes: no style attribute (Ruling P23).
+import type { ChangeBar } from "../lib/facts.ts";
+interface Props { bars: ChangeBar[]; aria: string }
+const { bars, aria } = Astro.props;
+const w = (b: ChangeBar) => +(b.frac * 50).toFixed(1);
+---
+<ol class="hbars dv" aria-label={aria}>{bars.map((b) => <li class={b.neg ? "neg" : undefined} title={b.title}><span class="hn">{b.name}</span><span class="hb"><svg width="100%" height="20" aria-hidden="true"><rect x={`${b.neg ? +(50 - w(b)).toFixed(1) : 50}%`} y="2" width={`${w(b)}%`} height="16"/><line x1="50%" x2="50%" y1="0" y2="20"/></svg><b>{b.value_str}</b></span></li>)}</ol>

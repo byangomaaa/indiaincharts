@@ -19,6 +19,7 @@ SUFFIX = " | IndiCharts"
 LICENSE = {"@type": "CreativeWork", "url": SITE + "/terms/",
            "name": "IndiCharts terms: charts and text CC BY 4.0; data under the terms of its source"}
 # The state-by-year table of each measure (statewise.py): where "All 32 ranked" and a shared state map lead.
+BASE_YEAR = "/economy/gdp-base-year/"
 STATEWISE = {"g": "/economy/gsdp/ranking/", "p": "/economy/per-capita-income/ranking/"}
 
 BANNED = ["we", "our", "you may see", "don't worry", "simply", "just", "amazing"]
@@ -28,6 +29,7 @@ ORDER = (MOSPI_NAS, RBI, NITI, CPI)  # display order of the source lines
 SHORT = {MOSPI_NAS: "MoSPI", RBI: "RBI", NITI: "NITI Aayog", CPI: "MoSPI"}
 CREATOR = {MOSPI_NAS: "Ministry of Statistics and Programme Implementation (MoSPI)", RBI: "Reserve Bank of India",
            NITI: "NITI Aayog", CPI: "Ministry of Statistics and Programme Implementation (MoSPI)"}
+STATE_DOCS = "state-accounts-"   # datasets read from a state's own document (Inputs.new_base)
 INDICATOR = {"g": "gsdp_current", "p": "pcnsdp_current"}  # ranking measure key -> NAS indicator ("m" is NITI MPI)
 
 # The survey behind NITI Aayog's state MPI figures, as the NITI source line names it.
@@ -49,6 +51,20 @@ def banned_phrases(page_html):
 
 
 # --- sources ---------------------------------------------------------------------------------------------------
+
+def _ordered(datasets: Iterable[str]) -> list[str]:
+    """Datasets in display order: the national and RBI sources, then the states' own documents."""
+    ds = set(datasets)
+    return [d for d in ORDER if d in ds] + sorted(d for d in ds if d.startswith(STATE_DOCS))
+
+
+def _short(d: str) -> str:
+    return "state governments" if d.startswith(STATE_DOCS) else SHORT[d]
+
+
+def _document(inp: Inputs, d: str):
+    return next(nb for nb in inp.new_base.values() if any(o.dataset == d for s in nb.series.values() for o in s.values()))
+
 
 def _scoped(line: str, scope: str | None) -> str:
     return line.replace("Source:", f"Source ({scope}):", 1) if scope else line
@@ -110,8 +126,8 @@ def _rbi_names(inp: Inputs) -> str:
 
 def _credits(f: dict, inp: Inputs) -> list[tuple[str, str | None]]:
     """[(dataset, scope)] in display order: on a state page its own state's source first and unscoped."""
-    present = [d for d in ORDER if d in f["datasets"]]
-    unknown = set(f["datasets"]) - set(ORDER)
+    present = _ordered(f["datasets"])
+    unknown = set(f["datasets"]) - set(present)
     if unknown:
         raise ValueError(f"{f['page_id']}: no source line for datasets {sorted(unknown)}")
     if "geo" in f:
@@ -135,6 +151,9 @@ def _line(ds: str, f: dict, inp: Inputs, scope: str | None = None) -> str:
         return _scoped(source_line("MoSPI", "Consumer Price Index, All India, Combined, General",
                                    "2012=100 to December 2025; 2024=100 from January 2025, linked with factor 0.5267",
                                    None), scope)
+    if ds.startswith(STATE_DOCS):
+        nb = _document(inp, ds)
+        return f"Source: {nb.publisher}, {nb.document.lower()}, {fmt.date_long(nb.published)} (2022-23 base)."
     raise ValueError(f"no source line for dataset {ds}")
 
 
@@ -145,12 +164,11 @@ def sources(f: dict, inp: Inputs) -> list[str]:
 
 def publishers(f: dict, inp: Inputs) -> str:
     """Short publisher list, e.g. "MoSPI; RBI" (citation, method Sources row)."""
-    return "; ".join(dict.fromkeys(SHORT[d] for d, _ in _credits(f, inp)))
+    return "; ".join(dict.fromkeys(_short(d) for d, _ in _credits(f, inp)))
 
 
 def short(datasets: Iterable[str]) -> str:
-    ds = set(datasets)
-    return "; ".join(dict.fromkeys(SHORT[d] for d in ORDER if d in ds))
+    return "; ".join(dict.fromkeys(_short(d) for d in _ordered(datasets)))
 
 
 # --- notes -----------------------------------------------------------------------------------------------------
@@ -211,6 +229,8 @@ def next_update(f: dict, inp: Inputs) -> str:
 
 
 def method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
+    if kind == "baseyear":
+        return [*_method_rows(kind, f, inp), ("Next update", "When MoSPI or a state publishes new figures.")]
     return [*_method_rows(kind, f, inp), ("Next update", next_update(f, inp))]
 
 
@@ -240,6 +260,13 @@ def _method_rows(kind: str, f: dict, inp: Inputs) -> list[tuple[str, str]]:
                 ("Growth", "Computed from the figures at 2011-12 prices."),
                 ("Ranks", f"Given for the years in which all {n} have a figure; the latest is {ry}."),
                 ("Sources", _sources_row(f, inp))]
+    if kind == "baseyear":
+        docs = [(inp.names[g], f"{nb.publisher}, {nb.document.lower()}, {fmt.date_long(nb.published)}.")
+                for g, nb in sorted(inp.new_base.items(), key=lambda x: inp.names[x[0]])]
+        return [("National base year", "Press Information Bureau, “Understanding the New Series of GDP”, 27 February 2026."),
+                *docs, ("2011-12 base", f"{short(d for d in f['datasets'] if not d.startswith(STATE_DOCS))}, state series."),
+                ("Change", "The new-base figure compared with the 2011-12 base figure of the same year, at current prices."),
+                ("State check", f"Each state’s statistics or planning website, {fmt.date_long(date.fromisoformat(f['checked']))}.")]
     if kind == "statewise":
         ry, n, gdp = f["rank_year"], f["n_rank"], f["measure"] == "g"
         return [("Measure", "Gross State Domestic Product (GSDP), the GDP of a state." if gdp else
@@ -320,6 +347,10 @@ def captions(kind: str, f: dict, inp: Inputs) -> dict[str, str]:
         return {"map": caption(ry, every, boundaries=True), "trend": caption(span, own), "rank": caption(ry, every),
                 "table": caption(span, own),
                 "card": caption(" and ".join(dict.fromkeys(sorted({ry, f["latest"]}))), every)}
+    if kind == "baseyear":
+        both, on = caption(f"{f['first']} to {f['latest']}", short(f["datasets"])), fmt.date_long(date.fromisoformat(f["checked"]))
+        return {"map": caption(on, "state government websites", boundaries=True), "rank": both, "table": both,
+                "status": caption(on, "state government websites"), "card": caption(on, "PIB; state websites", boundaries=True)}
     if kind == "statewise":
         ry, src = f["rank_year"], short(f["datasets"])
         over = caption(f"{f['first']} to {ry}", src)
@@ -355,6 +386,8 @@ def h1(kind: str, f: dict) -> str:
         return "Richest state in India" if is_richest(f) else "Poorest state in India"
     if kind == "statewise":
         return "State-wise GDP of India" if f["measure"] == "g" else "State-wise per capita income of India"
+    if kind == "baseyear":
+        return "GDP base year of India"
     if kind == "calc":
         return "Inflation calculator"
     raise ValueError(f"unknown page kind {kind!r}")
@@ -371,6 +404,8 @@ def title(kind: str, f: dict) -> str:
              f"Poorest state in India by income per person and poverty, {v['year_p']}")
     elif kind == "statewise":
         t = f"{h1(kind, f)} {f['rank_year']}, and every year from {f['first']}"
+    elif kind == "baseyear":
+        t = f"{h1(kind, f)}: {f['card']['figure']}, and which states have moved"
     elif kind == "calc":
         t = f"Inflation calculator India: value of the rupee, {v['first_year']} to {month_label(f['default']['to'])}"
     else:
@@ -402,7 +437,7 @@ def _span(period: str) -> tuple[str, str]:
 
 
 def _temporal(kind: str, f: dict) -> str:
-    if kind in ("state", "income", "statewise"):
+    if kind in ("state", "income", "statewise", "baseyear"):
         return f"{_span(f['first'])[0]}/{_span(f['latest'])[1]}"
     if kind == "ranking":
         spans = [_span(m["year"]) for m in f["measures"]]
@@ -413,7 +448,8 @@ def _temporal(kind: str, f: dict) -> str:
 def jsonld(kind: str, f: dict, csv_url: str, card_url: str, inp: Inputs) -> dict:
     url = SITE + f["path"]
     name = h1(kind, f)
-    creators = dict.fromkeys(CREATOR[d] for d, _ in _credits(f, inp))
+    creators = dict.fromkeys(_document(inp, d).publisher if d.startswith(STATE_DOCS) else CREATOR[d]
+                             for d, _ in _credits(f, inp))
     dataset = {
         "@type": "Dataset", "name": title(kind, f).removesuffix(SUFFIX),
         "description": meta_description(f["answer"]["text"]), "url": url,
@@ -441,7 +477,7 @@ def _plain(cell: str) -> str:
 
 def _csv_source(f: dict, inp: Inputs, datasets: Iterable[str]) -> str:
     ds = set(datasets)
-    return "; ".join(_line(d, f, inp).removeprefix("Source: ").removesuffix(".") for d in ORDER if d in ds)
+    return "; ".join(_line(d, f, inp).removeprefix("Source: ").removesuffix(".") for d in _ordered(ds))
 
 
 def csv_rows(kind: str, f: dict, inp: Inputs) -> tuple[list[str], list[list[str]]]:
@@ -463,6 +499,10 @@ def csv_rows(kind: str, f: dict, inp: Inputs) -> tuple[list[str], list[list[str]
         src = _csv_source(f, inp, own_datasets(f, inp))
         return header, [[r["year"], *(_plain(r[k]) for k in ("cur", "con", "growth", "rank")), src, page]
                         for r in f["table"]]
+    if kind == "baseyear":
+        header = ["state_or_ut", "status", "year", "gsdp_2022_23_base_rs_crore", "gsdp_2011_12_base_rs_crore", "change_pct",
+                  "source", "page"]
+        return header, [[*r[:5], _plain(r[5]), r[6], page] for r in f["csv_rows"]]
     if kind == "statewise":
         col = "gsdp" if f["measure"] == "g" else "income_per_person"
         unit = "rs_lakh_crore" if f["measure"] == "g" else "rs"
