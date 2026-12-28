@@ -147,6 +147,9 @@
     var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
     var cw0 = box.w * (asis ? 0.29 : 0.17), cw = (box.w - cw0) / (heads.length - 1);
+    var k1 = heads.length - 1, wide = function (w, v) { font(ctx, w, fs); return ctx.measureText(v).width; };
+    var over = Math.max.apply(null, rows.slice(0, n).map(function (r) { return wide(600, r[0]) + wide(400, r[1]) + fs * 0.6 + 4; })) - cw0 - cw;
+    if (over > 0 && k1 > 1) { cw0 += over * k1 / (k1 - 1); cw = (box.w - cw0) / k1; }  // a long first column takes room from the others
     var xr = function (j) { return j === 0 ? box.x : box.x + cw0 + cw * j - 4; };
     font(ctx, 600, fs * 0.86); ctx.fillStyle = P.muted;
     heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
