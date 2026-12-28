@@ -4,9 +4,10 @@ import Promo from "../components/Promo.astro";
 import { loadPage } from "../lib/facts.ts";
 import { S } from "../strings/en.ts";
 import { sourceLine } from "../lib/site.ts";
-// One line per source, in the display order of the content pages (MoSPI state GDP, RBI, NITI, CPI), repeated from the facts.
+// One line per source, in the display order of the content pages (MoSPI state GDP, RBI, NITI, CPI, then the states' own documents), repeated from the facts.
 const lines = [sourceLine(loadPage("richest-state"), "Source: MoSPI, National Accounts"), sourceLine(loadPage("gsdp-assam"), "Source: RBI"),
-  sourceLine(loadPage("poorest-state"), "Source: NITI Aayog"), sourceLine(loadPage("inflation-calculator"), "Source: MoSPI, Consumer Price")];
+  sourceLine(loadPage("poorest-state"), "Source: NITI Aayog"), sourceLine(loadPage("inflation-calculator"), "Source: MoSPI, Consumer Price"),
+  ...loadPage("gdp-base-year").sources.filter((s) => s.endsWith("(2022-23 base).")).sort()];
 ---
 <SitePage name="About" path="/about/" meta="IndiCharts is an independent project that turns published Indian government statistics into charts, tables and short summaries.">
   <section aria-labelledby="h-about"><h2 id="h-about">The project</h2>

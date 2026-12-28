@@ -19,4 +19,6 @@ Checked 2026-12-28 on each state's own statistics or planning website. "Not foun
 
 Maharashtra's press note prints the old series beside the new one (PDF page 16). Its old-series GSDP for 2022-23 to 2025-26 equals ours in all four years.
 
+The page `/economy/gdp-base-year/` shows this list from `data/state_base_year.csv`; change both together.
+
 **To add a state:** `docs/licences/state-accounts-2022-23.md`, "Adding a state". Repeat this check monthly until MoSPI publishes.

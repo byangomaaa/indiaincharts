@@ -252,7 +252,7 @@ def test_cli_facts(tmp_path):
     r = subprocess.run(["uv", "run", "indicharts-pipeline", "facts", "--out", str(out)], cwd=PIPELINE,
                        capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == f"facts: wrote 69 pages to {out}"
+    assert r.stdout.strip() == f"facts: wrote 70 pages to {out}"
 
 
 def test_stale_page_file_is_removed(tmp_path):

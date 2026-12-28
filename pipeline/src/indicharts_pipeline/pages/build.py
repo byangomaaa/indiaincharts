@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import calc, fmt, gate, geo_map, gsdp, income, ranking, slugs, statewise, text, texts
+from . import baseyear, calc, fmt, gate, geo_map, gsdp, income, ranking, slugs, statewise, text, texts
 from . import maplabels as ml
 from .load import Inputs, last_updated, load
 
@@ -130,7 +130,19 @@ def _statewise_map(mp: _Map, inp: Inputs, f: dict) -> dict:
     return (_state_map if f["measure"] == "g" else _income_map)(mp, inp, f)
 
 
-MAPS = {"state": _state_map, "income": _income_map, "ranking": _ranking_map, "statewise": _statewise_map}
+def _baseyear_map(mp: _Map, inp: Inputs, f: dict) -> dict:
+    """Each unit shaded by its status, in the shades of baseyear.STATUS; no figures, so no layer and no labels."""
+    m, shade = mp._map_facts([]), {label: s for label, s in baseyear.STATUS.values()}
+    label = {r["geo"]: r["label"] for r in f["status"]}
+    for u in m["units"]:
+        del u["tips"]
+        s = shade[label[u["geo"]]]
+        u.update({"title": f"{u['name']}: {label[u['geo']]}", "mine": False, "path": gsdp.page_path(inp, u["geo"]),
+                  "classes": {"g": "gnd" if s is None else f"g{s}"}})
+    return m
+
+
+MAPS = {"baseyear": _baseyear_map, "state": _state_map, "income": _income_map, "ranking": _ranking_map, "statewise": _statewise_map}
 
 
 # --- pages -----------------------------------------------------------------------------------------------------
@@ -141,6 +153,8 @@ def _facts(inp: Inputs) -> list[tuple[str, dict]]:
     out += [("income", income.state_facts(inp, g)) for g in income.RELEASED]
     out += [("ranking", ranking.page_facts(inp, k)) for k in ("richest", "poorest")]
     out += [("statewise", statewise.page_facts(inp, m)) for m in ("g", "p")]
+    if inp.base_status:
+        out.append(("baseyear", baseyear.page_facts(inp)))
     out.append(("calc", calc.page_facts(inp)))
     return out
 
@@ -175,7 +189,7 @@ def _page(kind: str, f: dict, inp: Inputs, mp: _Map) -> dict:
 def _links(p: dict) -> list[str]:
     if p["kind"] == "state":
         return [n["path"] for n in (p["neighbours"]["above"], p["neighbours"]["below"]) if n] + [RICH, POOR, CALC]
-    if p["kind"] in ("income", "statewise"):
+    if p["kind"] in ("income", "statewise", "baseyear"):
         return [s["path"] for s in p["texts"]["siblings"]]
     if p["kind"] == "ranking":
         return [x["href"] for x in p["links"]]
@@ -188,7 +202,8 @@ def _page_links(p: dict) -> list[str]:
     rows = [*p.get("rank_bars", []), *(b for bars in p.get("bars", {}).values() for b in bars)]
     rows += p["table"] if p["kind"] in ("ranking", "statewise") else []
     rows += (p["map"] or {}).get("units", []) + p["texts"]["all_states"]["items"] + p["texts"]["siblings"]
-    return list(dict.fromkeys(r["path"] for r in rows if r.get("path")))
+    asked = [r["href"].split("#")[0] for r in p.get("related", []) if r["href"]]   # "" for a place on the same page
+    return list(dict.fromkeys([*(r["path"] for r in rows if r.get("path")), *filter(None, asked)]))
 
 
 def _written(p: dict) -> dict:

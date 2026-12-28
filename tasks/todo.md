@@ -367,3 +367,10 @@ Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ra
 - [x] Released to production 2026-12-27 (PR #54, deploy-production 52132404717, live-check 52132500527). Live site against the new build before the merge: only the `license` field differs on 69 pages, 8 pages identical; after it: all 77 identical
 - [x] Owner started **Validate fix** in Search Console 2026-12-27 (34 affected pages listed)
 - [ ] Google's validation result (email to the owner; days to about two weeks). If it fails, check the page it names
+
+## GDP base year of India (owner approved the draft 2026-12-28)
+
+- [x] Status file for all 36 states and union territories; facts, wording and gate; page, card, map, change bars, CSV
+- [x] Links from home, methodology, state-wise GDP and every state GDP page
+- [ ] Checks, merge into staging, release to production
+- [ ] Each month: check the states' websites again (`docs/runbook.md`, Data robot)

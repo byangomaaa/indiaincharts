@@ -5,7 +5,7 @@
 // the page's own subject (the state, the ranking's leader); nothing on the calculator card is red.
 import { Resvg } from "@resvg/resvg-js";
 import { fileURLToPath } from "node:url";
-import type { CalcFacts, PageFacts, RankingFacts, SiteFacts, StatewiseFacts } from "../lib/facts.ts";
+import type { BaseYearFacts, CalcFacts, PageFacts, RankingFacts, SiteFacts, StatewiseFacts } from "../lib/facts.ts";
 import { barsSvg, C, capSvg, pngRoot, posterSvg, t } from "../lib/poster.ts";
 import { fitSize } from "../lib/textwidth.ts";
 import { esc } from "../lib/text.ts";
@@ -71,10 +71,27 @@ function calcSvg(f: CalcFacts): string {
     + head(c.title, c.figure, c.unit, f.path) + claim(c.claim, 470) + line + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
 }
 
+// Base-year page: the year, when it replaced the old one, and the map of the states on the new base in the light text
+// colour against the bar grey (no red: no state is the page's subject).
+function baseYearSvg(f: BaseYearFacts): string {
+  const c = f.card, map = f.map, on = new Set(f.status.filter((r) => r.label === f.status[0].label).map((r) => r.geo));
+  const bw = W - M - BX, bh = 420, by = 140, k = Math.min(bw / map.w, bh / map.h), ox = BX + (bw - map.w * k) / 2;
+  const shape = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
+  const shapes = map.disputed.map((d) => shape(d.d, C.bar)).join("") + map.units.map((u) => shape(u.d, on.has(u.geo) ? C.on : C.bar)).join("");
+  return pngRoot(W, H, c.label) + `<rect width="${W}" height="${H}" fill="${C.field}"/>`
+    + t(M, 96, fitSize(c.title, 30, COL, 600), esc(c.title), C.on2, 600)
+    + t(M - 6, 278, fitSize(c.figure, 196, COL, 700, true), esc(c.figure), C.on, 700, "start", "condensed")
+    + t(M, 334, fitSize(c.unit, 34, COL), esc(c.unit), C.on) + t(M, 382, fitSize(addr(f.path), 28, COL, 600), esc(addr(f.path)), C.on2, 600)
+    + claim(c.claim, 530) + capSvg(c.bars_title ?? "", BX, 96, 22, bw)
+    + `<g transform="translate(${r1(ox)} ${by}) scale(${k.toFixed(4)})" stroke="${C.field}" stroke-width="${(1 / k).toFixed(3)}">${shapes}</g>`
+    + foot(`${f.captions.card} ${S.licence2}`) + "</svg>";
+}
+
 // The page's card as a standalone SVG for resvg.
 export function cardSvg(f: PageFacts): string {
   if (f.kind === "state" || f.kind === "income") return posterSvg(f, "land", true);
   if (f.kind === "ranking" || f.kind === "statewise") return rankingSvg(f);
+  if (f.kind === "baseyear") return baseYearSvg(f);
   return calcSvg(f);
 }
 

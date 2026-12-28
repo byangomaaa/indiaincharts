@@ -29,6 +29,7 @@ class NewBase:
     """One state's own figures on the 2022-23 base, kept apart from `nas`: they never enter a rank, chart or growth."""
     publisher: str
     published: date
+    document: str                       # what the state calls it, e.g. "Press note"
     series: dict[str, dict[str, Obs]]   # indicator_id -> period -> Obs
 
 
@@ -46,6 +47,7 @@ class Inputs:
     # dataset_id -> (expected date or None, expected_basis) of its next waiting release (release_calendar.csv)
     next_release: dict[str, tuple[date | None, str]] = field(default_factory=dict)
     new_base: dict[str, NewBase] = field(default_factory=dict)   # geo_id -> the state's own 2022-23 base figures
+    base_status: dict[str, dict[str, str]] = field(default_factory=dict)   # geo_id -> its state_base_year.csv row
 
 
 def india_date(fetched_at: str) -> date:
@@ -94,19 +96,21 @@ def load(data_dir: Path, *, datasets: tuple[str, ...] | None = None) -> Inputs:
         if had is None or (when and (had[0] is None or when < had[0])):  # the earliest dated waiting release
             next_release[r["dataset_id"]] = (when, r["expected_basis"] if when else "")
     publisher = {s["id"]: s["publisher"] for s in tables.read(data_dir / "sources.csv")}
+    document = {d["id"]: d["name"].rsplit(" (", 1)[-1].rstrip(")").capitalize() for d in ds_rows}   # "... (press note)"
     new_base: dict[str, NewBase] = {}
     for d in ds_rows:
         if d["base"] != NEW_BASE:
             continue
         for (ind, g, period), r in _live_rows(store, d["id"]):
-            nb = new_base.setdefault(g, NewBase(publisher[d["source_id"]], published[d["id"]], {}))
+            nb = new_base.setdefault(g, NewBase(publisher[d["source_id"]], published[d["id"]], document[d["id"]], {}))
             nb.series.setdefault(ind, {})[period] = Obs(float(r["value"]), d["id"], r["release_id"], r["ref"], r["flags"])
     return Inputs(
         names={g["id"]: g["name"] for g in geo}, types={g["id"]: g["type"] for g in geo},
         nas=nas, cpi=cpi, mpi=mpi,
         release_date={r["id"]: india_date(r["fetched_at"]) for r in rel},
         published=published, reference=reference, corrections=tables.read(data_dir / "corrections.csv"),
-        next_release=next_release, new_base=new_base)
+        next_release=next_release, new_base=new_base,
+        base_status={r["geo_id"]: r for r in tables.read(data_dir / "state_base_year.csv")})
 
 
 def last_updated(inp: Inputs, obs: Iterable[Obs]) -> date:

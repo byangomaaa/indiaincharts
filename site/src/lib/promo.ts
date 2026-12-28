@@ -16,7 +16,7 @@ export const qrPath = (v: PromoId) => `/p/qr-${id(v)}.svg`;
 // Corrections, the embed page, 404, admin).
 const FIXED: Record<string, PromoId> = {
   "/": "A", "/economy/richest-state/": "A", "/economy/poorest-state/": "E", "/tools/inflation-calculator/": "C",
-  "/economy/gsdp/ranking/": "C", "/economy/per-capita-income/ranking/": "A",
+  "/economy/gsdp/ranking/": "C", "/economy/per-capita-income/ranking/": "A", "/economy/gdp-base-year/": "E",
   "/about/": "C", "/methodology/": "E",
 };
 export function inVariant(path: string): PromoId | null {

@@ -20,4 +20,4 @@
 
 ## Adding a state
 
-Only from the state's own published document, never from news. Put the PDF and a CSV of its figures in `pipeline/manual/states/` with a `.csv.meta.yml` note, add its rows to `data/sources.csv` and `data/datasets.csv`, add a row above, then run `load-manual states`.
+Only from the state's own published document, never from news. Put the PDF and a CSV of its figures in `pipeline/manual/states/` with a `.csv.meta.yml` note, add its rows to `data/sources.csv` and `data/datasets.csv`, add a row above, then run `load-manual states`. Set its status to `published` in `data/state_base_year.csv` in the same change; the build stops when the two disagree.

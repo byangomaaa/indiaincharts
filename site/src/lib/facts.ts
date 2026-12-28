@@ -33,7 +33,8 @@ export interface Related { q: string; a: string; href: string | null }
 // per-measure strings by measure key.
 export interface TocItem { id: string; label: string }
 export interface Sibling { name: string; path: string; label: string }
-export interface Legend { h: string; items: string[]; nd: string }
+// shades: the map shade of each item, where the items are not the five shades in order (the base-year page).
+export interface Legend { h: string; items: string[]; nd: string; shades?: number[] }
 export interface Share { title: string; sub: string; link: string; source: string; credit?: string }
 export interface MeasureShare { title: Record<string, string>; sub: Record<string, string>; source: Record<string, string>; link: string; credit?: string }
 // all_states: the block near the foot of every content page; the page's own state has no path (plain text).
@@ -119,7 +120,19 @@ export interface StatewiseFacts extends Common {
   table: { geo: string; name: string; path: string | null; rank: string; cells: string[] }[]; texts: StatewiseTexts;
 }
 
-export type PageFacts = StateFacts | IncomeFacts | RankingFacts | StatewiseFacts | CalcFacts;
+// "GDP base year of India": the status of every state and UT, and the same year on both bases where a state has published.
+export interface ChangeBar { name: string; value: number; frac: number; neg: boolean; value_str: string; title: string }
+export interface BaseYearTexts extends TextsCommon {
+  stand_h2: string; map_aria: string; map_hint: string; legend: Legend; rank_h2: string; rank_lede: string; bars_aria: string;
+  status_h2: string; status_cols: string[]; about_h2: string; about: [string, string][]; share: { map: Share; rank: Share; table: Share };
+}
+export interface BaseYearFacts extends Common {
+  kind: "baseyear"; first: string; latest: string; checked: string; finding: string;
+  answer: Answer; stand: StandItem[]; summary: string[]; map: MapFacts; related: Related[]; bars: { change: ChangeBar[] };
+  table: { label: string; cells: string[] }[]; status: { geo: string; name: string; label: string; note: string }[]; texts: BaseYearTexts;
+}
+
+export type PageFacts = StateFacts | IncomeFacts | RankingFacts | StatewiseFacts | BaseYearFacts | CalcFacts;
 export type Kind = PageFacts["kind"];
 
 export interface SiteFacts {
@@ -144,6 +157,7 @@ const BY_KIND: Record<Kind, string[]> = {
   income: ["answer", "stand", "trend", "rank_bars", "table", "summary", "map", "related", "texts"],
   ranking: ["answer", "measures", "two_measures", "bars", "table", "summary", "map", "links", "texts"],
   statewise: ["answer", "stand", "bars", "table", "years", "summary", "map", "related", "texts"],
+  baseyear: ["answer", "stand", "bars", "table", "status", "summary", "map", "related", "texts"],
   calc: ["default", "months", "chart", "table", "texts"],
 };
 const SITE = ["schema", "pages", "home", "corrections"];
