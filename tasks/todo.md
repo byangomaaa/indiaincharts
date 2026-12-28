@@ -372,5 +372,5 @@ Plan: `docs/superpowers/plans/2026-12-27-statewise-tables.md`. `/economy/gsdp/ra
 
 - [x] Status file for all 36 states and union territories; facts, wording and gate; page, card, map, change bars, CSV
 - [x] Links from home, methodology, state-wise GDP and every state GDP page
-- [ ] Checks, merge into staging, release to production
+- [x] Checks, merge into staging (#61), release to production 2026-12-28 (PR #62, deploy-production 52320576129, live-check 52320751327; IndexNow announced 1 page; all 78 live pages equal the build)
 - [ ] Each month: check the states' websites again (`docs/runbook.md`, Data robot)
