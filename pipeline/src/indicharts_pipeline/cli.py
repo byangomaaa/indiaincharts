@@ -50,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
             print(load.run(a.source, store, geo, MANUAL / a.source, now))
         else:
             items = releasecal.reminders(store.table("release_calendar.csv"), store.table("datasets.csv"), now.date())
+            try:
+                with mospi.client() as c:
+                    states = mospi.new_base_states(c)
+                if states:
+                    items.append(releasecal.new_base(states))
+            except mospi.FetchError as e:  # a warning on the run; the other reminders still go out
+                print(f"::warning::check for the 2022-23 state series failed: {e}")
             a.reminders.write_text(json.dumps(items, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(f"{len(items)} reminder(s)")
     except build.GateError as e:

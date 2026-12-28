@@ -43,7 +43,7 @@ Never use the MoSPI logo, the State Emblem, or wording like "official" in our br
 > Thank you for making these statistics openly available.
 >
 > Regards,
-> Prasenjit Sharma
+> Byangomaaa
 > IndiCharts
 
 Record the reply (date, sender, text) in this file and save it under `evidence/`.
