@@ -1,4 +1,4 @@
-"""indicharts-pipeline: refresh (daily, CI) | load-manual rbi|niti (owner's Mac) | due (reminders) | facts (site)."""
+"""indicharts-pipeline: refresh (daily, CI) | load-manual rbi|niti|states (owner's Mac) | due (reminders) | facts (site)."""
 import argparse
 import json
 import sys
@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--snapshots", type=Path, required=True)
     r.add_argument("--outcome", type=Path, required=True)
     m = sub.add_parser("load-manual")
-    m.add_argument("source", choices=["rbi", "niti"])
+    m.add_argument("source", choices=["rbi", "niti", "states"])
     d = sub.add_parser("due")
     d.add_argument("--reminders", type=Path, required=True)
     f = sub.add_parser("facts")

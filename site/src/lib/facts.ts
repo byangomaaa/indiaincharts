@@ -39,7 +39,10 @@ export interface MeasureShare { title: Record<string, string>; sub: Record<strin
 // all_states: the block near the foot of every content page; the page's own state has no path (plain text).
 export interface AllStates { h2: string; items: { name: string; path: string | null }[] }
 interface TextsCommon { toc: TocItem[]; table_h2: string; table_caption: string; table_cols: string[]; siblings: Sibling[]; credit: string; updated_long: string; all_states: AllStates }
+// The state's own figures on the 2022-23 base; `cells` follow `cols` after the year; `status` is the document's ("provisional").
+export interface NewBase { h2: string; lede: string; cols: string[]; rows: { year: string; status: string; cells: string[] }[]; apart: string; source: string }
 export interface StateTexts extends TextsCommon {
+  new_base?: NewBase;
   stand_h2: string; map_aria: string; map_hint: string; legend: Legend;
   trend_h2: string; trend_lede: string; trend_title: string; trend_desc: string; trend_unit: string; trend_ends: [string, string];
   rank_h2: string; rank_lede: string; rank_all: { text: string; href: string }; bars_aria: string;

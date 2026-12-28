@@ -250,8 +250,9 @@ def state_facts(inp: Inputs, geo: str) -> dict:
                else f"{v['growth_real_latest_n']}% in real terms in {latest}."), "href": "#trend"},
         {"q": f"Why are {name_s} figures on the 2011-12 base?",
          "a": "MoSPI has moved national GDP to a 2022-23 base, but has not yet published state figures on it. "
-              "Some states have released their own.",
-         "href": "#method"},
+              + (f"The figures {name} has released itself are shown separately." if geo in inp.new_base else
+                 "Some states have released their own."),
+         "href": "#new-base" if geo in inp.new_base else "#method"},
     ]
 
     note_keys = []
@@ -265,6 +266,10 @@ def state_facts(inp: Inputs, geo: str) -> dict:
     obs += [inp.nas["gsdp_current"][g][ry] for g, _ in g_rank]
     obs += [inp.nas["pcnsdp_current"][g][pc_year] for g, _ in p_rank]
 
+    datasets = {o.dataset for o in obs}   # the sources of the series and ranks; the new-base section names its own
+    if geo in inp.new_base:
+        obs += [o for s in inp.new_base[geo].series.values() for o in s.values()]   # they count for "Updated"
+
     slug = slugs.slug(geo)
     return {
         "geo": geo, "name": name, "slug": slug, "page_id": slugs.page_id_state(geo), "path": f"/economy/gsdp/{slug}/",
@@ -273,5 +278,5 @@ def state_facts(inp: Inputs, geo: str) -> dict:
         "summary": summary, "note_keys": note_keys, "notes": text.notes_for(geo, {"note_keys": note_keys}, inp),
         "neighbours": {"above": order[my_rank - 2] if my_rank > 1 else None,
                        "below": order[my_rank] if my_rank < n_rank else None},
-        "datasets": {o.dataset for o in obs}, "obs": obs, "card": card, "related": related,
+        "datasets": datasets, "obs": obs, "card": card, "related": related,
     }

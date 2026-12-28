@@ -1,0 +1,14 @@
+source: states
+dataset: state-accounts-tripura
+title: "Gross/Net State Domestic Product of Tripura (with Base: 2022-23)"
+publisher: Directorate of Economics and Statistics, Government of Tripura
+dataset_url: https://ecostat.tripura.gov.in/sites/default/files/publications/gsdp_nsdp_tripura_2026.pdf
+published_or_updated: 2026-10-16
+downloaded: 2026-12-28
+licence: State document, use with credit (docs/licences/state-accounts-2022-23.md)
+file: tripura-2022-23-base.csv            # copied by hand from the PDF
+sha256: c958e9eb2d6f94a5159d23576020525ac8b866d3809c5502c96cafe4b26fc4a4
+pdf: tripura-gsdp-2022-23-base-2026-10-16.pdf
+pdf_sha256: 3d14ca4f7ac8fde893846bf1153778fb7622bb375c1fce5d49d26284445952d0
+notes: |
+  Letter dated 16/10/2026; summary sheet on PDF page 2 (figures and printed growth).

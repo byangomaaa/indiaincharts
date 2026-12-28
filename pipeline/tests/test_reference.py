@@ -21,4 +21,5 @@ def test_reference_tables_point_at_each_other(data_dir):
 def test_indicators_cover_the_first_release(data_dir):
     ids = {r["id"] for r in tables.read(data_dir / "indicators.csv")}
     assert ids == {"gsdp_current", "gsdp_constant", "pcnsdp_current", "pcnsdp_constant",
-                   "cpi_2012", "cpi_2024", "cpi_linked", "mpi_headcount"}
+                   "cpi_2012", "cpi_2024", "cpi_linked", "mpi_headcount",
+                   "gsdp_current_2022_23", "gsdp_constant_2022_23", "pcnsdp_current_2022_23"}

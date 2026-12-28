@@ -3,7 +3,10 @@ cpi_2012,"Consumer Price Index, Combined, General",index (2012=100),,,MoSPI CPI 
 cpi_2024,"Consumer Price Index, Combined, General",index (2024=100),,,MoSPI CPI on base 2024=100; published from January 2025.
 cpi_linked,"Consumer Price Index, Combined, General (linked)",index (2024=100),,,"January 2013 to December 2025: 2012=100 index × 0.5267 (MoSPI linking factor), rounded to 2 decimals; from January 2026: 2024=100 index as published."
 gsdp_constant,Gross State Domestic Product (constant prices),₹ crore,constant,true,"Base 2011-12, constant (2011-12) prices."
+gsdp_constant_2022_23,"Gross State Domestic Product (constant prices), 2022-23 base",₹ crore,constant,true,"Base 2022-23, constant (2022-23) prices, as published by the state. Never ranked, charted or used for growth together with the 2011-12 base."
 gsdp_current,Gross State Domestic Product (current prices),₹ crore,current,true,"Base 2011-12, current prices."
+gsdp_current_2022_23,"Gross State Domestic Product (current prices), 2022-23 base",₹ crore,current,true,"Base 2022-23, current prices, as published by the state. Never ranked, charted or used for growth together with the 2011-12 base."
 mpi_headcount,Share of people in multidimensional poverty,%,,false,"Headcount ratio H, NITI Aayog national MPI (NFHS)."
 pcnsdp_constant,Per capita Net State Domestic Product (constant prices),₹,constant,true,"Base 2011-12, constant (2011-12) prices."
 pcnsdp_current,Per capita Net State Domestic Product (current prices),₹,current,true,"Base 2011-12, current prices."
+pcnsdp_current_2022_23,"Per capita Net State Domestic Product (current prices), 2022-23 base",₹,current,true,"Base 2022-23, current prices, as published by the state. Never ranked, charted or used for growth together with the 2011-12 base."
