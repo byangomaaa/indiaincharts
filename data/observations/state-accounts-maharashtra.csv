@@ -1,0 +1,13 @@
+indicator_id,geo_id,period,value,release_id,flags,ref
+gsdp_constant_2022_23,27,2022-23,3871715,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+gsdp_constant_2022_23,27,2023-24,4063706,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+gsdp_constant_2022_23,27,2024-25,4349154,state-accounts-maharashtra@2026-12-28T13:07:25Z,first-revised,p6
+gsdp_constant_2022_23,27,2025-26,4661007,state-accounts-maharashtra@2026-12-28T13:07:25Z,provisional,p6
+gsdp_current_2022_23,27,2022-23,3871715,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+gsdp_current_2022_23,27,2023-24,4252191,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+gsdp_current_2022_23,27,2024-25,4671330,state-accounts-maharashtra@2026-12-28T13:07:25Z,first-revised,p6
+gsdp_current_2022_23,27,2025-26,5064408,state-accounts-maharashtra@2026-12-28T13:07:25Z,provisional,p6
+pcnsdp_current_2022_23,27,2022-23,266522,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+pcnsdp_current_2022_23,27,2023-24,292191,state-accounts-maharashtra@2026-12-28T13:07:25Z,final,p6
+pcnsdp_current_2022_23,27,2024-25,317580,state-accounts-maharashtra@2026-12-28T13:07:25Z,first-revised,p6
+pcnsdp_current_2022_23,27,2025-26,341314,state-accounts-maharashtra@2026-12-28T13:07:25Z,provisional,p6

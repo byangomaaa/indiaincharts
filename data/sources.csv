@@ -1,4 +1,6 @@
 id,name,publisher,licence,licence_doc,credit
+des-maharashtra,Maharashtra state statistics office,"Commissionerate of Economics and Statistics, Government of Maharashtra",State document used with credit (owner decision 2026-12-16),docs/licences/state-accounts-2022-23.md,"Source: Commissionerate of Economics and Statistics, Government of Maharashtra. Visualised by IndiCharts."
+des-tripura,Tripura state statistics office,"Directorate of Economics and Statistics, Government of Tripura",State document used with credit (owner decision 2026-12-16),docs/licences/state-accounts-2022-23.md,"Source: Directorate of Economics and Statistics, Government of Tripura. Visualised by IndiCharts."
 indicharts,IndiCharts (computed),IndiCharts,CC BY 4.0,docs/decisions.md,"Computed by IndiCharts from MoSPI CPI (2012=100 and 2024=100) using MoSPI's linking factor 0.5267. Visualised by IndiCharts."
 mospi,MoSPI (eSankhyiki),"Ministry of Statistics and Programme Implementation, Government of India",Use with credit (owner decision 2026-10-07),docs/licences/mospi.md,"Source: MoSPI (eSankhyiki). Visualised by IndiCharts."
 niti,NITI Aayog,NITI Aayog,Aggregate figures with citation (owner decision 2026-12-17),docs/licences/niti-aayog.md,"Source: NITI Aayog, National Multidimensional Poverty Index: A Progress Review 2023. Visualised by IndiCharts."

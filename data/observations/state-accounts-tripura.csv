@@ -1,0 +1,13 @@
+indicator_id,geo_id,period,value,release_id,flags,ref
+gsdp_constant_2022_23,16,2022-23,65573.48,state-accounts-tripura@2026-12-28T13:07:25Z,,p2
+gsdp_constant_2022_23,16,2023-24,69109.28,state-accounts-tripura@2026-12-28T13:07:25Z,second-revised,p2
+gsdp_constant_2022_23,16,2024-25,72763.00,state-accounts-tripura@2026-12-28T13:07:25Z,first-revised,p2
+gsdp_constant_2022_23,16,2025-26,77833.38,state-accounts-tripura@2026-12-28T13:07:25Z,advance,p2
+gsdp_current_2022_23,16,2022-23,65573.48,state-accounts-tripura@2026-12-28T13:07:25Z,,p2
+gsdp_current_2022_23,16,2023-24,74217.22,state-accounts-tripura@2026-12-28T13:07:25Z,second-revised,p2
+gsdp_current_2022_23,16,2024-25,81154.27,state-accounts-tripura@2026-12-28T13:07:25Z,first-revised,p2
+gsdp_current_2022_23,16,2025-26,90672.14,state-accounts-tripura@2026-12-28T13:07:25Z,advance,p2
+pcnsdp_current_2022_23,16,2022-23,141917,state-accounts-tripura@2026-12-28T13:07:25Z,,p2
+pcnsdp_current_2022_23,16,2023-24,159100,state-accounts-tripura@2026-12-28T13:07:25Z,second-revised,p2
+pcnsdp_current_2022_23,16,2024-25,179248,state-accounts-tripura@2026-12-28T13:07:25Z,first-revised,p2
+pcnsdp_current_2022_23,16,2025-26,198668,state-accounts-tripura@2026-12-28T13:07:25Z,advance,p2

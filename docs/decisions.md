@@ -526,3 +526,11 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 - The data robot asks MoSPI daily for the new series and opens a reminder issue when it appears.
 
 **Reason:** the live state GDP pages said state series on the new base "are not yet published". Maharashtra (2 December 2026) and Andhra Pradesh (10 December) have announced theirs, according to news reports; MoSPI's data service had none on 27 December. The sentence is corrected. Year and unit variants of "gdp of {state}" get almost no searches (`keywords/2026-12/volumes.csv`).
+
+## 2026-12-28 — New-base section on the Maharashtra and Tripura GDP pages (owner approved the step)
+
+- A section after the year table shows the state's own GSDP and income per person on the 2022-23 base, with the 2011-12 figure of the same year beside it, the status the document gives each year, and the publisher and date.
+- The figures live in their own datasets (`state-accounts-<state>`) and indicators (`*_2022_23`). They never enter a rank, chart, growth rate, summary or the answer; tests hold this.
+- Andhra Pradesh waits for its document. The state-by-state list is in `docs/state-base-year.md`.
+
+**Reason:** both states have published official documents. Readers searching for 2025-26 see two different figures in the news and on the page, and the page now explains why.

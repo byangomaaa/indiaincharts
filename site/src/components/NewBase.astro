@@ -1,0 +1,7 @@
+---
+// The state's own GSDP on the 2022-23 base, apart from the ranks and charts: a small plain table with its source.
+import type { NewBase } from "../lib/facts.ts";
+interface Props { nb: NewBase }
+const { nb } = Astro.props;
+---
+<section aria-labelledby="h-new-base" id="new-base"><h2 id="h-new-base">{nb.h2}</h2><p class="lede">{nb.lede}</p><div class="tablewrap"><div class="tablescroll"><table class="nb"><thead><tr>{nb.cols.map((c) => <th scope="col">{c}</th>)}</tr></thead><tbody>{nb.rows.map((r) => <tr><th scope="row">{r.year}{r.status && <span class="rn">{r.status}</span>}</th>{r.cells.map((c) => <td>{c}</td>)}</tr>)}</tbody></table></div></div><p class="cap">{nb.source}</p><ul class="notes"><li>{nb.apart}</li></ul></section>

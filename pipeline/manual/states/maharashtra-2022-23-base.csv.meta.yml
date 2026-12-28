@@ -1,0 +1,16 @@
+source: states
+dataset: state-accounts-maharashtra
+title: "Provisional Estimates of Gross State Domestic Product for 2025-26, base year 2022-23 (press note)"
+publisher: Commissionerate of Economics and Statistics, Government of Maharashtra
+dataset_url: https://mahaces.maharashtra.gov.in/files/DES_MenuLinkPDF/PressNote_MH_30.11.2026.pdf
+published_or_updated: 2026-11-30
+downloaded: 2026-12-28
+licence: State document, use with credit (docs/licences/state-accounts-2022-23.md)
+file: maharashtra-2022-23-base.csv            # copied by hand from the PDF
+sha256: 5296b8db342e6a057bef8d85b792ea39b1b2798a54efa84034a55d3747ce0eb8
+pdf: maharashtra-gsdp-2022-23-base-2026-11-30.pdf
+pdf_sha256: 5292b66e6e85db3aeaa0b91fffaaeebc0a03883b623e67b9de34c93dd63463d8
+notes: |
+  GSDP current and constant, per capita income and growth: graphs 4-6 on PDF page 6; the same figures are in the
+  statements on pages 9 and 11-13. Page 2: 2022-23 and 2023-24 are final, 2024-25 first revised, 2025-26 provisional.
+  Page 16 prints the old series beside the new one; its 2022-23 to 2025-26 GSDP equals our MoSPI figures exactly.
