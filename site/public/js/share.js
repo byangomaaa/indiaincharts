@@ -147,12 +147,16 @@
     var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
     var cw0 = box.w * (asis ? 0.29 : 0.17), cw = (box.w - cw0) / (heads.length - 1);
-    var k1 = heads.length - 1, wide = function (w, v) { font(ctx, w, fs); return ctx.measureText(v).width; };
-    var over = Math.max.apply(null, rows.slice(0, n).map(function (r) { return wide(600, r[0]) + wide(400, r[1]) + fs * 0.6 + 4; })) - cw0 - cw;
-    if (over > 0 && k1 > 1) { cw0 += over * k1 / (k1 - 1); cw = (box.w - cw0) / k1; }  // a long first column takes room from the others
-    var xr = function (j) { return j === 0 ? box.x : box.x + cw0 + cw * j - 4; };
+    var W = heads.map(function (h, j) { return j ? cw : cw0; });
+    var need = heads.map(function (h, j) { font(ctx, j ? 400 : 600, fs); return Math.max.apply(null, rows.slice(0, n).map(function (r) { return ctx.measureText(r[j]).width; })); });
+    if (need[0] + need[1] + fs * 0.6 + 4 > cw0 + cw) {  // a first column too long for its place: every column by its content, a gap of one letter height between
+      var sum = need.reduce(function (a, b) { return a + b; }, 4), fit = Math.min(1, box.w / (sum + fs * (heads.length - 1)));
+      fs *= fit; var gap = (box.w - sum * fit) / (heads.length - 1);
+      W = need.map(function (w, j) { return w * fit + (j ? gap : 4 * fit); });
+    }
+    var xr = function (j) { return j === 0 ? box.x : box.x + W.slice(0, j + 1).reduce(function (a, b) { return a + b; }) - 4; };
     font(ctx, 600, fs * 0.86); ctx.fillStyle = P.muted;
-    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
+    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, W[j] - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
     ctx.fillStyle = P.ink; ctx.fillRect(box.x, box.y + hh, box.w, 2);
     rows.slice(0, n).forEach(function (r, i) {
       var y = box.y + hh + rh * (i + 1) - rh * 0.32;
