@@ -1,0 +1,48 @@
+---
+// "GDP base year of India": the national base year, the states that have published GSDP on it, and how far it moves
+// their figures. Every heading, sentence and figure is a facts string (pipeline pages/baseyear.py).
+import "../../styles/base-year.css";
+import Base from "../../layouts/Base.astro";
+import Answer from "../../components/Answer.astro";
+import IndiaMap from "../../components/IndiaMap.astro";
+import MapLegend from "../../components/MapLegend.astro";
+import ShareStrip from "../../components/ShareStrip.astro";
+import ShareSprite from "../../components/ShareSprite.astro";
+import Stand from "../../components/Stand.astro";
+import ChangeBars from "../../components/ChangeBars.astro";
+import DataTable from "../../components/DataTable.astro";
+import Notes from "../../components/Notes.astro";
+import MethodBlock from "../../components/MethodBlock.astro";
+import Related from "../../components/Related.astro";
+import AdSlot from "../../components/AdSlot.astro";
+import Promo from "../../components/Promo.astro";
+import AllStates from "../../components/AllStates.astro";
+import { loadPage, type BaseYearFacts } from "../../lib/facts.ts";
+import { strong } from "../../lib/text.ts";
+import { mediaOf } from "../../lib/page.ts";
+import { SHARE_JS, SORT_JS } from "../../lib/scripts.ts";
+import { SITE_NAME, S } from "../../strings/en.ts";
+const f = loadPage("gdp-base-year") as BaseYearFacts;
+const t = f.texts;
+const media = mediaOf(f);
+const rows = f.table.map((r) => ({ th: r.label, td: r.cells.map((v) => ({ v: v === S.dash ? "" : v })) }));
+---
+<Base title={f.title} meta={f.meta} path={f.path} crumbs={f.crumbs} jsonld={media.jsonld} ogImage={media.ogImage} ogAlt={f.card.label} scripts={[SHARE_JS, SORT_JS]} toc={t.toc}>
+  <Answer slot="htext" h1={f.h1} answer={f.answer} />
+  <Fragment slot="hero">
+    <figure class="mapfig shot" id="map"><IndiaMap map={f.map} aria={t.map_aria} here={f.path} /><div class="tip maptip" hidden></div><figcaption><MapLegend legend={t.legend} /><p class="mcredit">{f.captions.map}</p><p class="mcredit">{t.map_hint}</p></figcaption><ShareStrip fig="map" share={t.share.map} /></figure>
+    <Stand h2={t.stand_h2} items={f.stand} />
+  </Fragment>
+  <section aria-labelledby="h-rank" id="rank"><h2 id="h-rank">{t.rank_h2}</h2><p class="lede">{t.rank_lede}</p><figure class="shot"><ChangeBars bars={f.bars.change} aria={t.bars_aria} /><div class="capline"><p class="cap">{f.captions.rank}</p><span class="wm" aria-hidden="true">{SITE_NAME}</span></div><ShareStrip fig="rank" share={t.share.rank} /></figure></section>
+  <Promo kind="in" path={f.path} />
+  <section aria-labelledby="h-table" id="table"><h2 id="h-table">{t.table_h2}</h2><div class="shot"><DataTable cols={t.table_cols} rows={rows} caption={t.table_caption} cls="by" asis hint /><ShareStrip fig="table" share={t.share.table} extras={["csv", "csvdl"]} /></div></section>
+  <section aria-labelledby="h-status" id="status"><h2 id="h-status">{t.status_h2}</h2><div class="tablewrap"><div class="tablescroll"><table class="nb status"><thead><tr>{t.status_cols.map((c) => <th scope="col">{c}</th>)}</tr></thead><tbody>{f.status.map((r) => <tr><th scope="row">{r.name}</th><td>{r.label}{r.note && <span class="rn">{r.note}</span>}</td></tr>)}</tbody></table></div></div><p class="cap">{f.captions.status}</p><Notes notes={f.notes} /></section>
+  <AdSlot kind="in" />
+  <section aria-labelledby="h-sum" class="summary" id="summary"><h2 id="h-sum">{S.summaryH}</h2>{f.summary.map((p) => <p set:html={strong(p)}></p>)}</section>
+  <section aria-labelledby="h-about" id="about"><h2 id="h-about">{t.about_h2}</h2><dl class="method">{t.about.map(([a, b]) => <><dt>{a}</dt><dd>{b}</dd></>)}</dl></section>
+  <AdSlot kind="in" />
+  <MethodBlock rows={f.method} updated={t.updated_long} credit={t.credit} citation={f.citation} />
+  <Related related={f.related} siblings={t.siblings} />
+  <AllStates all={t.all_states} here={f.path} />
+  <ShareSprite slot="end" csvUrl={media.csvUrl} />
+</Base>

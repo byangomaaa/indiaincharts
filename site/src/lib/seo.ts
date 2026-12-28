@@ -45,7 +45,7 @@ function publishers(pages: PageFacts[]): string[] {
 // state-wise pages, then state and income pages) and Tools, one line per page: its heading, address and the answer (the meta description).
 export function llmsTxt(pages: PageFacts[]): string {
   const line = (f: PageFacts) => `- [${f.h1}](${ORIGIN}${f.path}): ${f.meta}`;
-  const economy = (["ranking", "statewise", "state", "income"] as const).flatMap((k) => pages.filter((f) => f.kind === k));
+  const economy = (["ranking", "statewise", "baseyear", "state", "income"] as const).flatMap((k) => pages.filter((f) => f.kind === k));
   return `# ${SITE_NAME}\n\n> ${LLMS.about} Data sources: ${publishers(pages).join("; ")}. ${LLMS.licence}\n\n`
     + `## ${LLMS.economy}\n\n${economy.map(line).join("\n")}\n\n`
     + `## ${LLMS.tools}\n\n${pages.filter((f) => f.kind === "calc").map(line).join("\n")}\n`;

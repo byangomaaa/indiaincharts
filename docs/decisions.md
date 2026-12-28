@@ -534,3 +534,13 @@ Spec: `docs/superpowers/specs/2026-12-22-phase1-site-design.md`.
 - Andhra Pradesh waits for its document. The state-by-state list is in `docs/state-base-year.md`.
 
 **Reason:** both states have published official documents. Readers searching for 2025-26 see two different figures in the news and on the page, and the page now explains why.
+
+## 2026-12-28 — "GDP base year of India" (owner approved the draft)
+
+- Address: `/economy/gdp-base-year/`. It answers which base year India's GDP uses, what the change did to each state's figures, and which states have moved.
+- Each state's status is a row in `data/state_base_year.csv` (status, note, date checked, address opened). The page's date, counts, map and table come from it. The build stops if a state is marked published without its document loaded, or the other way round.
+- The page compares the same year on the two bases and calls the difference "change". It gives no rank and no growth rate across bases.
+- "No new-base figure found" is not "not published": a note on the page says so.
+- Linked from the home page, the methodology page, the state-wise GDP table and the last related question of every state GDP page.
+
+**Reason:** state GDP pages stay on 2011-12 until MoSPI moves, so one page has to explain the change to readers who meet new-base figures in the news.

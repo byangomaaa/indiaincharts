@@ -50,10 +50,10 @@ test("luminance: relative luminance of a computed CSS colour", () => {
   assert.throws(() => luminance("var(--bar)"), /colour/);
 });
 
-test("the nine pages, three widths and two phone sizes from the brief", () => {
+test("the ten pages, three widths and two phone sizes from the brief", () => {
   assert.deepEqual(PAGES.map((p) => p.path), [
     "/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/", "/economy/richest-state/",
-    "/economy/poorest-state/", "/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/", "/tools/inflation-calculator/", "/",
+    "/economy/poorest-state/", "/economy/gsdp/ranking/", "/economy/per-capita-income/ranking/", "/economy/gdp-base-year/", "/tools/inflation-calculator/", "/",
   ]);
   assert.deepEqual(PAGES.filter((p) => p.state).map((p) => p.path), ["/economy/gsdp/maharashtra/", "/economy/gsdp/assam/", "/economy/per-capita-income/bihar/"]);
   assert.deepEqual(PAGES.filter((p) => !p.share).map((p) => p.path), ["/"]);

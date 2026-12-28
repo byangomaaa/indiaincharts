@@ -26,6 +26,7 @@ VISIBLE = {  # data-bearing visible parts per kind (number match and banned phra
     "income": (*COMMON, "stand", "trend", "rank_bars", "table", "related", "texts"),
     "ranking": (*COMMON, "measures", "two_measures", "bars", "table", "related", "links", "texts"),
     "statewise": (*COMMON, "stand", "bars", "table", "related", "texts"),
+    "baseyear": (*COMMON, "stand", "finding", "bars", "table", "status", "related", "texts"),
     "calc": (*COMMON, "default", "months", "chart", "table", "table_heading", "texts"),
 }
 OPTIONAL = ("title", "meta")  # added by the facts command; matched when present
@@ -47,6 +48,8 @@ REQUIRED = {
                 "table", "related", "links", "texts", "obs", "datasets"),
     "statewise": ("page_id", "path", "values", "answer", "summary", "notes", "card", "measure", "stand", "bars", "table",
                   "years", "related", "texts", "obs", "datasets"),
+    "baseyear": ("page_id", "path", "values", "answer", "summary", "notes", "card", "stand", "finding", "bars", "table",
+                 "status", "related", "texts", "obs", "datasets"),
     "calc": ("page_id", "path", "values", "answer", "notes", "card", "default", "months", "chart", "table",
              "table_heading", "index_json", "texts", "obs", "datasets"),
 }
@@ -142,7 +145,7 @@ def check_page(f: dict, kind: str) -> list[str]:
                                 f"needs at least {MIN_RANKED_UNITS}")
     if kind == "statewise" and len(f.get("table", [])) < MIN_RANKED_UNITS:
         problems.append(f"{pid}: {len(f['table'])} units, needs at least {MIN_RANKED_UNITS}")
-    if kind in ("state", "income", "ranking", "statewise") and "summary" in f:
+    if kind in ("state", "income", "ranking", "statewise", "baseyear") and "summary" in f:
         n = len(_specific(f["summary"]))
         if n < MIN_SUMMARY_NUMBERS:
             problems.append(f"{pid}: summary has {n} page-specific numbers, needs at least {MIN_SUMMARY_NUMBERS}")

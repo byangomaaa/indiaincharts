@@ -252,7 +252,7 @@ def state_facts(inp: Inputs, geo: str) -> dict:
          "a": "MoSPI has moved national GDP to a 2022-23 base, but has not yet published state figures on it. "
               + (f"The figures {name} has released itself are shown separately." if geo in inp.new_base else
                  "Some states have released their own."),
-         "href": "#new-base" if geo in inp.new_base else "#method"},
+         "href": text.BASE_YEAR if inp.base_status else "#method"},
     ]
 
     note_keys = []

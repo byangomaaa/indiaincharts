@@ -147,9 +147,16 @@
     var fs = Math.max(18, Math.min(34 * u, box.h / (rows.length * 1.9 + 4.2))), hh = fs * (asis ? 3.7 : 2.6), room = box.h - hh - fs * 1.6;
     var rh = Math.min(fs * 2.6, Math.max(fs * 1.75, room / rows.length)), n = Math.min(rows.length, Math.floor(room / rh));
     var cw0 = box.w * (asis ? 0.29 : 0.17), cw = (box.w - cw0) / (heads.length - 1);
-    var xr = function (j) { return j === 0 ? box.x : box.x + cw0 + cw * j - 4; };
+    var W = heads.map(function (h, j) { return j ? cw : cw0; });
+    var need = heads.map(function (h, j) { font(ctx, j ? 400 : 600, fs); return Math.max.apply(null, rows.slice(0, n).map(function (r) { return ctx.measureText(r[j]).width; })); });
+    if (need[0] + need[1] + fs * 0.6 + 4 > cw0 + cw) {  // a first column too long for its place: every column by its content, a gap of one letter height between
+      var sum = need.reduce(function (a, b) { return a + b; }, 4), fit = Math.min(1, box.w / (sum + fs * (heads.length - 1)));
+      fs *= fit; var gap = (box.w - sum * fit) / (heads.length - 1);
+      W = need.map(function (w, j) { return w * fit + (j ? gap : 4 * fit); });
+    }
+    var xr = function (j) { return j === 0 ? box.x : box.x + W.slice(0, j + 1).reduce(function (a, b) { return a + b; }) - 4; };
     font(ctx, 600, fs * 0.86); ctx.fillStyle = P.muted;
-    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, (j ? cw : cw0) - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
+    heads.forEach(function (h, j) { ctx.textAlign = j ? "right" : "left"; wrap(ctx, h, W[j] - 10).slice(0, asis ? 3 : 2).forEach(function (l, k) { ctx.fillText(l, xr(j), box.y + fs + k * fs); }); });
     ctx.fillStyle = P.ink; ctx.fillRect(box.x, box.y + hh, box.w, 2);
     rows.slice(0, n).forEach(function (r, i) {
       var y = box.y + hh + rh * (i + 1) - rh * 0.32;
@@ -163,6 +170,8 @@
     var list = inShot(shot, ".hbars"), gap = list.querySelector(".gap"), brk = gap ? [].indexOf.call(list.children, gap) : -1;
     var items = [].map.call(list.querySelectorAll("li:not(.gap)"), function (li) {
       return [li.querySelector(".hn").textContent, li.querySelector("b").textContent, parseFloat(li.querySelector("svg").getAttribute("width")) / 82, li.classList.contains("mine")]; });
+    var dv = list.classList.contains("dv");  // bars either side of a zero line: the signed share of half the track
+    if (dv) [].forEach.call(list.querySelectorAll("li"), function (li, i) { items[i][2] = parseFloat(li.querySelector("rect").getAttribute("width")) / 50 * (li.classList.contains("neg") ? -1 : 1); });
     var hl = withLight(function () { return getComputedStyle(root).getPropertyValue("--hl").trim(); }), bar = withLight(function () { return getComputedStyle(root).getPropertyValue("--bar").trim(); });
     var rh = Math.min(box.h / items.length, (box.tall ? 104 : 64) * u), fs = Math.max(16, Math.min((box.tall ? 34 : 26) * u, rh * 0.42)), lw = box.w * 0.3, vw = fs * 4;
     font(ctx, 700, fs); items.forEach(function (it) { vw = Math.max(vw, ctx.measureText(it[1]).width + 6 * u); });  // the widest value label always fits
@@ -172,6 +181,13 @@
       font(ctx, it[3] ? 700 : 400, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.textAlign = "right";
       var nm = wrap(ctx, it[0], lw - 12 * u);  // a long name takes two lines
       nm.forEach(function (l, k) { ctx.fillText(l, box.x + lw - 12 * u, y + rh / 2 + fs * (0.35 + 1.05 * (k - (nm.length - 1) / 2))); });
+      if (dv) {
+        var half = (box.w - lw - vw - 16 * u) / 2, mid = box.x + lw + half, len = Math.max(2, half * Math.abs(it[2]));
+        ctx.fillStyle = it[2] < 0 ? P.ink : bar; ctx.fillRect(it[2] < 0 ? mid - len : mid, y + rh * 0.22, len, rh * 0.56);
+        ctx.fillStyle = P.muted; ctx.fillRect(mid - 1, y + rh * 0.1, 2, rh * 0.8);
+        font(ctx, 600, fs); ctx.fillStyle = P.ink; ctx.fillText(it[1], box.x + box.w, y + rh / 2 + fs * 0.35);
+        return;
+      }
       ctx.textAlign = "left"; ctx.fillStyle = it[3] ? hl : bar; ctx.fillRect(box.x + lw, y + rh * 0.22, bw, rh * 0.56);
       font(ctx, it[3] ? 700 : 500, fs); ctx.fillStyle = it[3] ? P.ink : P.ink2; ctx.fillText(it[1], box.x + lw + bw + 8 * u, y + rh / 2 + fs * 0.35);
     });

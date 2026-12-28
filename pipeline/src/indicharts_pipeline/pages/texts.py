@@ -6,8 +6,9 @@ every figure, year and name comes from the facts, and every number a text prints
 gate can match it. Fixed-wording keys (gate.TEXTS_FIXED: source and credit lines, the date, table captions and the
 table share sub-title) carry no data figures and are read for banned phrases only.
 """
+from datetime import date
 
-from . import fmt, gsdp, income, ranking, slugs, text
+from . import baseyear, fmt, gsdp, income, ranking, slugs, text
 from .geo_map import bins
 from .load import Inputs, last_updated
 from .maplabels import LABEL_NOTE
@@ -402,7 +403,47 @@ def _statewise_texts(f: dict, inp: Inputs) -> dict:
             "table": {"title": f"{title}, by year", "sub": f"{what} at current prices, {unit}. Rank: {ry}.",
                       "link": f"{page}#table", "source": src},
         },
-        "siblings": [*_statewise_links(other), *_hub_links()],
+        "siblings": [*_statewise_links(other), *(_base_year_links(inp) if gdp else []), *_hub_links()],
+        **_common(f, inp),
+    }
+
+
+def _base_year_links(inp: Inputs) -> list[dict[str, str]]:
+    return [_page_link(baseyear.PAGE_ID, "baseyear", text.BASE_YEAR)] if inp.base_status else []
+
+
+def _baseyear_texts(f: dict, inp: Inputs) -> dict:
+    v, page, on = f["values"], text.SITE + f["path"], fmt.date_long(date.fromisoformat(f["checked"]))
+    src, sites = " ".join(text.sources(f, inp)), "Source: state government websites."
+    count = {s: f"{label} ({v[f'n:{s}']})" for s, (label, _) in baseyear.STATUS.items()}
+    what = "Change in GSDP at current prices when the same year is measured on the 2022-23 base instead of 2011-12."
+    return {
+        "toc": _toc(("map", "Map of all states"), ("stand", "Key figures"), ("rank", "What changed"),
+                    ("table", "Old and new figures"), ("status", "Which states have moved"), ("summary", "Summary"),
+                    ("about", "What a base year does"), ("method", "Source and method"), ("related", "Related questions")),
+        "stand_h2": "Key figures", "map_hint": MAP_HINT,
+        "map_aria": f"Map of India by state and UT, shaded by whether state GDP is published on the 2022-23 base, {on}.",
+        "legend": {"h": f"State GDP on the 2022-23 base, {on}", "items": [count[s] for s, (_, k) in baseyear.STATUS.items() if k is not None],
+                   "shades": [k for _, k in baseyear.STATUS.values() if k is not None], "nd": count["unread"]},
+        "rank_h2": f["finding"], "rank_lede": what, "bars_aria": what,
+        "table_h2": "Old and new figures, ₹ crore",
+        "table_caption": f"GSDP at current prices, ₹ crore. A dash marks a figure not available. Source: {text.short(f['datasets'])}.",
+        "table_cols": ["State and year", "2022-23 base", "2011-12 base", "Change"],
+        "status_h2": "Which states have moved", "status_cols": ["State or UT", f"Status on {on}"],
+        "about_h2": "What a base year does",
+        "about": [
+            ["Base year", "The year whose prices are used to measure real growth. In that year, GDP at current prices and real GDP are equal."],
+            ["Why current-price GDP moves too", "A new series also brings new data sources and methods, so figures at current prices change as well."],
+            ["Why the two are not mixed", "Growth from an old-base year to a new-base year would mix the change in the economy with the change in method."]],
+        "share": {
+            "map": {"title": "Which states have GDP on the 2022-23 base", "sub": "Darkest: published. Hatched: no state GDP page could be read.",
+                    "link": page, "credit": BOUNDARIES, "source": sites},
+            "rank": {"title": f["finding"], "sub": "GSDP at current prices, 2022-23 base against 2011-12 base, same year.",
+                     "link": f"{page}#rank", "source": src},
+            "table": {"title": "State GDP on the old and new base year", "sub": "GSDP at current prices, ₹ crore.",
+                      "link": f"{page}#table", "source": src},
+        },
+        "siblings": [*_statewise_links("g", "p"), *_hub_links()],
         **_common(f, inp),
     }
 
@@ -436,7 +477,7 @@ def _calc_texts(f: dict, inp: Inputs) -> dict:
 def texts_for(kind: str, f: dict, inp: Inputs) -> dict:
     """The page's texts (see the section comment); adds the numbers they print to f["values"]."""
     build = {"state": _state_texts, "income": _income_texts, "ranking": _ranking_texts,
-             "statewise": _statewise_texts, "calc": _calc_texts}.get(kind)
+             "statewise": _statewise_texts, "baseyear": _baseyear_texts, "calc": _calc_texts}.get(kind)
     if build is None:
         raise ValueError(f"unknown page kind {kind!r}")
     return build(f, inp)

@@ -62,6 +62,7 @@ export const PAGES = [
   { path: "/economy/poorest-state/", state: false, share: true },
   { path: "/economy/gsdp/ranking/", state: false, share: true },
   { path: "/economy/per-capita-income/ranking/", state: false, share: true },
+  { path: "/economy/gdp-base-year/", state: false, share: true },
   { path: "/tools/inflation-calculator/", state: false, share: true },
   { path: "/", state: false, share: false },
 ];
@@ -91,7 +92,7 @@ export const YEAR_WIDTHS = [640, 768, 1024];
 export const PICTURE_PAGES = [
   { path: "/economy/gsdp/maharashtra/" }, { path: "/economy/gsdp/assam/" }, { path: "/economy/per-capita-income/bihar/" },
   { path: "/economy/richest-state/" }, { path: "/economy/poorest-state/" },
-  { path: "/economy/gsdp/ranking/" }, { path: "/economy/per-capita-income/ranking/" },
+  { path: "/economy/gsdp/ranking/" }, { path: "/economy/per-capita-income/ranking/" }, { path: "/economy/gdp-base-year/" },
 ];
 export const PICTURE_SIZES = ["1200x675", "1080x1350", "1080x1920"];
 export const RUNS = 3;
