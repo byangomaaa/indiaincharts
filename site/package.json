@@ -7,7 +7,7 @@
     "check:browser": "node ../infra/scripts/browser_checks.mjs dist"
   },
   "dependencies": {
-    "astro": "7.5.2"
+    "astro": "7.5.3"
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
@@ -15,6 +15,6 @@
     "lighthouse": "13.9.1",
     "playwright": "1.66.1",
     "qrcode-generator": "2.0.4",
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   }
 }
